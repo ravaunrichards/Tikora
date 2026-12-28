@@ -54,8 +54,8 @@ test('the GameWave release version safely defaults to the reviewed latest migrat
     [GAMEWAVE_MIGRATION_RELEASE_VERSION_ENV]: '',
   }), REQUIRED_GAMEWAVE_MIGRATION_RELEASE_VERSION)
   assert.equal(resolveGameWaveMigrationReleaseVersion({
-    [GAMEWAVE_MIGRATION_RELEASE_VERSION_ENV]: ' 20261228060000 ',
-  }), '20261228060000')
+    [GAMEWAVE_MIGRATION_RELEASE_VERSION_ENV]: ' 20261228070000 ',
+  }), '20261228070000')
 })
 
 test('the production release requires all GameWave security and gifting migrations before deployment', () => {
@@ -68,10 +68,14 @@ test('the production release requires all GameWave security and gifting migratio
   ])
   assert.equal(REQUIRED_GAMEWAVE_MIGRATION_RELEASE_VERSION, '20261228070000')
   const complete = REQUIRED_GAMEWAVE_MIGRATIONS.map((item) => ({ ...item }))
-  assert.deepEqual(validateRequiredGameWaveMigration(complete), complete[3])
+  assert.deepEqual(validateRequiredGameWaveMigration(complete), complete[4])
   assert.throws(
     () => validateRequiredGameWaveMigration(complete.slice(0, 3)),
     /missing required GameWave migration 20261228060000/,
+  )
+  assert.throws(
+    () => validateRequiredGameWaveMigration(complete.slice(0, 4)),
+    /missing required GameWave migration 20261228070000/,
   )
   assert.throws(
     () => validateRequiredGameWaveMigration([{ ...complete[0], file: 'wrong.sql' }, ...complete.slice(1)]),
@@ -88,6 +92,10 @@ test('the production release requires all GameWave security and gifting migratio
   assert.throws(
     () => validateRequiredGameWaveMigration([...complete.slice(0, 3), { ...complete[3], file: 'wrong.sql' }]),
     /missing required GameWave migration 20261228060000/,
+  )
+  assert.throws(
+    () => validateRequiredGameWaveMigration([...complete.slice(0, 4), { ...complete[4], file: 'wrong.sql' }]),
+    /missing required GameWave migration 20261228070000/,
   )
   assert.equal(GAMEWAVE_MIGRATION_RELEASE_VERSION_ENV, 'TIKORA_GAMEWAVE_MIGRATION_RELEASE_VERSION')
   assert.throws(
