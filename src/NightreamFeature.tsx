@@ -10,7 +10,7 @@ type NightreamFeatureProps = {
   onOpenSettings: () => void
 }
 
-type GateStep = 'intro' | 'dob-required' | 'underage' | 'granted' | 'denied'
+type GateStep = 'intro' | 'dob-required' | 'underage' | 'verification-required' | 'granted' | 'denied'
 
 type AdminArea = 'overview' | 'members' | 'creators' | 'media' | 'live' | 'moderation' | 'verification' | 'settings'
 const adminAreas: { id: AdminArea; label: string; icon: string; description: string }[] = [
@@ -44,7 +44,7 @@ export default function NightreamFeature({ userId, isAdmin, dateOfBirth, onClose
       setGateStep('dob-required')
       return
     }
-    setGateStep(isAtLeast18(normalized) ? 'granted' : 'underage')
+    setGateStep(isAtLeast18(normalized) ? 'verification-required' : 'underage')
   }
 
   const chooseNo = () => {
@@ -75,14 +75,14 @@ export default function NightreamFeature({ userId, isAdmin, dateOfBirth, onClose
             <p className="nightream-lead">A dedicated destination for adult creator entertainment, live experiences, social connections and sexual wellness education.</p>
             <div className="nightream-age-question">
               <strong>Are you 18 years of age or older?</strong>
-              <span>For member access, TIKORA checks the date of birth saved to your account before accepting your confirmation.</span>
+              <span>TIKORA checks your saved date of birth for basic 18+ eligibility. This self-reported date does not verify your identity or unlock member access.</span>
             </div>
             <div className="nightream-gate-actions">
               <button type="button" className="nightream-button nightream-button-primary" onClick={chooseYes}>Yes, I am 18 or older</button>
               <button type="button" className="nightream-button nightream-button-secondary" onClick={chooseNo}>No, exit</button>
             </div>
             <div className="nightream-gate-footnote">
-              Your saved date of birth is used for an age-eligibility calculation. A self-reported date is not independent identity verification.
+              A saved date of birth is self-reported account data—not independent age assurance. Member access stays locked until a trusted verification provider returns a valid server-verified result.
             </div>
           </div>
           <div className="nightream-trust-row">
@@ -142,8 +142,8 @@ export default function NightreamFeature({ userId, isAdmin, dateOfBirth, onClose
           </section>
         </main>
       )}
-      {gateStep === 'granted' && !isAdmin && (
-        <main className="nightream-gate"><section className="nightream-gate-card nightream-status-card" role="status"><span className="nightream-status-icon">✓</span><span className="nightream-kicker">18+ ACCOUNT ELIGIBILITY</span><h1>Age eligibility confirmed</h1><p className="nightream-lead">Your saved date of birth meets the 18+ requirement and your confirmation has been accepted.</p><div className="nightream-security-note"><strong>Nightream member entry</strong><span>The member experience and creator, media and LIVE services are still being built and are not yet deployed. Independent age assurance and all required performer, consent, moderation and legal controls must be in place before adult media or live features can be enabled.</span></div><button type="button" className="nightream-button nightream-button-primary" onClick={onClose}>Return to TIKORA</button></section></main>
+      {gateStep === 'verification-required' && !isAdmin && (
+        <main className="nightream-gate"><section className="nightream-gate-card nightream-status-card" role="status"><span className="nightream-kicker">PRELIMINARY DOB CHECK ONLY</span><h1>Independent age verification is required</h1><p className="nightream-lead">Your saved date of birth passes the basic 18+ eligibility calculation. This is self-reported information and does not establish your identity or prove your age.</p><div className="nightream-security-note"><strong>Member access remains locked</strong><span>A trusted, jurisdiction-approved age-assurance provider must verify your age and return a valid server-side result before member access can be considered. That provider is not configured. Creator profiles, adult media, galleries, dating and LIVE features remain unavailable.</span></div><button type="button" className="nightream-button nightream-button-primary" onClick={onClose}>Return to TIKORA</button></section></main>
       )}
       {gateStep === 'denied' && (
         <main className="nightream-gate">
