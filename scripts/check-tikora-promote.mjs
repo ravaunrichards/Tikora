@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+
+const read = (file) => fs.readFileSync(new URL(file, import.meta.url), 'utf8')
+const component = read('../src/TikoraPromote.tsx')
+const foundation = read('../supabase/migrations/240_TIKORA_PROMOTE_Foundation.sql')
+const accounting = read('../supabase/migrations/241_TIKORA_PROMOTE_Accounting_And_Referral_Attribution.sql')
+const admin = read('../supabase/migrations/242_TIKORA_PROMOTE_Admin_Controls.sql')
+const rewards = read('../supabase/migrations/243_TIKORA_PROMOTE_Referral_Rewards_Coupons_Realtime.sql')
+const queues = read('../supabase/migrations/244_TIKORA_PROMOTE_Admin_Queues_And_Coupons.sql')
+const app = read('../src/App.tsx')
+const auth = read('../src/lib/supabase.ts')
+
+assert.match(app, /<Promote posts=\{promotionPosts\} session=\{session\} isAdmin=\{isAdmin\}/)
+assert.match(auth, /promote_referral_code/)
+for (const name of ['promote_start_campaign','promote_claim_task','promote_submit_task','promote_set_referral_code','promote_ensure_referral_code','promote_referral_leaderboard']) assert.ok(foundation.includes('function public.'+name), name)
+for (const name of ['admin_promote_save_task','admin_promote_review_task','admin_promote_review_campaign','admin_promote_save_package']) assert.ok(admin.includes('function public.'+name), name)
+for (const name of ['admin_promote_set_referral_reward','admin_promote_review_referral','promote_redeem_coupon']) assert.ok(rewards.includes('function public.'+name), name)
+for (const name of ['admin_promote_list_campaigns','admin_promote_list_task_claims','admin_promote_list_referrals','admin_promote_save_coupon']) assert.ok(queues.includes('function public.'+name), name)
+assert.match(foundation, /alter table public\.promote_coin_wallets enable row level security/)
+assert.match(foundation, /revoke all on public\.promote_coin_wallets/)
+assert.match(accounting, /promote_attribute_signup_referral/)
+assert.match(accounting, /purchased_balance=purchased_balance-least/)
+assert.match(accounting, /earned_balance=earned_balance-least/)
+assert.match(accounting, /bonus_balance=bonus_balance-v_remaining/)
+assert.match(component, /Checkout unavailable/)
+assert.match(component, /separate from TIKORA LIVE gift coins/i)
+assert.match(component, /admin_promote_review_campaign/)
+assert.match(component, /promote_redeem_coupon/)
+assert.match(component, /promote_referral_leaderboard/)
+assert.ok(!/password/i.test(component), 'external platform passwords must never be requested')
+console.log('TIKORA PROMOTE contract checks passed.')
