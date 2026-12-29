@@ -367,7 +367,7 @@ jobs:
 
       - name: Type-check all Supabase Edge Functions
         run: >-
-          deno check supabase/functions/tikora-network-api/index.ts supabase/functions/tikora-network-gateway/index.ts supabase/functions/academy-learning/index.ts supabase/functions/tikora-vision-gateway/index.ts
+          deno check supabase/functions/tikora-network-api/index.ts supabase/functions/tikora-network-gateway/index.ts supabase/functions/academy-learning/index.ts supabase/functions/tikora-vision-gateway/index.ts supabase/functions/nightstream-access/index.ts supabase/functions/nightstream-admin-control/index.ts supabase/functions/nightstream-age-assurance/index.ts supabase/functions/nightstream-livekit-token/index.ts supabase/functions/nightstream-room-control/index.ts
           supabase/functions/_shared/paypal.ts
           supabase/functions/_shared/livekit.ts
           supabase/functions/cleanup-expired-stories/index.ts
