@@ -284,12 +284,13 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
     const staleCalls = calls.filter((call) =>
       call.status === 'ringing' && Date.now() - new Date(call.created_at).getTime() >= 45_000,
     )
-    if (!staleCalls.length || !supabase) return
+    const client = supabase
+    if (!staleCalls.length || !client) return
     let cancelled = false
     void Promise.all(staleCalls.map((call) =>
-      supabase!.rpc('expire_tikora_call', { p_call_id: call.id }),
+      client.rpc('expire_tikora_call', { p_call_id: call.id }),
     )).then(() => {
-      for (const call of staleCalls) void supabase.functions.invoke('call-push', { body: { action: 'cancel', callId: call.id } })
+      for (const call of staleCalls) void client.functions.invoke('call-push', { body: { action: 'cancel', callId: call.id } })
       if (!cancelled) void refreshCalls()
     }).catch((error) => {
       if (!cancelled) setCallError(error instanceof Error ? error.message : 'Missed-call status could not be updated.')
