@@ -79,3 +79,13 @@ This branch is **not** a complete adult platform, is not cleared for production 
 - No adult media, creator/member records, dating discovery, LIVE rooms, payments, monetization, or member actions are exposed. The shell is presentation only and is not an authorization boundary.
 - Trusted age assurance, jurisdiction eligibility and server-side authorization remain mandatory before any member feature can be enabled. Until those services exist, the shell is a locked preview, not a production adult-access grant.
 - Added regression coverage for shell sections, locked state, disabled navigation semantics and responsive layout.
+
+
+## Member workspace entry-flow correction — 2026-12-29
+
+- Corrected the ordinary-member transition: a valid saved DOB that passes the preliminary 18+ account-age calculation now opens the Nightream member workspace directly instead of leaving the user on the former access-verification preview screen.
+- Added a functional member navigation shell with Discover, Learn, Guides and TIKORA account settings; the Learn and Guides areas contain usable consent, boundaries, privacy and online-safety resources.
+- Videos, LIVE, creator publishing, connections and private media remain explicitly restricted. The saved DOB is not described as independent age assurance and does not authorize adult media or LIVE.
+- The owner administrator path remains unchanged and still opens the owner workspace.
+- Added regression coverage for the post-gate workspace route, functional navigation, educational resources, shared TIKORA session and restricted service areas.
+- This fixes the post-entry user experience. It does not claim that the separate adult media, creator, dating, payment or LIVE backends are production-ready.
