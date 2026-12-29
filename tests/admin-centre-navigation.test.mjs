@@ -30,6 +30,8 @@ test('navigation remains scrollable on desktop and touch-operable on mobile', ()
   assert.match(styles, /\.admin-nav-category-trigger\{[^}]*min-height:44px[^}]*touch-action:manipulation/)
   assert.match(styles, /\.admin-nav-category-trigger\{[^}]*list-style:none[^}]*cursor:pointer/)
   assert.match(styles, /\.admin-nav-category-items\{display:grid/)
+  assert.match(styles, /\.admin-nav-category:not\(\[open\]\) > \.admin-nav-category-items\{display:none\}/, 'closed categories must hide their submenu despite the base display:grid rule')
+  assert.match(styles, /\.admin-nav-category\[open\] > \.admin-nav-category-items\{display:grid\}/, 'open categories must explicitly reveal their submenu')
 })
 
 const appStyles = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8')
