@@ -183,7 +183,7 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
   }, [leaveRoom, session])
 
   useEffect(() => {
-    if (!session) {
+    if (!session || !supabase) {
       setCallPushEnabled(false)
       return
     }
