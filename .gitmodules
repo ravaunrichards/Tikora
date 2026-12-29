@@ -13,3 +13,7 @@
 [submodule "modules/Tikora_Remote"]
 	path = modules/Tikora_Remote
 	url = https://github.com/ravaunrichards/Tikora_Remote.git
+
+[submodule "modules/Tikora_Studio"]
+	path = modules/Tikora_Studio
+	url = https://github.com/ravaunrichards/Tikora_Studio.git
