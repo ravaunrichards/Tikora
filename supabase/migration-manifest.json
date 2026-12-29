@@ -1476,7 +1476,7 @@
       "sequence": 240,
       "version": "20261229200000",
       "file": "240_Nightstream_Core.sql",
-      "gitBlobSha1": "7a53d410f62699640df597e5c3e91c7054ba5607",
+      "gitBlobSha1": "fc081ba94a332fc03b2c9e01e43bca5a4b30baac",
       "releaseNote": "Nightstream-specific data domains, fail-closed 18+ eligibility, owner super-admin access, isolated LIVE rooms, participants, chat, reports and audit records."
     },
     {
