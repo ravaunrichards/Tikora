@@ -75,3 +75,12 @@ test('member workspace navigation opens available areas and keeps sensitive serv
   assert.ok(styles.includes('@media(max-width:900px)'))
   assert.ok(styles.includes('@media(max-width:620px)'))
 })
+
+
+test('admin dual-interface switch is visible and reversible from both Nightream interfaces', () => {
+  assert.ok(feature.includes('Switch to regular user interface'))
+  assert.ok(feature.includes('onSwitchToAdmin={() =>'))
+  assert.ok(member.includes('Switch to administrator'))
+  assert.ok(member.includes('isAdmin && onSwitchToAdmin'))
+  assert.ok(styles.includes('.nightream-view-switch'))
+})
