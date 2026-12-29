@@ -1511,8 +1511,8 @@
       "sequence": 245,
       "version": "20261229230000",
       "file": "245_Tikora_Call_Push_Subscriptions.sql",
-      "gitBlobSha1": "fe29530396fc137f7614ca960cbecd58852f5994",
-      "releaseNote": "Private Web Push subscriptions for direct-call background alerts"
+      "gitBlobSha1": "4dd2d057e4dcedbe197b1cc522d306d61ffb9305",
+      "releaseNote": "Private Web Push subscriptions and Android FCM tokens for background direct-call alerts"
     }
   ]
 }
