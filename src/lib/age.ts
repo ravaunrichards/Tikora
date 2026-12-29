@@ -15,7 +15,7 @@ export function ageInYears(value: unknown, asOf = new Date()): number | null {
   const [year, month, day] = normalized.split('-').map(Number)
   let age = asOf.getFullYear() - year
   const beforeBirthday = asOf.getMonth() + 1 < month
-    || (asOf.getUTCMonth() + 1 === month && asOf.getDate() < day)
+    || (asOf.getMonth() + 1 === month && asOf.getDate() < day)
   if (beforeBirthday) age -= 1
   return age
 }

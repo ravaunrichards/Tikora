@@ -12,8 +12,21 @@ type NightreamFeatureProps = {
 
 type GateStep = 'intro' | 'dob-required' | 'underage' | 'granted' | 'denied'
 
+type AdminArea = 'overview' | 'members' | 'creators' | 'media' | 'live' | 'moderation' | 'verification' | 'settings'
+const adminAreas: { id: AdminArea; label: string; icon: string; description: string }[] = [
+  { id: 'overview', label: 'Overview', icon: '⌂', description: 'Nightream platform overview and operational status.' },
+  { id: 'members', label: 'Members', icon: '♙', description: 'Member accounts, access eligibility and account support.' },
+  { id: 'creators', label: 'Creators', icon: '✦', description: 'Creator onboarding, profiles, consent records and status.' },
+  { id: 'media', label: 'Media library', icon: '▧', description: 'Media inventory, access controls and content lifecycle.' },
+  { id: 'live', label: 'LIVE operations', icon: '◉', description: 'Live rooms, host permissions, guest access and stream status.' },
+  { id: 'moderation', label: 'Moderation & reports', icon: '⚑', description: 'Reports, review queues, enforcement and audit history.' },
+  { id: 'verification', label: 'Verification', icon: '✓', description: 'Age assurance, identity checks, performer verification and consent.' },
+  { id: 'settings', label: 'Platform settings', icon: '⚙', description: 'Nightream policies, feature availability and service configuration.' },
+]
+
 export default function NightreamFeature({ userId, isAdmin, dateOfBirth, onClose, onOpenSettings }: NightreamFeatureProps) {
   const [gateStep, setGateStep] = useState<GateStep>(isAdmin ? 'granted' : 'intro')
+  const [adminArea, setAdminArea] = useState<AdminArea>('overview')
 
   useEffect(() => {
     // The TIKORA owner/admin role is resolved from the authenticated admin grant.
@@ -103,24 +116,35 @@ export default function NightreamFeature({ userId, isAdmin, dateOfBirth, onClose
         </main>
       )}
 
-      {gateStep === 'granted' && (
-        <main className="nightream-gate">
-          <section className="nightream-gate-card nightream-status-card" role="status">
-            <span className="nightream-status-icon">✓</span>
-            <span className="nightream-kicker">{isAdmin ? 'OWNER ADMINISTRATOR ACCESS' : '18+ ACCOUNT ELIGIBILITY'}</span>
-            <h1>{isAdmin ? 'Administrator access granted' : 'Age eligibility confirmed'}</h1>
-            <p className="nightream-lead">{isAdmin
-              ? 'Your authenticated TIKORA administrator role bypasses the member age gate. No member age-verification step is required for this administrator session.'
-              : 'Your saved date of birth meets the 18+ requirement and your confirmation has been accepted.'}</p>
-            <div className="nightream-security-note">
-              <strong>Nightream access shell is open.</strong>
-              <span>The full creator, media and LIVE services are still being built and are not yet deployed. This gate change does not create missing content services or bypass performer, consent, moderation or legal controls.</span>
-            </div>
-            <button type="button" className="nightream-button nightream-button-primary" onClick={onClose}>Return to TIKORA</button>
+      {gateStep === 'granted' && isAdmin && (
+        <main className="nightream-admin-workspace">
+          <aside className="nightream-admin-sidebar">
+            <div className="nightream-admin-identity"><span className="nightream-admin-avatar">N</span><div><strong>Nightream</strong><small>OWNER ADMINISTRATION</small></div></div>
+            <div className="nightream-admin-nav-label">WORKSPACE</div>
+            <nav aria-label="Nightream administration">
+              {adminAreas.map((area) => <button key={area.id} type="button" className={adminArea === area.id ? 'nightream-admin-nav-item active' : 'nightream-admin-nav-item'} onClick={() => setAdminArea(area.id)}><span>{area.icon}</span>{area.label}</button>)}
+            </nav>
+            <button type="button" className="nightream-admin-exit" onClick={onClose}>← Back to TIKORA</button>
+          </aside>
+          <section className="nightream-admin-main">
+            <div className="nightream-admin-main-top"><div><span className="nightream-kicker">TIKORA · NIGHTREAM</span><h1>Administrator workspace</h1><p>Owner-level entry to Nightream administration. Your admin session bypasses the member age gate.</p></div><span className="nightream-owner-badge">✓ OWNER SUPER ADMIN</span></div>
+            <div className="nightream-admin-current"><span>{adminAreas.find((area) => area.id === adminArea)?.icon}</span><div><strong>{adminAreas.find((area) => area.id === adminArea)?.label}</strong><small>{adminAreas.find((area) => area.id === adminArea)?.description}</small></div></div>
+            {adminArea === 'overview' ? <>
+              <div className="nightream-admin-stats">
+                <article><small>ADMIN ACCESS</small><strong>GRANTED</strong><span>Owner role confirmed</span></article>
+                <article><small>MEMBER AGE GATE</small><strong>BYPASSED</strong><span>For this admin session only</span></article>
+                <article><small>CREATOR / MEDIA</small><strong>NOT DEPLOYED</strong><span>Service implementation pending</span></article>
+                <article><small>LIVE OPERATIONS</small><strong>NOT DEPLOYED</strong><span>Live authorization pending</span></article>
+              </div>
+              <div className="nightream-admin-section"><h2>Administration modules</h2><p>Choose any module from the left navigation. The owner workspace is available independently of member age confirmation.</p><div className="nightream-admin-module-grid">{adminAreas.filter((area) => area.id !== 'overview').map((area) => <button key={area.id} type="button" onClick={() => setAdminArea(area.id)}><span>{area.icon}</span><strong>{area.label}</strong><small>{area.description}</small><em>Open module →</em></button>)}</div></div>
+            </> : <div className="nightream-admin-section nightream-admin-module-detail"><span className="nightream-kicker">OWNER ADMIN MODULE</span><h2>{adminAreas.find((area) => area.id === adminArea)?.label}</h2><p>{adminAreas.find((area) => area.id === adminArea)?.description}</p><div className="nightream-admin-unavailable"><strong>Module is visible to the owner administrator.</strong><span>The Nightream service API and data controls for this module have not yet been implemented or deployed. This workspace does not pretend member records, media, live rooms or moderation actions are available before their backend and security controls are ready.</span></div><button type="button" className="nightream-button nightream-button-secondary" onClick={() => setAdminArea('overview')}>← Back to overview</button></div>}
+            <div className="nightream-admin-footnote">Signed in with the TIKORA owner administrator grant · No member age verification required for this administrator session.</div>
           </section>
         </main>
       )}
-
+      {gateStep === 'granted' && !isAdmin && (
+        <main className="nightream-gate"><section className="nightream-gate-card nightream-status-card" role="status"><span className="nightream-status-icon">✓</span><span className="nightream-kicker">18+ ACCOUNT ELIGIBILITY</span><h1>Age eligibility confirmed</h1><p className="nightream-lead">Your saved date of birth meets the 18+ requirement and your confirmation has been accepted.</p><div className="nightream-security-note"><strong>Nightream member entry</strong><span>The member experience and creator, media and LIVE services are still being built and are not yet deployed. Independent age assurance and all required performer, consent, moderation and legal controls must be in place before adult media or live features can be enabled.</span></div><button type="button" className="nightream-button nightream-button-primary" onClick={onClose}>Return to TIKORA</button></section></main>
+      )}
       {gateStep === 'denied' && (
         <main className="nightream-gate">
           <section className="nightream-gate-card nightream-status-card">
