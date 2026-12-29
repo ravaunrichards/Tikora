@@ -19,6 +19,8 @@ jobs:
       - name: Check out Tikora
         uses: actions/checkout@v7
         with:
+          submodules: recursive
+        with:
           submodules: false
 
       - name: Set up Node.js 24
