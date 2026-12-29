@@ -46,6 +46,9 @@ jobs:
 
       - name: Validate GameWave live gaming controls, controller detection and non-overlap behavior
         run: npm run check:gamewave
+
+      - name: Validate TIKORA Promote campaigns, coin accounting, referrals and administration
+        run: npm run check:promote
       - name: Report dependency audit details (non-blocking)
         run: |
           npm audit --json > "$RUNNER_TEMP/npm-audit-all.json" || true
