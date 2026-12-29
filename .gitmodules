@@ -1,0 +1,3 @@
+[submodule "modules/MixWave"]
+	path = modules/MixWave
+	url = https://github.com/ravaunrichards/MixWave.git
