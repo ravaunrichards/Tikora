@@ -13,8 +13,8 @@
 - Added a premium, responsive Nightream entry screen with explicit Yes/No age declaration.
 - Selecting No exits the feature.
 - Added a private date-of-birth field to account creation and an editable Date of birth section in Settings & Privacy.
-- Selecting Yes checks the saved date of birth. Member access to the Nightream entry shell is granted only when the date is valid and calculates to 18+; missing DOB and under-18 DOB remain blocked.
-- The authenticated TIKORA owner/admin role bypasses the member age gate without a member age-verification step.
+- Selecting Yes checks the saved date of birth only as a preliminary eligibility calculation. A valid 18+ self-reported DOB does not grant member access; it displays a locked verification-required state until a trusted provider returns a server-verified age-assurance result. Missing and under-18 DOB values remain blocked.
+- The authenticated TIKORA owner/admin role bypasses the member age gate for owner administration only. Ordinary members cannot enter based on self-reported DOB.
 - DOB is self-reported account data and is not represented as independent identity verification. The full creator/media/LIVE services remain undeployed.
 - Added administrator-facing notice describing the required approval dependencies.
 - Added a dedicated Nightream visual stylesheet; existing TIKORA styles and services are not replaced.
@@ -60,4 +60,13 @@ This branch is **not** a complete adult platform, is not cleared for production 
 - The panel explicitly reports the current **NO-GO / LOCKED** release decision. It is a truthful status register, not a claim that missing provider integrations or operational controls are already implemented.
 - No production migration, provider activation, credential, or adult-access setting was changed. The existing TIKORA session and infrastructure remain unchanged.
 - Added `tests/nightream-admin-visibility.test.mjs` to guard the owner navigation entry and the fail-closed status disclosures.
-- The owner administrator gate bypass and member DOB eligibility flow are now implemented in the TIKORA frontend branch. The entry shell can open, but the missing creator/media/LIVE services are still not implemented or deployed.
+- The owner administrator gate bypass and preliminary member DOB eligibility check are implemented. A valid self-reported DOB now remains locked behind independent age assurance; no ordinary member access is granted. Creator/media/LIVE services remain undeployed.
+
+
+## Security hardening — self-reported DOB is not age assurance
+
+- Corrected the member gate so a valid self-reported date of birth can only pass a preliminary eligibility calculation; it no longer sets the member route to a granted state.
+- Ordinary members receive an explicit verification-required screen stating that trusted, jurisdiction-approved age assurance and a valid server-side result are required. Adult media, creator profiles, galleries, dating and LIVE remain unavailable.
+- The existing authenticated owner administrator bypass remains scoped to administration and does not grant ordinary members access.
+- Added a regression assertion that the DOB path cannot transition ordinary members to the granted state.
+- This frontend hardening does not replace a server-side authorization service. Production member access remains disabled until the provider integration and backend enforcement are implemented and deployed.
