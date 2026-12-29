@@ -1202,6 +1202,16 @@ function App() {
   const [authUsername, setAuthUsername] = useState('')
   const [authDateOfBirth, setAuthDateOfBirth] = useState('')
   const [authPromoteReferralCode, setAuthPromoteReferralCode] = useState('')
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get('ref')
+    if (!code) return
+    const normalized = code.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16)
+    if (!normalized) return
+    setAuthPromoteReferralCode(normalized)
+    setAuthMode('Create account')
+    setAuthOpen(true)
+    setAuthNotice('A referral code was added to your registration. You can remove it or continue without one.')
+  }, [])
   const [settingsDateOfBirth, setSettingsDateOfBirth] = useState('')
   const [dateOfBirthSaving, setDateOfBirthSaving] = useState(false)
   const [dateOfBirthError, setDateOfBirthError] = useState('')
