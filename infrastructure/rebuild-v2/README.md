@@ -72,3 +72,8 @@ The production backend preflight requires both canonical TIKORA migrations befor
 
 Set the non-secret `TIKORA_GAMEWAVE_MIGRATION_RELEASE_VERSION` to the latest required version (`20261228035000`) only after both migrations have passed the complete CI migration reset and security tests. The release script fails closed if either manifest entry is missing or mismatched.
 
+
+
+### Nightstream release scope
+
+The production backend release hook also deploys the allowlisted Nightstream functions `nightstream-access`, `nightstream-livekit-token`, and `nightstream-room-control` after the manifest-verified Nightstream migrations 240 and 241 have been applied and verified. These functions reuse the shared TIKORA LiveKit provider configuration; they do not create a second LiveKit project. Ordinary Nightstream users remain locked until a trusted 18+ age-assurance provider and jurisdiction policy are configured.
