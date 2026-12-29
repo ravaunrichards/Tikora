@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-const core=await readFile(new URL('../supabase/migrations/240_Nightstream_Core.sql',import.meta.url),'utf8')
-const media=await readFile(new URL('../supabase/migrations/241_Nightstream_Private_Media.sql',import.meta.url),'utf8')
+const core=await readFile(new URL('../supabase/migrations/245_Nightstream_Core.sql',import.meta.url),'utf8')
+const media=await readFile(new URL('../supabase/migrations/246_Nightstream_Private_Media.sql',import.meta.url),'utf8')
 const manifest=JSON.parse(await readFile(new URL('../supabase/migration-manifest.json',import.meta.url),'utf8'))
 test('Nightstream uses the existing TIKORA super-admin identity without a duplicate admin table',()=>{
  assert.match(core,/public\.tikora_admins/)
@@ -38,10 +38,10 @@ test('Nightstream media storage is private and gated by age eligibility',()=>{
  assert.match(media,/public\.nightstream_has_access\(\)/)
  assert.match(media,/storage\.foldername\(name\)/)
 })
-test('canonical migration manifest sequences 240 and 241 after existing history',()=>{
- assert.equal(manifest.entries.at(-2).sequence,240)
- assert.equal(manifest.entries.at(-2).file,'240_Nightstream_Core.sql')
- assert.equal(manifest.entries.at(-1).sequence,241)
- assert.equal(manifest.entries.at(-1).file,'241_Nightstream_Private_Media.sql')
+test('canonical migration manifest sequences 245 and 246 after existing history',()=>{
+ assert.equal(manifest.entries.at(-2).sequence,245)
+ assert.equal(manifest.entries.at(-2).file,'245_Nightstream_Core.sql')
+ assert.equal(manifest.entries.at(-1).sequence,246)
+ assert.equal(manifest.entries.at(-1).file,'246_Nightstream_Private_Media.sql')
  assert.ok(manifest.entries.at(-2).version<manifest.entries.at(-1).version)
 })
