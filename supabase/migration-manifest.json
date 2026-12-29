@@ -1506,6 +1506,13 @@
       "file": "244_TIKORA_PROMOTE_Admin_Queues_And_Coupons.sql",
       "gitBlobSha1": "66a6575b7f4f17e4eec773c74ba98585a54c57bf",
       "releaseNote": "Admin-only Promote review queues and coupon authoring"
+    },
+    {
+      "sequence": 245,
+      "version": "20261229230000",
+      "file": "245_Tikora_Call_Push_Subscriptions.sql",
+      "gitBlobSha1": "fe29530396fc137f7614ca960cbecd58852f5994",
+      "releaseNote": "Private Web Push subscriptions for direct-call background alerts"
     }
   ]
 }
