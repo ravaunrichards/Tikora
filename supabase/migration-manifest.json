@@ -1506,6 +1506,20 @@
       "file": "244_TIKORA_PROMOTE_Admin_Queues_And_Coupons.sql",
       "gitBlobSha1": "66a6575b7f4f17e4eec773c74ba98585a54c57bf",
       "releaseNote": "Admin-only Promote review queues and coupon authoring"
+    },
+    {
+      "sequence": 245,
+      "version": "20261229220000",
+      "file": "245_Nightstream_Core.sql",
+      "gitBlobSha1": "a2326b74aa1da02bf470397aff0c3462bca8cb9c",
+      "releaseNote": "Nightstream age assurance, creator profiles, media, isolated LIVE rooms, chat, reports, audit, and RLS"
+    },
+    {
+      "sequence": 246,
+      "version": "20261229220001",
+      "file": "246_Nightstream_Private_Media.sql",
+      "gitBlobSha1": "2bfc021e9867497302c0adb5348bcea79681f3ba",
+      "releaseNote": "Private Nightstream media storage with owner-scoped access"
     }
   ]
 }
