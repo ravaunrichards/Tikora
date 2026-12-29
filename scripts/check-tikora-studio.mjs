@@ -21,7 +21,7 @@ for (const value of required) if (!app.includes(value)) throw new Error('TIKORA 
 if (!packageJson.scripts.prebuild.includes('modules/Tikora_Studio')) throw new Error('TIKORA Studio submodule is not initialized by prebuild.')
 if (!read('.gitmodules').includes('path = modules/Tikora_Studio')) throw new Error('TIKORA Studio submodule is not registered.')
 const feature = read('modules/Tikora_Studio/src/TikoraStudioFeature.tsx')
-for (const value of ['OfflineAudioContext', 'MediaRecorder', 'createStereoPanner', 'createDynamicsCompressor', 'sourceBlob', 'openStudioDatabase', 'audio/wav', 'video/webm', 'AudioLibraryComponent', 'ArtworkEditorComponent', 'VideoEditorComponent', 'midiNotes', 'STUDIO_PITCHES', 'exportStudioMidi', 'scheduleStudioNote', 'toggleMidiStep', 'MIDI PIANO ROLL & STEP SEQUENCER', 'Export MIDI']) {
+for (const value of ['OfflineAudioContext', 'MediaRecorder', 'createStereoPanner', 'createDynamicsCompressor', 'sourceBlob', 'openStudioDatabase', 'audio/wav', 'video/webm', 'AudioLibraryComponent', 'ArtworkEditorComponent', 'VideoEditorComponent', 'midiNotes', 'STUDIO_PITCHES', 'exportStudioMidi', 'importStudioMidi', 'scheduleStudioNote', 'Import MIDI', 'toggleMidiStep', 'MIDI PIANO ROLL & STEP SEQUENCER', 'Export MIDI']) {
   if (!feature.includes(value)) throw new Error('Expected Studio capability implementation is missing: ' + value)
 }
 console.log('TIKORA Studio integration structure checks passed.')
