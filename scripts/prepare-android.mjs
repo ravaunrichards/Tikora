@@ -53,7 +53,7 @@ const callMessagingService = `        <service
             </intent-filter>
         </service>`
 if (!manifest.includes('android:name=".TikoraCallMessagingService"')) {
-  manifest = manifest.replace(/(<application\\b[^>]*>)/, `$1\\n${callMessagingService}`)
+  manifest = manifest.replace(/(<application\b[^>]*>)/, `$1\n${callMessagingService}`)
 }
 
 const screenCaptureService = `        <service\n            android:name="io.livekit.android.room.track.screencapture.ScreenCaptureService"\n            android:enabled="true"\n            android:exported="false"\n            android:foregroundServiceType="mediaProjection" />`
@@ -80,7 +80,7 @@ await copyFile(callPushServiceSource, callPushServiceTarget)
 const firebaseConfigBase64 = process.env.TIKORA_FIREBASE_GOOGLE_SERVICES_JSON_BASE64
 const firebaseConfigPath = path.join(androidRoot, 'app', 'google-services.json')
 if (firebaseConfigBase64?.trim()) {
-  const firebaseConfigBytes = Buffer.from(firebaseConfigBase64.replace(/\\s+/g, ''), 'base64')
+  const firebaseConfigBytes = Buffer.from(firebaseConfigBase64.replace(/\s+/g, ''), 'base64')
   const firebaseConfig = JSON.parse(firebaseConfigBytes.toString('utf8'))
   if (!firebaseConfig?.project_info?.project_id || !Array.isArray(firebaseConfig.client) || !firebaseConfig.client.length) {
     throw new Error('TIKORA Firebase Android configuration is invalid. Expected project_info and client entries.')
@@ -161,8 +161,8 @@ if (!settingsGradle.includes('https://jitpack.io')) {
 const livekitDependency = '    implementation "io.livekit:livekit-android:2.32.0"'
 const firebaseMessagingDependency = '    implementation "com.google.firebase:firebase-messaging:24.1.0"'
 if (!appGradle.includes('com.google.firebase:firebase-messaging:')) {
-  if (!/dependencies\\s*\\{/.test(appGradle)) throw new Error('Generated app Gradle dependencies block was not found for Firebase Messaging.')
-  appGradle = appGradle.replace(/dependencies\\s*\\{/, (block) => `${block}\\n${firebaseMessagingDependency}`)
+  if (!/dependencies\s*\{/.test(appGradle)) throw new Error('Generated app Gradle dependencies block was not found for Firebase Messaging.')
+  appGradle = appGradle.replace(/dependencies\s*\{/, (block) => `${block}\n${firebaseMessagingDependency}`)
   appGradleChanged = true
 }
 
@@ -176,12 +176,12 @@ if (existsSync(firebaseConfigPath)) {
   const rootGradlePath = path.join(androidRoot, 'build.gradle')
   let rootGradle = await readFile(rootGradlePath, 'utf8')
   if (!rootGradle.includes('com.google.gms:google-services')) {
-    if (!/dependencies\\s*\\{/.test(rootGradle)) throw new Error('Generated root Gradle dependencies block was not found for Google Services.')
-    rootGradle = rootGradle.replace(/dependencies\\s*\\{/, (block) => `${block}\\n        classpath 'com.google.gms:google-services:4.4.2'`)
+    if (!/dependencies\s*\{/.test(rootGradle)) throw new Error('Generated root Gradle dependencies block was not found for Google Services.')
+    rootGradle = rootGradle.replace(/dependencies\s*\{/, (block) => `${block}\n        classpath 'com.google.gms:google-services:4.4.2'`)
     await writeFile(rootGradlePath, rootGradle, 'utf8')
   }
   if (!appGradle.includes('com.google.gms.google-services')) {
-    appGradle += `\\napply plugin: 'com.google.gms.google-services'\\n`
+    appGradle += `\napply plugin: 'com.google.gms.google-services'\n`
     appGradleChanged = true
   }
 }
