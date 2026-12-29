@@ -20,21 +20,33 @@ test('Nightream uses the central TIKORA session and does not create a second aut
   assert.doesNotMatch(feature, /signIn\s*\(/)
 })
 
-test('self-declared Yes never unlocks adult access', () => {
-  assert.match(feature, /const chooseYes = \(\) => \{[\s\S]*?setGateStep\('verification-unavailable'\)/)
-  assert.match(feature, /Selecting Yes is not proof of age/)
-  assert.match(feature, /Your access has not been granted/)
-  assert.match(feature, /Independent age assurance required/)
-  assert.doesNotMatch(feature, /Verified adult creators/)
-  assert.match(feature, /Nightream-specific profile and privacy controls are not yet available/)
-  assert.doesNotMatch(feature, /Separate Nightream profile and privacy controls/)
-  assert.match(feature, /No adult media, creator profiles, galleries, live rooms or social discovery are exposed/)
+test('the authenticated TIKORA administrator bypasses the member age gate', () => {
+  assert.match(feature, /if \(isAdmin\) \{\s*setGateStep\('granted'\)/)
+  assert.match(feature, /OWNER ADMINISTRATOR ACCESS/)
+  assert.match(app, /isAdmin=\{isAdmin\}/)
+  assert.match(app, /tikora_admins/)
 })
 
-test('No exits the feature and the age-assurance blocker is visible', () => {
-  assert.match(feature, /const chooseNo = \(\) => \{[\s\S]*?onClose\(\)/)
-  assert.match(feature, /AGE ASSURANCE REQUIRED/)
-  assert.match(feature, /trusted age-verification provider has not been configured/)
+test('ordinary users must have a valid 18+ date of birth and confirm Yes', () => {
+  assert.match(feature, /normalizeDateOfBirth\(dateOfBirth\)/)
+  assert.match(feature, /isAtLeast18\(normalized\) \? 'granted' : 'underage'/)
+  assert.match(feature, /self-reported date is not independent identity verification/)
+  assert.match(feature, /DATE OF BIRTH REQUIRED/)
+  assert.match(feature, /18\+ ACCESS ONLY/)
+})
+
+test('DOB is collected during signup and editable in account settings', () => {
+  assert.match(app, /auth-date-of-birth/)
+  assert.match(app, /date_of_birth/)
+  assert.match(app, /saveDateOfBirth/)
+  assert.match(app, /Date of birth \(Month \/ Day \/ Year\)/)
+  assert.match(app, /auth\.updateUser\(\{ data: \{ date_of_birth:/)
+})
+
+test('No exits the feature and the Nightream shell does not claim missing services are live', () => {
+  assert.match(feature, /const chooseNo = \(\) => \{\s*setGateStep\('denied'\)\s*onClose\(\)/)
+  assert.match(feature, /Nightream access shell is open/)
+  assert.match(feature, /full creator, media and LIVE services are still being built/)
 })
 
 test('Nightream styling is responsive and respects reduced-motion preferences', () => {
