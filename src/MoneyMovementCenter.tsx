@@ -82,6 +82,7 @@ const navigation: { id: PayHarborTab; label: string; description: string }[] = [
 export default function MoneyMovementCenter({ session, onClose }: Props) {
   const db = supabase as any;
   const [tab, setTab] = useState<PayHarborTab>('overview');
+  const [showCardBack, setShowCardBack] = useState(false);
   const [currency, setCurrency] = useState('JMD');
   const [balance, setBalance] = useState<number | null>(null);
   const [accounts, setAccounts] = useState<CashAccountRow[]>([]);
@@ -499,21 +500,50 @@ export default function MoneyMovementCenter({ session, onClose }: Props) {
         <p className="payharbor-compliance-note">CSV exports contain only records returned under your authenticated account permissions. They are informational exports, not bank-issued or tax-certified statements.</p>
       </article>}
 
-      {tab === 'cards' && <article className="money-movement-card payharbor-section-card">
-        <span className="money-movement-eyebrow">PAYHARBOR CARD CENTRE</span>
-        <h2>Cards &amp; payment methods</h2>
-        <p>Card products will appear here when a supported issuer or card-vault partner is approved and connected for the relevant country and programme.</p>
-        <div className="payharbor-card-preview">
-          <div><span>PAYHARBOR</span><strong>Card services</strong><small>Issuer connection required</small></div>
-          <span className="payharbor-card-chip" aria-hidden="true">▦</span>
+      {tab === 'cards' && <article className="money-movement-card payharbor-section-card payharbor-card-centre">
+        <div className="payharbor-card-centre-heading">
+          <div><span className="money-movement-eyebrow">PAYHARBOR · CARD CENTRE</span><h2>Your cards</h2>
+            <p>Premium front-and-back card preview. Your actual card details will appear here only after an approved issuer securely links a card to your account.</p></div>
+          <span className="payharbor-card-status"><i aria-hidden="true" /> Issuer not connected</span>
         </div>
+        <div className="payharbor-card-stage">
+          <div className={`payharbor-card-3d ${showCardBack ? 'is-back' : ''}`} aria-label={showCardBack ? 'Back of PayHarbor card preview' : 'Front of PayHarbor card preview'}>
+            <div className="payharbor-card-face payharbor-card-front" aria-hidden={showCardBack}>
+              <div className="payharbor-card-top"><span className="payharbor-card-brand">PAY<span>HARBOR</span></span><span className="payharbor-card-network">CARD PREVIEW</span></div>
+              <div className="payharbor-card-chip-row"><span className="payharbor-card-chip" aria-label="Chip"> <i /><i /><i /><i /></span><span className="payharbor-contactless" aria-label="Contactless">)))</span></div>
+              <div className="payharbor-card-number">•••• &nbsp; •••• &nbsp; •••• &nbsp; ••••</div>
+              <div className="payharbor-card-bottom"><div><small>CARDHOLDER</small><strong>NAME NOT AVAILABLE</strong></div><div><small>VALID THRU</small><strong>•• / ••</strong></div><div className="payharbor-card-network-mark">◉</div></div>
+              <span className="payharbor-card-watermark">PREVIEW</span>
+            </div>
+            <div className="payharbor-card-face payharbor-card-back" aria-hidden={!showCardBack}>
+              <div className="payharbor-card-back-brand">PAYHARBOR</div>
+              <div className="payharbor-card-magnetic"></div>
+              <div className="payharbor-card-signature-row"><div><small>AUTHORIZED SIGNATURE</small><span></span></div><div><small>SECURITY CODE</small><strong>•••</strong></div></div>
+              <div className="payharbor-card-back-copy">This is a visual preview. No payment credentials are stored or displayed here.</div>
+              <div className="payharbor-card-back-bottom"><span>payharbor</span><span>PREVIEW ONLY</span></div>
+            </div>
+          </div>
+        </div>
+        <div className="payharbor-card-actions">
+          <button type="button" className="payharbor-card-flip" onClick={() => setShowCardBack(value => !value)} aria-pressed={showCardBack}>{showCardBack ? 'View front' : 'View back'} <span aria-hidden="true">↻</span></button>
+          <span>Tap to inspect both sides</span>
+        </div>
+        <div className="payharbor-card-details">
+          <div><span>Cardholder</span><strong>Awaiting issuer link</strong></div>
+          <div><span>Card number</span><strong>•••• •••• •••• ••••</strong></div>
+          <div><span>Expiry date</span><strong>•• / ••</strong></div>
+          <div><span>Card status</span><strong className="is-pending">No active card linked</strong></div>
+          <div><span>Issuer / network</span><strong>Not provided</strong></div>
+          <div><span>Security code</span><strong>Never displayed or stored</strong></div>
+        </div>
+        <div className="payharbor-card-unavailable"><strong>No payment card is linked to this account yet.</strong><p>The current PayHarbor database has no customer card-issuing or PCI token-vault connection. This preview does not represent an issued card and does not invent cardholder, PAN, expiry, issuer or CVV data.</p></div>
         <div className="payharbor-feature-list">
-          <div><strong>Virtual debit cards</strong><span>Not available · Issuer partner required</span></div>
-          <div><strong>Physical debit cards</strong><span>Not available · Issuer and delivery programme required</span></div>
-          <div><strong>Saved external cards</strong><span>Not available · PCI-compliant token vault integration required</span></div>
-          <div><strong>Lock / unlock and spending controls</strong><span>Not available · Issuer authorization API required</span></div>
+          <div><strong>Virtual debit cards</strong><span>Unavailable · Issuer partner required</span></div>
+          <div><strong>Physical debit cards</strong><span>Unavailable · Issuer and delivery programme required</span></div>
+          <div><strong>Saved external cards</strong><span>Unavailable · PCI-compliant token vault required</span></div>
+          <div><strong>Lock / unlock and spending controls</strong><span>Unavailable · Issuer authorization API required</span></div>
         </div>
-        <p className="payharbor-compliance-note">Do not enter or send card numbers, expiration dates or CVV/CVC in PayHarbor support messages. Card verification codes must never be stored after authorization. Existing hosted PayPal and WiPay checkouts remain separate and are not converted into a PayHarbor-issued card.</p>
+        <p className="payharbor-compliance-note">Never enter or send full card numbers, expiry dates or CVV/CVC in PayHarbor support messages. Security codes must never be stored after authorization. Existing hosted PayPal and WiPay checkout flows remain unchanged and separate from PayHarbor-issued cards.</p>
       </article>}
 
       {tab === 'services' && <article className="money-movement-card payharbor-section-card">
