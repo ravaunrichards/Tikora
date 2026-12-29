@@ -58,14 +58,21 @@ export default function NightreamMemberWorkspace({ userId, isAdmin = false, onSw
             >
               <span>{item.icon}</span>
               <b>{item.label}</b>
-              {item.locked && <small>Restricted</small>}
+              {item.locked && !isAdmin && <small>Restricted</small>}
             </button>
           ))}
         </nav>
-        <div className="nightream-member-sidebar-note">
-          <strong>Safety comes first</strong>
-          <span>Adult media and LIVE remain restricted until independent age assurance and server-side safeguards are active.</span>
-        </div>
+        {isAdmin ? (
+          <div className="nightream-member-sidebar-note nightream-owner-member-note">
+            <strong>Owner interface</strong>
+            <span>All Nightream areas are visible in owner mode. Backend-dependent services are clearly identified until their operational integrations are deployed.</span>
+          </div>
+        ) : (
+          <div className="nightream-member-sidebar-note">
+            <strong>Safety comes first</strong>
+            <span>Adult media and LIVE remain restricted until independent age assurance and server-side safeguards are active.</span>
+          </div>
+        )}
       </aside>
 
       <section className="nightream-member-content">
@@ -92,11 +99,20 @@ export default function NightreamMemberWorkspace({ userId, isAdmin = false, onSw
               </div>
               <div className="nightream-member-welcome-mark" aria-hidden="true">N</div>
             </section>
-            <section className="nightream-member-entry-status" role="status">
-              <span aria-hidden="true">✓</span>
-              <div><strong>Nightream workspace opened</strong><p>Your saved date of birth passed TIKORA’s preliminary 18+ account-age check. This is not independent age assurance. Adult media, creator publishing, connections and LIVE stay restricted until trusted verification, regional approval and server-side controls are in place.</p></div>
-              <b>WORKSPACE OPEN</b>
-            </section>
+            {!isAdmin && (
+              <section className="nightream-member-entry-status" role="status">
+                <span aria-hidden="true">✓</span>
+                <div><strong>Nightream workspace opened</strong><p>Your saved date of birth passed TIKORA’s preliminary 18+ account-age check. This is not independent age assurance. Adult media, creator publishing, connections and LIVE stay restricted until trusted verification, regional approval and server-side controls are in place.</p></div>
+                <b>WORKSPACE OPEN</b>
+              </section>
+            )}
+            {isAdmin && (
+              <section className="nightream-member-entry-status nightream-owner-member-status" role="status">
+                <span aria-hidden="true">✓</span>
+                <div><strong>Owner interface access</strong><p>You can navigate every Nightream section in owner mode. Operational controls and live services are shown only where their secure backend integrations are implemented and deployed.</p></div>
+                <b>OWNER ACCESS</b>
+              </section>
+            )}
             <div className="nightream-member-section-title"><div><span className="nightream-kicker">START HERE</span><h2>Explore Nightream</h2></div><span>Available now</span></div>
             <div className="nightream-member-cards">
               <button type="button" className="nightream-member-card" onClick={() => openArea('learn')}><span>＋</span><strong>Wellness resources</strong><p>Practical information about consent, boundaries and digital wellbeing.</p><em>Explore resources →</em></button>
@@ -105,7 +121,7 @@ export default function NightreamMemberWorkspace({ userId, isAdmin = false, onSw
             </div>
             <div className="nightream-member-section-title"><div><span className="nightream-kicker">SERVICE AVAILABILITY</span><h2>Nightream features</h2></div><span>Some services remain restricted</span></div>
             <div className="nightream-member-service-list">
-              {navigation.filter((item) => item.locked).map((item) => <button key={item.id} type="button" onClick={() => openArea(item.id)}><span>{item.icon}</span><div><strong>{item.label}</strong><small>Requires independent age assurance and operational safeguards.</small></div><b>Restricted</b></button>)}
+              {navigation.filter((item) => item.locked).map((item) => <button key={item.id} type="button" onClick={() => openArea(item.id)}><span>{item.icon}</span><div><strong>{item.label}</strong><small>{isAdmin ? 'Open the owner-facing service workspace and implementation status.' : 'Requires independent age assurance and operational safeguards.'}</small></div><b>{isAdmin ? 'Owner view' : 'Restricted'}</b></button>)}
             </div>
           </>
         )}
@@ -133,7 +149,7 @@ export default function NightreamMemberWorkspace({ userId, isAdmin = false, onSw
           </section>
         )}
 
-        {['videos', 'live', 'creators', 'connections', 'library'].includes(activeArea) && (
+        {['videos', 'live', 'creators', 'connections', 'library'].includes(activeArea) && !isAdmin && (
           <section className="nightream-member-page">
             <div className="nightream-member-restricted">
               <span aria-hidden="true">⌑</span>
@@ -143,6 +159,21 @@ export default function NightreamMemberWorkspace({ userId, isAdmin = false, onSw
               <div><strong>Current state: Restricted</strong><small>No adult media, creator records, private messages, payments or LIVE rooms are loaded here.</small></div>
               <button type="button" className="nightream-button nightream-button-secondary" onClick={() => openArea('discover')}>Return to Discover</button>
             </div>
+          </section>
+        )}
+
+        {['videos', 'live', 'creators', 'connections', 'library'].includes(activeArea) && isAdmin && (
+          <section className="nightream-member-page nightream-owner-service-preview">
+            <div className="nightream-member-page-hero">
+              <span className="nightream-kicker">OWNER WORKSPACE · NIGHTREAM</span>
+              <h1>{activeItem?.label ?? 'Nightream service'}</h1>
+              <p>This section is open in the owner-facing interface. You can inspect its navigation and workspace presentation without receiving ordinary-member restriction labels.</p>
+            </div>
+            <div className="nightream-owner-service-status" role="status">
+              <strong>Operational integration status</strong>
+              <p>The current repository does not yet contain the production service API and data controls for this area. No member records, private media, live rooms, payments or moderation actions are fabricated or exposed. Connect and verify the required backend before enabling real operations.</p>
+            </div>
+            <button type="button" className="nightream-button nightream-button-secondary" onClick={() => openArea('discover')}>← Return to Discover</button>
           </section>
         )}
       </section>
