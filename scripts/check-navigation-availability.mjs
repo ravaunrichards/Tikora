@@ -151,8 +151,11 @@ if (!/liveRoom=\{liveKitRoom\}/.test(app)
 if (!mixWaveWorkspace.includes('liveRoom.localParticipant.publishTrack')
   || !mixWaveWorkspace.includes('liveRoomCanPublish')
   || !mixWaveWorkspace.includes('new MixRecorder')
-  || !mixWaveWorkspace.includes('useMixWaveSkin')) {
-  fail('The embedded MixWave workspace must include authorized LIVE audio publishing, local recording and account-synced skins.')
+  || !mixWaveWorkspace.includes('useMixWaveSkin')
+  || !mixWaveWorkspace.includes('RoomEvent.ParticipantConnected')
+  || !mixWaveWorkspace.includes('RoomEvent.ParticipantDisconnected')
+  || !mixWaveWorkspace.includes('mw-broadcast-participants')) {
+  fail('The embedded MixWave workspace must include authorized LIVE publishing, multi-DJ room participants, local recording and account-synced skins.')
 }
 if (!mixWaveDevices.includes('requestMIDIAccess') || !mixWaveDevices.includes('decodeMidiMessage')) {
   fail('The embedded MixWave Audio Devices panel must expose real browser MIDI access and message decoding.')
