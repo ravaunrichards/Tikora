@@ -1155,6 +1155,7 @@ function App() {
   }, [screen, mobileNavOpen, navigateBack])
   const [session, setSession] = useState<Session | null>(null)
   const [isAdmin, setIsAdmin] = useState(false)
+  const [adminAccessUserId, setAdminAccessUserId] = useState<string | null>(null)
   const [authReady, setAuthReady] = useState(!isSupabaseConfigured)
   const [authOpen, setAuthOpen] = useState(false)
   const [authMode, setAuthMode] = useState<'Sign in' | 'Create account'>('Sign in')
@@ -2295,13 +2296,16 @@ function App() {
     const client = supabase
     const userId = session?.user.id
     let cancelled = false
-    if (!client || !userId) {
-      setIsAdmin(false)
-      return
-    }
+    // Never carry an earlier account's administrator state across an account switch.
+    setIsAdmin(false)
+    setAdminAccessUserId(null)
+    if (!client || !userId) return
     void client.from('tikora_admins').select('role').eq('user_id', userId).maybeSingle()
       .then(({ data, error }) => {
-        if (!cancelled) setIsAdmin(!error && Boolean(data?.role))
+        if (cancelled) return
+        const role = typeof data?.role === 'string' ? data.role : ''
+        setIsAdmin(!error && (role === 'admin' || role === 'super_admin'))
+        setAdminAccessUserId(userId)
       })
     return () => { cancelled = true }
   }, [session?.user.id])
@@ -8573,7 +8577,11 @@ function App() {
           {screen === 'meetwave' && (session || demoMode)
             ? <MeetWave onClose={() => setScreen('home')} canonicalProfile={{ userId: session?.user.id ?? null, displayName: profileDisplayName, username: profileUsername, avatarUrl: profileAvatarUrl, coverUrl: profileCoverUrl, bio: profileBio }} />
             : screen === 'meetwave' ? renderFeatureSignInRequired('MeetWave') : null}
-          {screen === 'nightream' && (session ? <NightreamFeature userId={session.user.id} isAdmin={isAdmin} dateOfBirth={String(session.user.user_metadata?.date_of_birth ?? '')} onClose={() => setScreen('home')} onOpenSettings={() => setScreen('settings')} /> : renderFeatureSignInRequired('Nightream'))}
+          {screen === 'nightream' && (session
+            ? adminAccessUserId !== session.user.id
+              ? <main className="nightream-gate"><section className="nightream-gate-card nightream-status-card" role="status"><span className="nightream-kicker">TIKORA ACCESS CHECK</span><h1>Checking account permissions</h1><p className="nightream-lead">Nightream is confirming your current TIKORA account role before opening the correct workspace.</p></section></main>
+              : <NightreamFeature userId={session.user.id} isAdmin={isAdmin} dateOfBirth={String(session.user.user_metadata?.date_of_birth ?? '')} onClose={() => setScreen('home')} onOpenSettings={() => setScreen('settings')} />
+            : renderFeatureSignInRequired('Nightream'))}
           {screen === 'gamewave' && (
             session || demoMode
               ? <TikoraGameWaveFeature
