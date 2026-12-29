@@ -13,11 +13,13 @@ test('Admin Centre category triggers toggle from current state and expose access
 })
 
 test('every Admin Centre destination remains reachable from a category and uses a real button action', () => {
-  const ids = [...portal.matchAll(/\{id:'([^']+)',label:'[^']+',icon:'[^']+',items:\[([^\]]+)\]\}/g)]
-  assert.equal(ids.length, 5, 'all five menu categories should remain present')
-  for (const [, , itemList] of ids) {
-    for (const item of itemList.matchAll(/'([^']+)'/g)) assert.match(portal, new RegExp('nav.find\\(entry=>entry\\[0\\]===id\\)'))
-  }
+  const navBlock = portal.match(/const nav=\[(.*?)\] as const/s)?.[1]
+  const categories = [...portal.matchAll(/\{id:'[^']+',label:'[^']+',icon:'[^']+',items:\[([^\]]+)\]\}/g)]
+  assert.ok(navBlock, 'the existing destination registry should remain present')
+  assert.equal(categories.length, 5, 'all five menu categories should remain present')
+  const destinations = [...navBlock.matchAll(/\['([^']+)'/g)].map(([, id]) => id).sort()
+  const groupedDestinations = categories.flatMap(([, items]) => [...items.matchAll(/'([^']+)'/g)].map(([, id]) => id)).sort()
+  assert.deepEqual(groupedDestinations, destinations, 'every existing destination must appear exactly once in the grouped menu')
   assert.match(portal, /<button type="button" key=\{itemId\} className=\{tab===itemId\?'nav-item active':'nav-item'\} aria-current=/)
   assert.match(portal, /onClick=\{\(\)=>selectNavItem\(category\.id,itemId\)\}/)
 })
