@@ -1464,6 +1464,13 @@
       "file": "238_Profile_Views_System.sql",
       "gitBlobSha1": "f9e5159a03e2a59e0a01488302e6a5c39d4a5819",
       "releaseNote": "Independent Profile Views tracking, mutual privacy, expiring viewer history, real-time delivery, Premium entitlement boundary and administrator controls."
+    },
+    {
+      "sequence": 239,
+      "version": "20261229195847",
+      "file": "239_Nexora_User_Settings.sql",
+      "gitBlobSha1": "bb611109529ee0ea2d38a1641f13a0690279c1f1",
+      "releaseNote": "Add private per-user NEXORA edition and appearance settings tied to the existing TIKORA profile identity, with owner-only RLS."
     }
   ]
 }
