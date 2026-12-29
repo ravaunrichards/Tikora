@@ -198,3 +198,10 @@
 .nightream-member-restricted>div strong{color:var(--nr-gold);font-size:.72rem}.nightream-member-restricted>div small{color:var(--nr-muted);font-size:.65rem;line-height:1.5}
 @media(max-width:900px){.nightream-member-workspace{grid-template-columns:1fr}.nightream-member-sidebar{gap:.7rem}.nightream-member-sidebar nav{grid-template-columns:repeat(3,minmax(0,1fr))}.nightream-member-nav-item{justify-content:center;padding:.65rem .4rem;font-size:.68rem}.nightream-member-sidebar-note{margin-top:0}}
 @media(max-width:620px){.nightream-member-content{padding:.8rem}.nightream-member-header{align-items:flex-start;flex-direction:column}.nightream-member-header-actions{width:100%;justify-content:space-between}.nightream-member-session{font-size:.56rem}.nightream-member-welcome{padding:1.2rem}.nightream-member-welcome-mark{width:64px;border-radius:18px}.nightream-member-cards,.nightream-member-service-list{grid-template-columns:1fr}.nightream-member-card{min-height:130px}.nightream-member-entry-status{align-items:flex-start;flex-wrap:wrap}.nightream-member-entry-status>b{margin-left:0}.nightream-member-guide{grid-template-columns:1fr}.nightream-member-guide>button{justify-self:start}.nightream-member-sidebar nav{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+
+/* Administrator can move between the owner console and the ordinary member UI. */
+.nightream-admin-view-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}
+.nightream-view-switch{border:1px solid rgba(201,164,112,.55);border-radius:999px;background:rgba(201,164,112,.10);color:inherit;padding:10px 15px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;transition:background .18s ease,border-color .18s ease}
+.nightream-view-switch:hover,.nightream-view-switch:focus-visible{background:rgba(201,164,112,.2);border-color:rgba(201,164,112,.9);outline:none}
+@media(max-width:620px){.nightream-admin-view-actions{justify-content:flex-start}.nightream-view-switch{max-width:100%;white-space:normal}}
