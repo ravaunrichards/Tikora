@@ -58,7 +58,8 @@ export async function enableTikoraCallPush(supabase: SupabaseClient) {
     throw new Error('Background call alerts are not configured for this deployment yet.')
   }
   if (supportsNativeTikoraCallPush()) {
-    await registerAndroidDevice(supabase, true)
+    const registered = await registerAndroidDevice(supabase, true)
+    if (!registered) throw new Error('Android did not return a Firebase device token.')
     return true
   }
   const permission = await Notification.requestPermission()
