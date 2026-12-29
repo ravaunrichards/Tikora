@@ -28,11 +28,18 @@ const adminAreas: { id: AdminArea; label: string; icon: string; description: str
 export default function NightreamFeature({ userId, isAdmin, dateOfBirth, onClose, onOpenSettings }: NightreamFeatureProps) {
   const [gateStep, setGateStep] = useState<GateStep>(isAdmin ? 'granted' : 'intro')
   const [adminArea, setAdminArea] = useState<AdminArea>('overview')
+  const [adminView, setAdminView] = useState<'admin' | 'member'>('admin')
 
   useEffect(() => {
     // The TIKORA owner/admin role is resolved from the authenticated admin grant.
     // Admins bypass the member age gate; ordinary accounts never inherit this.
-    if (isAdmin) setGateStep('granted')
+    if (isAdmin) {
+      setAdminView('admin')
+      setGateStep('granted')
+    } else {
+      setAdminView('admin')
+      setGateStep('intro')
+    }
   }, [isAdmin])
 
   const chooseYes = () => {
@@ -128,7 +135,7 @@ export default function NightreamFeature({ userId, isAdmin, dateOfBirth, onClose
             <button type="button" className="nightream-admin-exit" onClick={onClose}>← Back to TIKORA</button>
           </aside>
           <section className="nightream-admin-main">
-            <div className="nightream-admin-main-top"><div><span className="nightream-kicker">TIKORA · NIGHTREAM</span><h1>Administrator workspace</h1><p>Owner-level entry to Nightream administration. Your admin session bypasses the member age gate.</p></div><span className="nightream-owner-badge">✓ OWNER SUPER ADMIN</span></div>
+            <div className="nightream-admin-main-top"><div><span className="nightream-kicker">TIKORA · NIGHTREAM</span><h1>Administrator workspace</h1><p>Owner-level entry to Nightream administration. Your admin session bypasses the member age gate.</p></div><div className="nightream-admin-view-actions"><span className="nightream-owner-badge">✓ OWNER SUPER ADMIN</span><button type="button" className="nightream-view-switch" onClick={() => { setAdminView('member'); setGateStep('member-workspace') }}>Switch to regular user interface →</button></div></div>
             <div className="nightream-admin-current"><span>{adminAreas.find((area) => area.id === adminArea)?.icon}</span><div><strong>{adminAreas.find((area) => area.id === adminArea)?.label}</strong><small>{adminAreas.find((area) => area.id === adminArea)?.description}</small></div></div>
             {adminArea === 'overview' ? <>
               <div className="nightream-admin-stats">
