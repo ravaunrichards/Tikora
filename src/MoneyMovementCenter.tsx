@@ -538,7 +538,7 @@ export default function MoneyMovementCenter({ session, onClose }: Props) {
         </div>
         <div className="payharbor-card-unavailable"><strong>No payment card is linked to this account yet.</strong><p>The current PayHarbor database has no customer card-issuing or PCI token-vault connection. This preview does not represent an issued card and does not invent cardholder, PAN, expiry, issuer or CVV data.</p></div>
         <div className="payharbor-feature-list">
-          <div><strong>Virtual debit cards</strong><span>Unavailable · Issuer programme required</span></div>
+          <div><strong>Virtual debit cards</strong><span>Unavailable · Issuer partner required</span></div>
           <div><strong>Physical debit cards</strong><span>Unavailable · Issuer and delivery programme required</span></div>
           <div><strong>Saved external cards</strong><span>Unavailable · PCI-compliant token vault required</span></div>
           <div><strong>Lock / unlock and spending controls</strong><span>Unavailable · Issuer authorization API required</span></div>
