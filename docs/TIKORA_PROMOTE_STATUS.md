@@ -27,7 +27,14 @@
 - 243_TIKORA_PROMOTE_Referral_Rewards_Coupons_Realtime.sql
 - 244_TIKORA_PROMOTE_Admin_Queues_And_Coupons.sql
 
-These migrations are committed but have **not** been applied to production. TIKORA's maintenance documentation records migration-history reconciliation and deliberately pending migrations. Do not use supabase db push, reset production, or bypass the existing migration release gate. Apply only through the established reconciliation/release procedure after the local migration replay passes.
+These migrations were applied to the production Supabase project on 2026-12-29 after checking that the prerequisite admin audit table, admin guard, auth schema and Realtime publication existed. Supabase recorded the following hosted versions:
+- 20261229221122 — tikora_promote_foundation
+- 20261229221127 — tikora_promote_accounting_and_referral_attribution
+- 20261229221132 — tikora_promote_admin_controls
+- 20261229221137 — tikora_promote_referral_rewards_coupons_realtime
+- 20261229221140 — tikora_promote_admin_queues_and_coupons
+
+The canonical migration manifest has been reconciled to these exact hosted versions. The SQL migration files remain in numbered source form and are materialized by the repository migration bridge. Do not reapply the standalone reference copies from Tikora_Promote.
 
 ## Explicitly not activated / external blockers
 
@@ -55,4 +62,6 @@ A new check:promote command and CI step assert the core frontend, migration, aut
 
 ## Production release boundary
 
-The feature source is committed to the main branch and the CI workflow has been triggered by the pushes. Do not describe Promote as production-ready until CI/build and the approved migration deployment path are verified. Do not enable payment checkout or external ad delivery until their providers are configured and end-to-end tested.
+The integrated feature gate `VITE_TIKORA_PROMOTE_ENABLED=true` is set on the TIKORA Render static frontend. Render deployment `dep-dcq30lcipgvc73crdes0` reached `live` on commit `3194c932c67c109beee54992d19594d8a7317f8b`. The manifest-reconciliation commit `3a11fbc6d3a17b46c93266d3838efbb7a142c4b6` passed main CI and Android/website delivery CI. The standalone repository has now been scaffolded with the shared feature source and CI, but its latest CI run must pass and a separate Render static service has not yet been provisioned.
+
+Do not enable Promotion Coin checkout or external ad delivery until the corresponding provider integration, webhook verification, and end-to-end tests exist. The integrated Promote module is enabled for its supported native workflows; that does not mean the entire Promote product, payments or external campaign delivery are fully production-ready.
