@@ -377,6 +377,7 @@ jobs:
           supabase/functions/gamewave-broadcast/index.ts
           supabase/functions/gamewave-state/index.ts
           supabase/functions/livekit-token/index.ts
+          supabase/functions/call-push/index.ts
           supabase/functions/livekit-test-session/index.ts
           supabase/functions/livekit-recording/index.ts
           supabase/functions/livekit-recording-webhook/index.ts
