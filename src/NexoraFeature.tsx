@@ -89,11 +89,13 @@ export default function NexoraFeature({ session, profile, onClose, onSignOut }: 
 
   const connectionLabel = ready
     ? 'Secure TIKORA session connected'
-    : bridgeError
-      ? 'Connection needs attention'
-      : frameLoaded
-        ? 'Waiting for secure session…'
-        : 'Loading NEXORA…';
+    : bridgeError.toLowerCase().includes('expired')
+      ? 'TIKORA session expired'
+      : bridgeError
+        ? 'Connection needs attention'
+        : frameLoaded
+          ? 'Waiting for secure session…'
+          : 'Loading NEXORA…';
 
   return (
     <main className={immersive ? "nexora-feature is-immersive" : "nexora-feature"}>
