@@ -119,7 +119,7 @@ export default function NightreamMemberWorkspace({ userId, isAdmin = false, onSw
               <button type="button" className="nightream-member-card" onClick={() => openArea('guides')}><span>◇</span><strong>Safety guides</strong><p>Privacy, safer connections and reporting guidance.</p><em>Read guides →</em></button>
               <button type="button" className="nightream-member-card" onClick={() => openArea('profile')}><span>○</span><strong>Account and privacy</strong><p>Open your TIKORA account settings and review your details.</p><em>Manage account →</em></button>
             </div>
-            <div className="nightream-member-section-title"><div><span className="nightream-kicker">SERVICE AVAILABILITY</span><h2>Nightream features</h2></div><span>Some services remain restricted</span></div>
+            <div className="nightream-member-section-title"><div><span className="nightream-kicker">SERVICE AVAILABILITY</span><h2>Nightream features</h2></div>{isAdmin ? <span>Owner navigation · all sections visible</span> : <span>Some services remain restricted</span>}</div>
             <div className="nightream-member-service-list">
               {navigation.filter((item) => item.locked).map((item) => <button key={item.id} type="button" onClick={() => openArea(item.id)}><span>{item.icon}</span><div><strong>{item.label}</strong><small>{isAdmin ? 'Open the owner-facing service workspace and implementation status.' : 'Requires independent age assurance and operational safeguards.'}</small></div><b>{isAdmin ? 'Owner view' : 'Restricted'}</b></button>)}
             </div>
