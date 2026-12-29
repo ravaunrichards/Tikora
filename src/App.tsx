@@ -1076,10 +1076,14 @@ function App() {
   useEffect(() => {
     const handlePopState = (event: PopStateEvent) => {
       const route = (event.state as { tikoraScreen?: unknown } | null)?.tikoraScreen
+      const currentScreen = screenRef.current
+      // Older Vision sidebar anchors created hash-only history entries. They are
+      // internal Vision navigation, not an instruction to leave the feature.
       const nextScreen = typeof route === 'string' && registeredScreens.includes(route as Screen)
         ? route as Screen
-        : 'home'
-      const currentScreen = screenRef.current
+        : currentScreen === 'vision' && window.location.hash.startsWith('#tv-')
+          ? 'vision'
+          : 'home'
       if (screenHistoryRef.current.at(-1) === nextScreen) {
         screenHistoryRef.current.pop()
       } else if (currentScreen !== nextScreen) {
