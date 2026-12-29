@@ -1,3 +1,7 @@
 [submodule "modules/MixWave"]
 	path = modules/MixWave
 	url = https://github.com/ravaunrichards/MixWave.git
+
+[submodule "modules/Marketplace"]
+	path = modules/Marketplace
+	url = https://github.com/ravaunrichards/MarketPlace.git

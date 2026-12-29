@@ -40,7 +40,7 @@
     "check:edge-functions": "node scripts/check-edge-function-coverage.mjs",
     "check:supabase-control-centre": "node scripts/check-supabase-control-centre.mjs",
     "check:reference-tree": "node scripts/check-reference-source-tree.mjs",
-    "prebuild": "git submodule update --init --recursive --depth 1 -- modules/MixWave && node scripts/check-profile-layouts.mjs && node scripts/check-account-switcher.mjs && node scripts/extract-required-reference-assets.mjs && node scripts/bundle-academy.mjs && node scripts/check-academy-integration.mjs && node scripts/check-admin-navigation.mjs",
+    "prebuild": "git submodule update --init --recursive --depth 1 -- modules/MixWave modules/Marketplace && node scripts/check-profile-layouts.mjs && node scripts/check-account-switcher.mjs && node scripts/extract-required-reference-assets.mjs && node scripts/bundle-academy.mjs && node scripts/check-academy-integration.mjs && node scripts/check-admin-navigation.mjs && node scripts/check-marketplace-integration.mjs",
     "check:academy-integration": "node scripts/check-academy-integration.mjs",
     "assets:extract": "node scripts/extract-required-reference-assets.mjs",
     "check:reference-assets": "node scripts/check-reference-assets.mjs",
@@ -105,7 +105,8 @@
     "check:vision-foundation": "node scripts/check-vision-foundation.mjs",
     "check:vision-agent": "node scripts/check-vision-agent.mjs",
     "check:streambay-integration": "node scripts/check-streambay-integration.mjs",
-    "check:admin-navigation": "node scripts/check-admin-navigation.mjs"
+    "check:admin-navigation": "node scripts/check-admin-navigation.mjs",
+    "check:marketplace-integration": "node scripts/check-marketplace-integration.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.121.0",
