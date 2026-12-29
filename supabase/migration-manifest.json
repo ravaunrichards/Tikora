@@ -1483,7 +1483,7 @@
       "sequence": 241,
       "version": "20261229210001",
       "file": "241_TIKORA_PROMOTE_Accounting_And_Referral_Attribution.sql",
-      "gitBlobSha1": "7e81e8faf8ae416bf80903f496ba63cb1766f21f",
+      "gitBlobSha1": "0400f3f0963115afbeb45cbe7913a959fb7f0cb6",
       "releaseNote": "Atomic coin-bucket accounting and optional signup referral attribution"
     },
     {
