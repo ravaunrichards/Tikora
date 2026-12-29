@@ -19,6 +19,8 @@ jobs:
       - name: Check out TIKORA
         uses: actions/checkout@v7
         with:
+          submodules: recursive
+        with:
           fetch-depth: 0
           submodules: false
 
