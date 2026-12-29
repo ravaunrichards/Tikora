@@ -33,6 +33,7 @@ const expectedJwt = {
   'academy-learning': true,
   'audio-asset-access': true,
   'audio-catalog-api': true,
+  'call-push': true,
   'phase8-evidence-review': false,
   'cleanup-expired-stories': false,
   'cleanup-stale-live-rooms': false,
@@ -89,7 +90,7 @@ for (const name of ['gamewave-broadcast', 'gamewave-state']) {
     name + ' must independently validate the Supabase user JWT.')
 }
 
-for (const name of ['academy-classroom', 'audio-asset-access', 'audio-catalog-api', 'livekit-token', 'manage-live-participant', 'meetwave-api', 'system-diagnostics', 'system-recovery']) {
+for (const name of ['academy-classroom', 'audio-asset-access', 'audio-catalog-api', 'call-push', 'livekit-token', 'manage-live-participant', 'meetwave-api', 'system-diagnostics', 'system-recovery']) {
   const handler = readFileSync(join(functionsRoot, name, 'index.ts'), 'utf8')
   assert.ok(handler.includes("request.headers.get('Authorization')"),
     name + ' must require an Authorization header when gateway verify_jwt is disabled.')
