@@ -76,6 +76,7 @@ jobs:
         run: node scripts/prepare-android.mjs
         env:
           TIKORA_ANDROID_KEYSTORE_BASE64: ${{ secrets.TIKORA_ANDROID_KEYSTORE_BASE64 }}
+          TIKORA_FIREBASE_GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.TIKORA_FIREBASE_GOOGLE_SERVICES_JSON_BASE64 }}
 
       - name: Set monotonically increasing Android version
         working-directory: android
