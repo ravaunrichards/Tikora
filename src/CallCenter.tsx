@@ -289,6 +289,7 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
     void Promise.all(staleCalls.map((call) =>
       supabase!.rpc('expire_tikora_call', { p_call_id: call.id }),
     )).then(() => {
+      for (const call of staleCalls) void supabase.functions.invoke('call-push', { body: { action: 'cancel', callId: call.id } })
       if (!cancelled) void refreshCalls()
     }).catch((error) => {
       if (!cancelled) setCallError(error instanceof Error ? error.message : 'Missed-call status could not be updated.')
@@ -477,6 +478,7 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
             p_action: action,
           })
       if (error) throw error
+      void supabase.functions.invoke('call-push', { body: { action: 'cancel', callId: call.id } })
       await refreshCalls()
     } catch (error) {
       setCallError(error instanceof Error ? error.message : 'The call could not be updated.')
@@ -491,6 +493,7 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
     try {
       const { error } = await supabase.rpc('end_tikora_call', { p_call_id: call.id })
       if (error) throw error
+      void supabase.functions.invoke('call-push', { body: { action: 'cancel', callId: call.id } })
       await leaveRoom()
       await refreshCalls()
     } catch (error) {
