@@ -236,6 +236,16 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
   }, [calls, joinCall, session])
 
   useEffect(() => {
+    const unlock = () => { void unlockTikoraCallAudio() }
+    window.addEventListener('pointerdown', unlock, { once: true, capture: true })
+    window.addEventListener('keydown', unlock, { once: true, capture: true })
+    return () => {
+      window.removeEventListener('pointerdown', unlock, true)
+      window.removeEventListener('keydown', unlock, true)
+    }
+  }, [])
+
+  useEffect(() => {
     const userId = session?.user.id
     const ringing = userId
       ? calls.find((call) => call.status === 'ringing' && (call.callee_id === userId || call.caller_id === userId))
