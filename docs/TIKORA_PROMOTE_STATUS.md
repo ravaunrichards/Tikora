@@ -62,6 +62,13 @@ A new check:promote command and CI step assert the core frontend, migration, aut
 
 ## Production release boundary
 
-The integrated feature gate `VITE_TIKORA_PROMOTE_ENABLED=true` is set on the TIKORA Render static frontend. Render deployment `dep-dcq30lcipgvc73crdes0` reached `live` on commit `3194c932c67c109beee54992d19594d8a7317f8b`. The manifest-reconciliation commit `3a11fbc6d3a17b46c93266d3838efbb7a142c4b6` passed main CI and Android/website delivery CI. The standalone repository has now been scaffolded with the shared feature source and CI, but its latest CI run must pass and a separate Render static service has not yet been provisioned.
+The integrated feature gate `VITE_TIKORA_PROMOTE_ENABLED=true` is set on the TIKORA Render static frontend. Render deployment `dep-dcq30lcipgvc73crdes0` reached `live` on commit `3194c932c67c109beee54992d19594d8a7317f8b`. The manifest-reconciliation commit `3a11fbc6d3a17b46c93266d3838efbb7a142c4b6` passed main CI and Android/website delivery CI. The standalone repository has now been scaffolded with the shared feature source, authentication shell, migration references and CI. Standalone CI run 52625604970 passed (npm install and production build). A separate Render static site could not be provisioned because the connected Render Hobby tier has reached its 25-service limit; no existing service was deleted or altered to make room.
 
 Do not enable Promotion Coin checkout or external ad delivery until the corresponding provider integration, webhook verification, and end-to-end tests exist. The integrated Promote module is enabled for its supported native workflows; that does not mean the entire Promote product, payments or external campaign delivery are fully production-ready.
+
+
+## Standalone deployment limitation
+
+Render rejected creation of the separate `tikora-promote` static site with HTTP 400: the connected Hobby tier is limited to 25 services. The standalone repository is independently buildable and its CI passes, but it does not yet have its own public production URL. The existing TIKORA integrated route remains deployed. A Render plan with capacity or an explicitly authorized alternate hosting target is required to publish the standalone URL.
+
+The standalone app uses the same Supabase project and credentials, but it is a separate browser origin; a user may need to authenticate again on the standalone host until a shared custom-domain session strategy is configured.
