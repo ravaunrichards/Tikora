@@ -8,7 +8,7 @@ const styles = readFileSync(new URL('../administrator-portal/src/style.css', imp
 test('Admin Centre categories use explicit state-driven buttons to reveal their submenu on tap', () => {
   assert.match(portal, /<button type="button" className="admin-nav-category-trigger" aria-expanded=\{expandedCategory===category\.id\} aria-controls=/)
   assert.match(portal, /onClick=\{\(\)=>setExpandedCategory\(current=>current===category\.id\?'':category\.id\)\}/)
-  assert.match(portal, /className=\{'admin-nav-category'\+\(containsActive\?' has-active':' '\)\+\(expandedCategory===category\.id\?' is-expanded':''\)\}/)
+  assert.match(portal, /className=\{'admin-nav-category'\+\(containsActive\?' has-active':''\)\+\(expandedCategory===category\.id\?' is-expanded':''\)\}/)
   assert.match(portal, /className="admin-nav-category-items" id=\{'admin-nav-'\+category\.id\} hidden=\{expandedCategory!==category\.id\}/)
 })
 
