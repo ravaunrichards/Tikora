@@ -7845,7 +7845,7 @@ function App() {
       id: post.id,
       title: (post.caption?.trim() || getCreator(post.creatorId).name + ' post').slice(0, 90),
     }))
-    return <Promote posts={promotionPosts} />
+    return <Promote posts={promotionPosts} session={session} />
   }
 
   function renderLeague() {
