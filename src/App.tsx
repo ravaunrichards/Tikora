@@ -8754,7 +8754,6 @@ function App() {
         {authMode === 'Create account' && <>
           <label className="field-label" htmlFor="auth-display-name">Display name</label><input id="auth-display-name" className="text-field" value={authDisplayName} onChange={(event) => setAuthDisplayName(event.target.value)} required maxLength={40} />
           <label className="field-label" htmlFor="auth-username">Username</label><input id="auth-username" className="text-field" value={authUsername} onChange={(event) => setAuthUsername(event.target.value.replace(/[^a-zA-Z0-9_]/g, ''))} required minLength={3} maxLength={24} />
-        </>}
         <label className="field-label" htmlFor="auth-date-of-birth">Date of birth (Month / Day / Year)</label><input id="auth-date-of-birth" className="text-field" type="date" autoComplete="bday" min="1900-01-01" max={new Date().toISOString().slice(0, 10)} value={authDateOfBirth} onChange={(event) => setAuthDateOfBirth(event.target.value)} required />
         </>}
         <label className="field-label" htmlFor="auth-email">Email address</label><input id="auth-email" className="text-field" type="email" autoComplete="email" value={authEmail} onChange={(event) => setAuthEmail(event.target.value)} required />
