@@ -34,6 +34,8 @@ export default function NexoraFeature({ session, profile, onClose, onSignOut }: 
         displayName: profile.displayName || String(session.user.user_metadata?.display_name ?? session.user.user_metadata?.full_name ?? 'TIKORA user'),
         username: profile.username || String(session.user.user_metadata?.username ?? ''),
         avatarUrl: profile.avatarUrl || String(session.user.user_metadata?.avatar_url ?? session.user.user_metadata?.picture ?? ''),
+        accessToken: session.access_token,
+        expiresAt: session.expires_at ?? (Math.floor(Date.now() / 1000) + (session.expires_in ?? 3600)),
       },
     }, NEXORA_ORIGIN);
   }, [session, profile]);
