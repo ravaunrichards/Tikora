@@ -16,9 +16,12 @@ import com.google.firebase.messaging.RemoteMessage
 class TikoraCallMessagingService : FirebaseMessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
         val data = message.data
-        if (data["type"] != "incoming_call") return
-
         val callId = data["callId"]?.takeIf { it.isNotBlank() } ?: return
+        if (data["type"] == "call_cancelled") {
+            NotificationManagerCompat.from(this).cancel(callId.hashCode())
+            return
+        }
+        if (data["type"] != "incoming_call") return
         val callType = data["callType"]
         val callerName = data["callerName"]?.takeIf { it.isNotBlank() } ?: "A TIKORA user"
         val title = if (callType == "video") "Incoming video call" else "Incoming voice call"
