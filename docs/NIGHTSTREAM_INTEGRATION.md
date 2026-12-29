@@ -14,7 +14,7 @@ The canonical additive Nightstream migrations are:
 
 These migrations are part of the TIKORA migration manifest and must be materialized using the existing migration tooling. Do not run Supabase CLI migration commands directly from the Nightstream repository. Do not reset the shared database or replay prior migrations. The production project has an established migration history and history-only markers; use the canonical manifest workflow.
 
-## LIVE isolation
+## Backend Edge Functions\nThe Nightstream access resolver, room controller, and LiveKit token issuer are deployed from the canonical TIKORA Supabase repository so they reuse the existing shared LiveKit provider configuration and secrets. The Nightstream standalone repository contains the frontend and product documentation, not duplicate Supabase function source.\n\n## LIVE isolation
 Nightstream uses separate room keys with an ns- prefix, Nightstream-specific membership, room lifecycle controls, and short-lived server-issued LiveKit tokens. Existing TIKORA LIVE rooms, tables, and policies remain unchanged. A Nightstream room is discoverable only after the backend verifies that the authorized host is connected to LiveKit.
 
 ## Current release limitations
