@@ -26,6 +26,7 @@ async function registerAndroidDevice(supabase: SupabaseClient, requestPermission
     ? await registerNativeTikoraCallPush()
     : await getNativeTikoraCallPushToken()
   if (!registration.token) return false
+  if (!requestPermission && !registration.notificationsEnabled) return false
   const { error } = await supabase.functions.invoke('call-push', {
     body: { action: 'register_android', token: registration.token },
   })
