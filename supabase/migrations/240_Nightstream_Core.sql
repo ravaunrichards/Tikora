@@ -79,6 +79,7 @@ create table if not exists public.nightstream_live_rooms (
 );
 create index if not exists nightstream_live_rooms_discovery_idx on public.nightstream_live_rooms(status, started_at desc) where status = 'live';
 create index if not exists nightstream_live_rooms_host_idx on public.nightstream_live_rooms(host_id, created_at desc);
+create unique index if not exists nightstream_one_active_room_per_host_idx on public.nightstream_live_rooms(host_id) where status in ('initializing','live');
 
 create table if not exists public.nightstream_live_participants (
  room_id uuid not null references public.nightstream_live_rooms(id) on delete cascade,
@@ -97,6 +98,12 @@ create table if not exists public.nightstream_chat_messages (
  created_at timestamptz not null default now()
 );
 create index if not exists nightstream_chat_room_time_idx on public.nightstream_chat_messages(room_id,created_at);
+
+do $ begin
+ if not exists (select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='nightstream_chat_messages') then
+  alter publication supabase_realtime add table public.nightstream_chat_messages;
+ end if;
+end $;
 create table if not exists public.nightstream_reports (
  id uuid primary key default gen_random_uuid(), reporter_id uuid not null references auth.users(id) on delete cascade,
  target_user_id uuid references auth.users(id) on delete set null,
