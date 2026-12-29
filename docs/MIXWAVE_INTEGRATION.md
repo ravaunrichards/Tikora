@@ -13,7 +13,7 @@ Do not copy the reference repository over the application or treat it as the app
 
 TIKORA renders `src/MixWaveFeature.tsx`, which imports the shared `MixWaveWorkspace` from the submodule. The workspace is rendered in the same React tree and origin as TIKORA, so the host's already-authenticated session and canonical profile remain authoritative. No access token or refresh token is posted to a separate domain.
 
-The integrated DJ workspace currently performs local audio loading and playback in the browser and includes the two/four-deck workspace, per-deck filter/echo controls, original FX presets, browser audio output selection where supported, local BPM estimation/tempo sync, IndexedDB-backed local music library, manual playlists and four-pad sampler. The local library is stored on the current browser origin; it is not yet synchronized between the standalone MixWave origin and TIKORA. The integration does not create a new Supabase project, LiveKit project, auth flow or database schema. Existing TIKORA audio catalogue, media storage, auth and LiveKit services remain unchanged.
+The integrated DJ workspace currently performs local audio loading and playback in the browser and includes the two/four-deck workspace, per-deck filter/echo controls, original FX presets, browser audio output selection where supported, local BPM estimation/tempo sync, IndexedDB-backed local music library, manual playlists, four-pad sampler and MixWave Chat direct/group text messaging. The local library is stored on the current browser origin; it is not yet synchronized between the standalone MixWave origin and TIKORA. The integration does not create a new Supabase project, LiveKit project, auth flow or database schema. Existing TIKORA audio catalogue, media storage, auth and LiveKit services remain unchanged.
 
 ## Build requirements
 
@@ -40,3 +40,10 @@ This must run before Vite/TypeScript builds. GitHub Actions and Render deploymen
 - Local DJ playback is independent of chat, broadcast and cloud service availability.
 - Native low-latency audio, device routing, cloud library synchronization, LiveKit broadcast, MixWave Chat and admin controls are not yet production-complete.
 - Do not create MixWave-specific database migrations until a concrete cloud feature requires schema changes and its RLS/API design is reviewed.
+
+
+## MixWave Chat identity and data contract
+
+MixWave Chat remains a separate repository nested inside the MixWave repository. The TIKORA host passes its existing authenticated Supabase client and current user ID into the integrated workspace. Direct messages reuse `public.dm_messages`; group conversations reuse `dm_group_conversations`, `dm_group_conversation_members` and `dm_group_messages`. Group creation calls the existing protected `create_tikora_group_conversation` RPC. Existing RLS policies and Supabase Realtime remain authoritative. No second authentication provider, Supabase project, messaging schema or LiveKit project is created.
+
+The current Chat implementation supports one-to-one and group text messages, realtime refresh and direct-message read receipts. Attachments, voice/video, communities, moderation UI, end-to-end encryption and DJ broadcast chat remain separate roadmap work.
