@@ -103,7 +103,7 @@ const registeredScreens: readonly Screen[] = [
   'admin', 'profile-layout-studio', 'home', 'for-you', 'discover', 'fan-club', 'live', 'gifts', 'league',
   'inbox', 'profile', 'studio', 'notifications', 'faq', 'more', 'settings',
   'screen-time', 'activity-center', 'offline-videos', 'qr-code', 'business',
-  'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper', 'meetwave', 'gamewave', 'streambay', 'academy', 'short-drama', 'recharge', 'contacts', 'phone', 'calendar', 'connections', 'modes-routines', 'network', 'vision', 'themes', 'media-player', 'money-movement', 'wallet', 'status', 'nightream', 'lead-broadcast', 'marketplace', 'buyer-centre', 'seller-centre', 'business-commerce', 'services-marketplace', 'commerce-orders', 'tikpoint-pos', 'pos-checkout', 'pos-inventory', 'pos-sales', 'pos-customers', 'pos-reports',
+  'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper', 'meetwave', 'gamewave', 'mixwave', 'streambay', 'academy', 'short-drama', 'recharge', 'contacts', 'phone', 'calendar', 'connections', 'modes-routines', 'network', 'vision', 'themes', 'media-player', 'money-movement', 'wallet', 'status', 'nightream', 'lead-broadcast', 'marketplace', 'buyer-centre', 'seller-centre', 'business-commerce', 'services-marketplace', 'commerce-orders', 'tikpoint-pos', 'pos-checkout', 'pos-inventory', 'pos-sales', 'pos-customers', 'pos-reports',
 ]
 
 const immersiveScreens: ReadonlySet<Screen> = new Set([
@@ -268,7 +268,6 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
   { id: 'league', icon: 'rankings', label: 'Rankings' },
   { id: 'gifts', icon: 'gift', label: 'Send gifts' },
   { id: 'inbox', icon: 'chat', label: 'Messages' },
-  { id: 'mixwave', icon: 'audio', label: 'MixWave' },
   { id: 'mixwave', icon: 'audio', label: 'MixWave' },
   { id: 'gamewave', icon: 'gaming', label: 'GameWave' },
   { id: 'streambay', icon: 'video', label: 'StreamBay' },
@@ -8621,10 +8620,8 @@ function App() {
           {screen === 'mixwave' && (
             session
               ? <MixWaveFeature
-                  session={session}
-                  canonicalProfile={{ displayName: profileDisplayName, username: profileUsername, avatarUrl: profileAvatarUrl || null }}
+                  profile={{ displayName: profileDisplayName, username: profileUsername, avatarUrl: profileAvatarUrl || null }}
                   onClose={() => setScreen('home')}
-                  onSignOut={() => { void supabase?.auth.signOut({ scope: 'local' }) }}
                 />
               : renderFeatureSignInRequired('MixWave')
           )}
