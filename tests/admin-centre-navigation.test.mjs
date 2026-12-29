@@ -35,3 +35,10 @@ test('navigation remains scrollable on desktop and touch-operable on mobile', ()
   assert.match(styles, /\.admin-nav-category-trigger\{[^}]*min-height:44px[^}]*touch-action:manipulation/)
   assert.match(styles, /\.admin-nav-category-items\{display:grid/)
 })
+
+const appStyles = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8')
+
+test('mobile app navigation hiding is scoped to the main app shell, not the embedded Admin Centre', () => {
+  assert.match(appStyles, /@media \(max-width: 680px\)[\s\S]*?\.app-frame > \.sidebar \{ display: none; \}/)
+  assert.doesNotMatch(appStyles, /@media \(max-width: 680px\)[\s\S]*?\n\s*\.sidebar \{ display: none; \}/)
+})
