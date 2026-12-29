@@ -13,7 +13,7 @@ Do not copy the reference repository over the application or treat it as the app
 
 TIKORA renders `src/MixWaveFeature.tsx`, which imports the shared `MixWaveWorkspace` from the submodule. The workspace is rendered in the same React tree and origin as TIKORA, so the host's already-authenticated session and canonical profile remain authoritative. No access token or refresh token is posted to a separate domain.
 
-The integrated DJ workspace currently performs local audio loading and playback in the browser and includes the same IndexedDB-backed local music library, manual playlist interface and four-pad sampler. The local library is stored on the current browser origin; it is not yet synchronized between the standalone MixWave origin and TIKORA. The integration does not create a new Supabase project, LiveKit project, auth flow or database schema. Existing TIKORA audio catalogue, media storage, auth and LiveKit services remain unchanged.
+The integrated DJ workspace currently performs local audio loading and playback in the browser and includes the two/four-deck workspace, per-deck filter/echo controls, IndexedDB-backed local music library, manual playlists and four-pad sampler. The local library is stored on the current browser origin; it is not yet synchronized between the standalone MixWave origin and TIKORA. The integration does not create a new Supabase project, LiveKit project, auth flow or database schema. Existing TIKORA audio catalogue, media storage, auth and LiveKit services remain unchanged.
 
 ## Build requirements
 
