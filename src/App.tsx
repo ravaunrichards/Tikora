@@ -7857,7 +7857,7 @@ function App() {
       id: post.id,
       title: (post.caption?.trim() || getCreator(post.creatorId).name + ' post').slice(0, 90),
     }))
-    return <Promote posts={promotionPosts} session={session} isAdmin={isAdmin} />
+    return <Promote posts={promotionPosts} session={session} isAdmin={isAdmin} onNavigate={(destination) => setScreen(destination as Screen)} onSignOut={() => { void signOut() }} />
   }
 
   function renderLeague() {
