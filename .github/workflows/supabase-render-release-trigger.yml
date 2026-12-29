@@ -53,11 +53,12 @@ jobs:
           while IFS= read -r path; do
             [ -n "$path" ] || continue
             case "$path" in
-              supabase/*|scripts/migration-manifest.mjs|scripts/materialize-supabase-migrations.mjs)
+              supabase/migrations/240_TIKORA_PROMOTE_*.sql|supabase/migrations/241_TIKORA_PROMOTE_*.sql|supabase/migrations/242_TIKORA_PROMOTE_*.sql|supabase/migrations/243_TIKORA_PROMOTE_*.sql|supabase/migrations/244_TIKORA_PROMOTE_*.sql)
+                PROMOTE_MIGRATIONS_PENDING=true
                 SUPABASE_CHANGED=true
                 ;;
-              supabase/migrations/240_TIKORA_PROMOTE_*.sql|supabase/migrations/241_TIKORA_PROMOTE_*.sql|supabase/migrations/242_TIKORA_PROMOTE_*.sql|supabase/migrations/243_TIKORA_PROMOTE_*.sql|supabase/migrations/244_TIKORA_PROMOTE_*.sql|supabase/migration-manifest.json)
-                PROMOTE_MIGRATIONS_PENDING=true
+              supabase/*|scripts/migration-manifest.mjs|scripts/materialize-supabase-migrations.mjs)
+                SUPABASE_CHANGED=true
                 ;;
               infrastructure/rebuild-v2/*)
                 BACKEND_CHANGED=true
