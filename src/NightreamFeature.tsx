@@ -157,12 +157,12 @@ export default function NightreamFeature({ userId, isAdmin, dateOfBirth, onClose
           <section className="nightream-member-main">
             <div className="nightream-member-topline"><span className="nightream-kicker">TIKORA · NIGHTREAM</span><button type="button" className="nightream-exit" onClick={onClose}>Exit Nightream</button></div>
             <section className="nightream-member-hero">
-              <div><span className="nightream-kicker">PRIVATE · CONSENT-FIRST · 18+</span><h1>Your space.<br/><em>Your boundaries.</em></h1><p>Explore the Nightream experience preview. Member features remain securely locked until independent age assurance and the required regional safeguards are active.</p></div>
+              <div><span className="nightream-kicker">PRELIMINARY DOB CHECK ONLY · PRIVATE · CONSENT-FIRST · 18+</span><h1>Your space.<br/><em>Your boundaries.</em></h1><p>Explore the Nightream experience preview. Member features remain securely locked until independent age assurance and the required regional safeguards are active.</p></div>
               <div className="nightream-member-hero-mark" aria-hidden="true">N</div>
             </section>
             <section className="nightream-member-access-status" role="status">
               <span className="nightream-member-lock" aria-hidden="true">⌑</span>
-              <div><strong>Independent age verification required</strong><p>Your saved date of birth is only a preliminary eligibility check. It does not verify your identity or unlock member content. A trusted, jurisdiction-approved provider and server-side authorization are not yet configured.</p></div>
+              <div><strong>Independent age verification required</strong><p>Member access remains locked. Your saved date of birth is only a preliminary eligibility check and does not verify your identity or unlock member content. A trusted, jurisdiction-approved age-assurance provider and server-side authorization are not yet configured.</p></div>
               <span className="nightream-member-status-pill">ACCESS LOCKED</span>
             </section>
             <div className="nightream-member-section-heading"><div><span className="nightream-kicker">THE NIGHTREAM EXPERIENCE</span><h2>Explore what’s being prepared</h2></div><span>Preview only</span></div>
