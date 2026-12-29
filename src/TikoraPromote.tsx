@@ -17,6 +17,7 @@ const errorText = (error: unknown) => error instanceof Error ? error.message : S
 
 export function Promote({ posts: _posts, session, isAdmin = false }: { posts: PromotionPost[]; session?: Session | null; isAdmin?: boolean }) {
   const userId = session?.user.id ?? null
+  const promoteEnabled = import.meta.env.VITE_TIKORA_PROMOTE_ENABLED === 'true'
   const [tab, setTab] = useState<Tab>('overview')
   const [wallet, setWallet] = useState<Row | null>(null)
   const [orders, setOrders] = useState<Row[]>([])
@@ -196,6 +197,8 @@ export function Promote({ posts: _posts, session, isAdmin = false }: { posts: Pr
     const url = window.location.origin + '/?ref=' + encodeURIComponent(referralCode)
     void navigator.clipboard?.writeText(url).then(() => setMessage('Referral link copied.')).catch(() => setMessage(url))
   }
+
+  if (!promoteEnabled) return <div className="page-stack tikora-promote"><header className="tp-hero"><div><span className="tp-eyebrow">CREATOR GROWTH NETWORK</span><h1>TIKORA PROMOTE</h1><p>Promotion, creator rewards and referral growth.</p></div></header><section className="panel-card tp-signin"><h2>Controlled rollout pending</h2><p>The Promote feature is implemented in the TIKORA application, but production activation is held until the dedicated database migrations are safely reconciled and applied. This protects your account and prevents incomplete coin or order operations.</p></section></div>
 
   if (!userId) return <div className="page-stack tikora-promote"><header className="tp-hero"><span className="tp-eyebrow">TIKORA CREATOR GROWTH</span><h1>TIKORA PROMOTE</h1><p>Promote creators, grow your audience, complete community tasks and invite new members.</p></header><section className="panel-card tp-signin"><h2>Sign in to use Promote</h2><p>Your Promote account uses your existing TIKORA sign-in and profile. No external social-media password is required.</p></section></div>
 
