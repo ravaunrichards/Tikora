@@ -18,6 +18,8 @@ const permissions = [
   'android.permission.RECORD_AUDIO',
   'android.permission.MODIFY_AUDIO_SETTINGS',
   'android.permission.POST_NOTIFICATIONS',
+  'android.permission.VIBRATE',
+  'android.permission.USE_FULL_SCREEN_INTENT',
   'android.permission.BLUETOOTH_CONNECT',
   'android.permission.FOREGROUND_SERVICE',
   'android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION',
@@ -42,6 +44,18 @@ if (manifestInsert) {
   manifest = manifest.slice(0, applicationIndex) + manifestInsert + '\n\n' + manifest.slice(applicationIndex)
 }
 
+const callMessagingService = `        <service
+            android:name=".TikoraCallMessagingService"
+            android:enabled="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>`
+if (!manifest.includes('android:name=".TikoraCallMessagingService"')) {
+  manifest = manifest.replace(/(<application\\b[^>]*>)/, `$1\\n${callMessagingService}`)
+}
+
 const screenCaptureService = `        <service\n            android:name="io.livekit.android.room.track.screencapture.ScreenCaptureService"\n            android:enabled="true"\n            android:exported="false"\n            android:foregroundServiceType="mediaProjection" />`
 if (!manifest.includes('android:name="io.livekit.android.room.track.screencapture.ScreenCaptureService"')) {
   manifest = manifest.replace(/(<application\b[^>]*>)/, `$1\n${screenCaptureService}`)
@@ -52,6 +66,27 @@ const nativePluginSource = path.resolve('android-native', 'GameWaveCapturePlugin
 const nativePluginTarget = path.join(androidRoot, 'app', 'src', 'main', 'java', 'com', 'tikora', 'app', 'GameWaveCapturePlugin.kt')
 await mkdir(path.dirname(nativePluginTarget), { recursive: true })
 await copyFile(nativePluginSource, nativePluginTarget)
+
+const callPushPluginSource = path.resolve('android-native', 'TikoraCallPushPlugin.kt')
+const callPushPluginTarget = path.join(androidRoot, 'app', 'src', 'main', 'java', 'com', 'tikora', 'app', 'TikoraCallPushPlugin.kt')
+await mkdir(path.dirname(callPushPluginTarget), { recursive: true })
+await copyFile(callPushPluginSource, callPushPluginTarget)
+
+const callPushServiceSource = path.resolve('android-native', 'TikoraCallMessagingService.kt')
+const callPushServiceTarget = path.join(androidRoot, 'app', 'src', 'main', 'java', 'com', 'tikora', 'app', 'TikoraCallMessagingService.kt')
+await mkdir(path.dirname(callPushServiceTarget), { recursive: true })
+await copyFile(callPushServiceSource, callPushServiceTarget)
+
+const firebaseConfigBase64 = process.env.TIKORA_FIREBASE_GOOGLE_SERVICES_JSON_BASE64
+const firebaseConfigPath = path.join(androidRoot, 'app', 'google-services.json')
+if (firebaseConfigBase64?.trim()) {
+  const firebaseConfigBytes = Buffer.from(firebaseConfigBase64.replace(/\\s+/g, ''), 'base64')
+  const firebaseConfig = JSON.parse(firebaseConfigBytes.toString('utf8'))
+  if (!firebaseConfig?.project_info?.project_id || !Array.isArray(firebaseConfig.client) || !firebaseConfig.client.length) {
+    throw new Error('TIKORA Firebase Android configuration is invalid. Expected project_info and client entries.')
+  }
+  await writeFile(firebaseConfigPath, firebaseConfigBytes, { mode: 0o600 })
+}
 
 const callAudioPluginSource = path.resolve('android-native', 'TikoraCallAudioPlugin.kt')
 const callAudioPluginTarget = path.join(androidRoot, 'app', 'src', 'main', 'java', 'com', 'tikora', 'app', 'TikoraCallAudioPlugin.kt')
@@ -70,6 +105,13 @@ if (!mainActivity.includes('registerPlugin(GameWaveCapturePlugin.class)')) {
   const activityOnCreate = '        super.onCreate(savedInstanceState);'
   if (!mainActivity.includes(activityOnCreate)) throw new Error('Generated MainActivity onCreate hook was not found.')
   mainActivity = mainActivity.replace(activityOnCreate, `${pluginRegistration}\n${activityOnCreate}`)
+  await writeFile(mainActivityPath, mainActivity, 'utf8')
+}
+
+if (!mainActivity.includes('registerPlugin(TikoraCallPushPlugin.class)')) {
+  const activityOnCreate = '        super.onCreate(savedInstanceState);'
+  if (!mainActivity.includes(activityOnCreate)) throw new Error('Generated MainActivity onCreate hook was not found for call push registration.')
+  mainActivity = mainActivity.replace(activityOnCreate, '        registerPlugin(TikoraCallPushPlugin.class);\n' + activityOnCreate)
   await writeFile(mainActivityPath, mainActivity, 'utf8')
 }
 
@@ -117,10 +159,31 @@ if (!settingsGradle.includes('https://jitpack.io')) {
 }
 
 const livekitDependency = '    implementation "io.livekit:livekit-android:2.32.0"'
+const firebaseMessagingDependency = '    implementation "com.google.firebase:firebase-messaging:24.1.0"'
+if (!appGradle.includes('com.google.firebase:firebase-messaging:')) {
+  if (!/dependencies\\s*\\{/.test(appGradle)) throw new Error('Generated app Gradle dependencies block was not found for Firebase Messaging.')
+  appGradle = appGradle.replace(/dependencies\\s*\\{/, (block) => `${block}\\n${firebaseMessagingDependency}`)
+  appGradleChanged = true
+}
+
 if (!appGradle.includes('io.livekit:livekit-android:')) {
   if (!/dependencies\s*\{/.test(appGradle)) throw new Error('Generated app Gradle dependencies block was not found.')
   appGradle = appGradle.replace(/dependencies\s*\{/, (block) => `${block}\n${livekitDependency}`)
   appGradleChanged = true
+}
+
+if (existsSync(firebaseConfigPath)) {
+  const rootGradlePath = path.join(androidRoot, 'build.gradle')
+  let rootGradle = await readFile(rootGradlePath, 'utf8')
+  if (!rootGradle.includes('com.google.gms:google-services')) {
+    if (!/dependencies\\s*\\{/.test(rootGradle)) throw new Error('Generated root Gradle dependencies block was not found for Google Services.')
+    rootGradle = rootGradle.replace(/dependencies\\s*\\{/, (block) => `${block}\\n        classpath 'com.google.gms:google-services:4.4.2'`)
+    await writeFile(rootGradlePath, rootGradle, 'utf8')
+  }
+  if (!appGradle.includes('com.google.gms.google-services')) {
+    appGradle += `\\napply plugin: 'com.google.gms.google-services'\\n`
+    appGradleChanged = true
+  }
 }
 
 const signingMarker = '// TIKORA_OPTIONAL_RELEASE_SIGNING'
