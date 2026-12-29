@@ -7,5 +7,5 @@ type Props = {
 }
 
 export default function MixWaveFeature({ profile, onClose }: Props) {
-  return <MixWaveWorkspace profile={profile} onClose={onClose} />
+  return <section className="tikora-mixwave-feature" role="region" aria-label="MixWave DJ performance and music workspace"><MixWaveWorkspace profile={profile} onClose={onClose} /></section>
 }
