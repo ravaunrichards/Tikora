@@ -44,10 +44,6 @@ class TikoraCallPushPlugin : Plugin() {
 
     @PluginMethod
     fun getToken(call: PluginCall) {
-        if (!NotificationManagerCompat.from(getContext()).areNotificationsEnabled()) {
-            call.reject("Notifications are disabled for TIKORA in Android settings.")
-            return
-        }
         fetchToken(call)
     }
 
@@ -63,7 +59,7 @@ class TikoraCallPushPlugin : Plugin() {
                     call.reject("Firebase returned an empty device token.")
                     return@addOnCompleteListener
                 }
-                call.resolve(JSObject().put("token", token))
+                call.resolve(JSObject().put("token", token).put("notificationsEnabled", NotificationManagerCompat.from(getContext()).areNotificationsEnabled()))
             }
         } catch (error: Exception) {
             call.reject("Firebase Messaging is not configured for this Android build: " + (error.message ?: "unknown configuration error"))
