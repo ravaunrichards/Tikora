@@ -140,7 +140,7 @@ create policy "nightstream users update own profile" on public.nightstream_profi
 create policy "nightstream creators visible to eligible users" on public.nightstream_creator_profiles for select to authenticated
  using (public.nightstream_has_access() and (creator_status='approved' or user_id=auth.uid() or public.nightstream_is_admin()));
 create policy "nightstream creator self insert" on public.nightstream_creator_profiles for insert to authenticated
- with check (public.nightstream_has_access() and user_id=auth.uid());
+ with check (public.nightstream_has_access() and user_id=auth.uid() and creator_status='pending' and approved_at is null);
 create policy "nightstream creator self update" on public.nightstream_creator_profiles for update to authenticated
  using (public.nightstream_has_access() and (user_id=auth.uid() or public.nightstream_is_admin()))
  with check (public.nightstream_has_access() and (user_id=auth.uid() or public.nightstream_is_admin()));
@@ -148,7 +148,7 @@ create policy "nightstream creator self update" on public.nightstream_creator_pr
 create policy "nightstream media visible only when eligible" on public.nightstream_media for select to authenticated
  using (public.nightstream_has_access() and (owner_id=auth.uid() or public.nightstream_is_admin() or (moderation_state='approved' and audience='public')));
 create policy "nightstream media owner insert" on public.nightstream_media for insert to authenticated
- with check (public.nightstream_has_access() and owner_id=auth.uid() and rights_confirmed=true);
+ with check (public.nightstream_has_access() and owner_id=auth.uid() and rights_confirmed=true and moderation_state='pending');
 create policy "nightstream media owner update" on public.nightstream_media for update to authenticated
  using (public.nightstream_has_access() and (owner_id=auth.uid() or public.nightstream_is_admin()))
  with check (public.nightstream_has_access() and (owner_id=auth.uid() or public.nightstream_is_admin()));
@@ -174,15 +174,19 @@ create policy "nightstream chat read" on public.nightstream_chat_messages for se
   select 1 from public.nightstream_live_participants p where p.room_id=nightstream_chat_messages.room_id and p.user_id=auth.uid() and p.state='connected'
  ))));
 create policy "nightstream chat send" on public.nightstream_chat_messages for insert to authenticated
- with check (public.nightstream_has_access() and sender_id=auth.uid()
+ with check (public.nightstream_has_access() and sender_id=auth.uid() and moderation_state='visible'
   and exists (select 1 from public.nightstream_live_rooms r where r.id=room_id and r.status='live' and r.comments_enabled)
   and exists (select 1 from public.nightstream_live_participants p where p.room_id=nightstream_chat_messages.room_id and p.user_id=auth.uid() and p.state='connected')
  );
 create policy "nightstream reports create own" on public.nightstream_reports for insert to authenticated
- with check (public.nightstream_has_access() and reporter_id=auth.uid());
+ with check (public.nightstream_has_access() and reporter_id=auth.uid() and status='open');
 create policy "nightstream reports read admin" on public.nightstream_reports for select to authenticated using (public.nightstream_is_admin());
 create policy "nightstream audit admin read" on public.nightstream_audit_events for select to authenticated using (public.nightstream_is_admin());
 
-grant select,insert,update on public.nightstream_profiles,public.nightstream_creator_profiles,public.nightstream_media,public.nightstream_live_participants,public.nightstream_chat_messages,public.nightstream_reports to authenticated;
+grant select,insert,update on public.nightstream_profiles to authenticated;
+grant select,insert on public.nightstream_creator_profiles,public.nightstream_media,public.nightstream_live_participants,public.nightstream_chat_messages,public.nightstream_reports to authenticated;
+grant update (category,intro) on public.nightstream_creator_profiles to authenticated;
+grant update (title,description,audience) on public.nightstream_media to authenticated;
+grant update (state) on public.nightstream_live_participants to authenticated;
 grant select,insert on public.nightstream_live_rooms to authenticated;
 grant all on public.nightstream_profiles,public.nightstream_creator_profiles,public.nightstream_media,public.nightstream_live_rooms,public.nightstream_live_participants,public.nightstream_chat_messages,public.nightstream_reports to service_role;
