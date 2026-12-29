@@ -35,7 +35,7 @@ class TikoraCallMessagingService : FirebaseMessagingService() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-        val smallIcon = applicationInfo.icon.takeIf { it != 0 } ?: android.R.drawable.sym_call_incoming
+        val smallIcon = applicationInfo.icon.takeIf { it != 0 } ?: android.R.drawable.ic_menu_call
         val notification = NotificationCompat.Builder(this, channelId)
             .setSmallIcon(smallIcon)
             .setContentTitle(title)
