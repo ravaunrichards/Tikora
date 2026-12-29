@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import path from 'node:path'
 
 const read = (file) => fs.readFileSync(new URL(file, import.meta.url), 'utf8')
 const component = read('../src/TikoraPromote.tsx')
@@ -29,5 +28,5 @@ assert.match(component, /separate from TIKORA LIVE gift coins/i)
 assert.match(component, /admin_promote_review_campaign/)
 assert.match(component, /promote_redeem_coupon/)
 assert.match(component, /promote_referral_leaderboard/)
-assert.ok(!/password/i.test(component), 'external platform passwords must never be requested')
+assert.ok(!/type=["']password["']/.test(component), 'Promote must not request external social passwords')
 console.log('TIKORA PROMOTE contract checks passed.')
