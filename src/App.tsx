@@ -81,6 +81,7 @@ import TikoraGameWaveFeature from './TikoraGameWaveFeature'
 import ShortDrama from './ShortDrama'
 import StreamBayFeature from './StreamBayFeature'
 import MixWaveFeature from './MixWaveFeature'
+import MixWaveFeature from './MixWaveFeature'
 import LeadBroadcastFeature from './LeadBroadcastFeature'
 import TikoraAcademyFeature from './TikoraAcademyFeature'
 import TikoraNetworkFeature from './TikoraNetworkFeature'
@@ -267,6 +268,7 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
   { id: 'league', icon: 'rankings', label: 'Rankings' },
   { id: 'gifts', icon: 'gift', label: 'Send gifts' },
   { id: 'inbox', icon: 'chat', label: 'Messages' },
+  { id: 'mixwave', icon: 'audio', label: 'MixWave' },
   { id: 'mixwave', icon: 'audio', label: 'MixWave' },
   { id: 'gamewave', icon: 'gaming', label: 'GameWave' },
   { id: 'streambay', icon: 'video', label: 'StreamBay' },
@@ -8623,6 +8625,14 @@ function App() {
                   canonicalProfile={{ displayName: profileDisplayName, username: profileUsername, avatarUrl: profileAvatarUrl || null }}
                   onClose={() => setScreen('home')}
                   onSignOut={() => { void supabase?.auth.signOut({ scope: 'local' }) }}
+                />
+              : renderFeatureSignInRequired('MixWave')
+          )}
+          {screen === 'mixwave' && (
+            session
+              ? <MixWaveFeature
+                  profile={{ displayName: profileDisplayName, username: profileUsername, avatarUrl: profileAvatarUrl || null }}
+                  onClose={() => setScreen('home')}
                 />
               : renderFeatureSignInRequired('MixWave')
           )}
