@@ -52,11 +52,14 @@ export default function NexoraFeature({ session, profile, onClose, onSignOut }: 
       const message = event.data as { type?: string; userId?: string };
       if (message?.type === 'NEXORA_READY') {
         setFrameLoaded(true);
-        setBridgeError('');
-        sendSession();
-      } else if (message?.type === 'NEXORA_SESSION_VERIFIED' && message.userId === session.user.id) {
-        setReady(true);
-        setBridgeError('');
+      } else if (message?.type === 'NEXORA_SESSION_VERIFIED') {
+        if (message.userId === session.user.id) {
+          setReady(true);
+          setBridgeError('');
+        } else {
+          setReady(false);
+          setBridgeError('NEXORA returned a different account identity. Reconnect before continuing.');
+        }
       } else if (message?.type === 'NEXORA_SESSION_REJECTED') {
         setReady(false);
         setBridgeError('NEXORA could not verify the current TIKORA session. Please retry or sign in again.');
@@ -114,7 +117,7 @@ export default function NexoraFeature({ session, profile, onClose, onSignOut }: 
           ref={frameRef}
           title="NEXORA OS"
           src={NEXORA_ORIGIN + '/?embedded=1'}
-          onLoad={() => { setFrameLoaded(true); sendSession(); }}
+          onLoad={() => { setFrameLoaded(true); }}
           onError={() => setBridgeError('NEXORA could not be loaded. Check the connection and try again.')}
           allow="fullscreen; clipboard-read; clipboard-write"
           allowFullScreen
