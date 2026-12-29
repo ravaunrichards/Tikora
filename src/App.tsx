@@ -94,6 +94,7 @@ import TikoraThemesFeature from './TikoraThemesFeature'
 import MediaPlayer from './MediaPlayer'
 import MediaVideoEditor from './MediaVideoEditor'
 import MediaPhotoEditor from './MediaPhotoEditor'
+import AudioLibrary from './AudioLibrary'
 import './public-profile.css'
 import './profile-layouts.css'
 import './feature-fullscreen.css'
@@ -8676,7 +8677,7 @@ function App() {
           {screen === 'vision' && (session ? <TikoraVisionFeature session={session} onClose={() => setScreen('home')} onOpenNetwork={() => setScreen('network')} /> : renderFeatureSignInRequired('TIKORA Vision'))}
           {screen === 'lead-broadcast' && (session ? <LeadBroadcastFeature session={session} onClose={() => setScreen('home')} /> : renderFeatureSignInRequired('Lead Broadcast'))}
           {screen === 'themes' && <TikoraThemesFeature session={session} onNotify={notify} onClose={() => setScreen('home')} />}
-          {screen === 'music-studio' && (session ? <Suspense fallback={<div className="feature-loading" role="status">Opening TIKORA Studio…</div>}><TikoraStudioFeature userId={session.user.id} displayName={profileDisplayName || profileUsername || 'TIKORA creator'} onClose={() => setScreen('home')} VideoEditorComponent={MediaVideoEditor} ArtworkEditorComponent={MediaPhotoEditor} /></Suspense> : renderFeatureSignInRequired('TIKORA Studio'))}
+          {screen === 'music-studio' && (session ? <Suspense fallback={<div className="feature-loading" role="status">Opening TIKORA Studio…</div>}><TikoraStudioFeature userId={session.user.id} displayName={profileDisplayName || profileUsername || 'TIKORA creator'} onClose={() => setScreen('home')} VideoEditorComponent={MediaVideoEditor} ArtworkEditorComponent={MediaPhotoEditor} AudioLibraryComponent={AudioLibrary} session={session} onOpenAcademy={() => setScreen('academy')} /></Suspense> : renderFeatureSignInRequired('TIKORA Studio'))}
           {screen === 'media-player' && <MediaPlayer session={session} />}
           {screen === 'money-movement' && (session ? <MoneyMovementCenter session={session} onClose={() => setScreen('home')} /> : renderFeatureSignInRequired('Money & Transfers'))}
           {screen === 'wallet' && (session ? <TikoraWalletCenter session={session} onClose={() => setScreen('home')} onOpenPayHarbor={() => setScreen('money-movement')} /> : renderFeatureSignInRequired('Tikora Wallet'))}
