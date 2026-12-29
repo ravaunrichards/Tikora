@@ -88,3 +88,38 @@
 .admin-nav-category.is-expanded > .admin-nav-category-items{display:grid}
 .admin-nav-category-trigger:focus-visible{outline:2px solid #9b91ff;outline-offset:2px}
 .admin-nav-category-items .nav-item{display:flex}
+
+
+/* Hard guarantee visibility for the shared owner navigation in both standalone and embedded TIKORA shells. */
+.app-shell .sidebar .admin-nav-categories .admin-nav-category.is-expanded > .admin-nav-category-items,
+.app-shell.admin-portal-embedded .sidebar .admin-nav-categories .admin-nav-category.is-expanded > .admin-nav-category-items {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+  position: relative !important;
+  clip: auto !important;
+  clip-path: none !important;
+}
+.app-shell .sidebar .admin-nav-categories .admin-nav-category-items > .nav-item,
+.app-shell.admin-portal-embedded .sidebar .admin-nav-categories .admin-nav-category-items > .nav-item {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  position: relative !important;
+  width: 100% !important;
+  min-height: 42px !important;
+  color: #dce5ff !important;
+  background: rgba(255,255,255,.035) !important;
+  border: 1px solid rgba(151,165,199,.16) !important;
+  text-align: left !important;
+  white-space: normal !important;
+}
+.app-shell .sidebar .admin-nav-categories .admin-nav-category-items > .nav-item.active {
+  color: #fff !important;
+  background: linear-gradient(100deg,rgba(255,77,134,.2),rgba(156,117,255,.16)) !important;
+  border-color: rgba(156,117,255,.55) !important;
+}
