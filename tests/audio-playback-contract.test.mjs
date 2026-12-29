@@ -34,7 +34,11 @@ test('supported media formats are capability checked instead of assumed', () => 
 })
 
 test('calls, messages, gifts, reactions and interface feedback request category sounds', () => {
-  assert.match(calls, /playPreferredAudio\(incoming\.call_type === 'video' \? 'video_call_ringtones' : 'ringtones'\)/)
+  assert.match(calls, /call\.status === 'ringing' && \(call\.callee_id === userId \|\| call\.caller_id === userId\)/)
+  assert.match(calls, /playPreferredAudio\(category\)/)
+  assert.match(calls, /startTikoraCallRingtone\(ringing\.callee_id === userId \? 'incoming' : 'outgoing'\)/)
+  assert.match(calls, /stopTikoraCallRingtone\(\)/)
+  assert.match(player, /player\.loop = category === 'ringtones' \|\| category === 'video_call_ringtones'/)
   assert.match(inbox, /playPreferredAudio\('messages'\)/)
   assert.match(app, /playPreferredAudio\('virtual_gifts'\)/)
   assert.match(app, /playPreferredAudio\('voice_reactions'\)/)
