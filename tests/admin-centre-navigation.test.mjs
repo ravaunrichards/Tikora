@@ -13,7 +13,8 @@ test('Admin Centre category triggers toggle from current state and expose access
   assert.match(portal, /const toggleNavCategory=\(categoryId:string\)=>setExpandedNavCategories\(current=>current\.includes\(categoryId\)\?current\.filter\(id=>id!==categoryId\):\[\.\.\.current,categoryId\]\)/)
   assert.match(portal, /aria-expanded=\{expanded\}/)
   assert.match(portal, /aria-controls=\{'admin-nav-'\+category\.id\}/)
-  assert.match(portal, /className="admin-nav-category-items" id=\{'admin-nav-'\+category\.id\} hidden=\{!expanded\}/)
+  assert.match(portal, /\{expanded&&<div className="admin-nav-category-items" id=\{'admin-nav-'\+category\.id\}>/)
+  assert.doesNotMatch(portal, /admin-nav-category-items"[^>]*hidden=/)
 })
 
 test('every Admin Centre destination remains reachable from a category and uses a real button action', () => {
