@@ -55,7 +55,7 @@ class TikoraCallPushPlugin : Plugin() {
         try {
             FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
                 if (!task.isSuccessful) {
-                    call.reject("Android could not register this device for incoming calls.", task.exception)
+                    call.reject("Android could not register this device for incoming calls: " + (task.exception?.message ?: "unknown Firebase error"))
                     return@addOnCompleteListener
                 }
                 val token = task.result
@@ -66,7 +66,7 @@ class TikoraCallPushPlugin : Plugin() {
                 call.resolve(JSObject().put("token", token))
             }
         } catch (error: Exception) {
-            call.reject("Firebase Messaging is not configured for this Android build.", error)
+            call.reject("Firebase Messaging is not configured for this Android build: " + (error.message ?: "unknown configuration error"))
         }
     }
 
@@ -75,7 +75,7 @@ class TikoraCallPushPlugin : Plugin() {
         try {
             FirebaseMessaging.getInstance().deleteToken().addOnCompleteListener { task ->
                 if (!task.isSuccessful) {
-                    call.reject("Android could not unregister this device's call notifications.", task.exception)
+                    call.reject("Android could not unregister this device's call notifications: " + (task.exception?.message ?: "unknown Firebase error"))
                     return@addOnCompleteListener
                 }
                 call.resolve(JSObject().put("unregistered", true))
