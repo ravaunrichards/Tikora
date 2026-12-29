@@ -123,6 +123,44 @@ Deno.serve(async (request: Request) => {
   if (ownerError) return json({ error: 'Administrator access could not be verified' }, 503)
   if (owner) return json({ allowed: true, administrator: true, reason: 'Owner administrator bypasses age assurance.' })
 
+  if (body.action === 'refresh-session') {
+    const sessionId = typeof body.sessionId === 'string' ? body.sessionId : ''
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sessionId)) {
+      return json({ error: 'Valid provider session ID required' }, 400)
+    }
+    const { data: stored, error: storedError } = await admin.from('nightstream_age_assurance')
+      .select('provider_reference,provider_event_sequence').eq('user_id', auth.user.id).eq('provider', 'yoti').maybeSingle()
+    if (storedError) return json({ error: 'Your age-assurance session could not be loaded' }, 503)
+    const [storedSessionId, storedReference] = String(stored?.provider_reference ?? '').split(':')
+    if (!stored || storedSessionId !== sessionId || !storedReference) return json({ error: 'Age-assurance session does not belong to this account' }, 403)
+
+    const resultResponse = await fetch('https://age.yoti.com/api/v1/sessions/' + encodeURIComponent(sessionId) + '/result', {
+      headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json', 'Yoti-Sdk-Id': sdkId },
+    })
+    const result = await resultResponse.json().catch(() => ({})) as {
+      id?: string; reference_id?: string; type?: string; status?: string; method?: string; result?: boolean
+    }
+    if (!resultResponse.ok || result.id !== sessionId || result.reference_id !== storedReference) {
+      return json({ error: 'The age verification result could not be authenticated' }, 502)
+    }
+    const state = result.status ?? 'UNKNOWN'
+    const policyApproved =
+      Deno.env.get('NIGHTSTREAM_JURISDICTION_POLICY_APPROVED') === 'true' &&
+      (Deno.env.get('NIGHTSTREAM_ALLOWED_JURISDICTIONS') ?? '').split(',').map((v) => v.trim().toUpperCase()).includes('GLOBAL')
+    const providerPass = state === 'COMPLETE' && result.type === 'OVER' && result.result === true && result.method === 'DOC_SCAN'
+    const validityDays = Math.max(1, Math.min(365, Number(Deno.env.get('NIGHTSTREAM_AGE_VERIFICATION_VALIDITY_DAYS') ?? '365') || 365))
+    const verified = providerPass && policyApproved
+    const status = verified ? 'verified' : (state === 'FAIL' ? 'rejected' : (state === 'PENDING' || state === 'IN_PROGRESS' ? 'pending' : 'review'))
+    const now = new Date()
+    const expiresAt = verified ? new Date(now.getTime() + validityDays * 86400000).toISOString() : null
+    const { error: updateError } = await admin.from('nightstream_age_assurance').update({
+      status, jurisdiction: 'GLOBAL', jurisdiction_allowed: verified,
+      verified_at: verified ? now.toISOString() : null, expires_at: expiresAt, updated_at: now.toISOString(),
+    }).eq('user_id', auth.user.id).eq('provider_reference', stored.provider_reference)
+    if (updateError) return json({ error: 'Age verification result could not be recorded' }, 503)
+    return json({ allowed: verified, status, provider: 'yoti', reason: verified ? '18+ age assurance passed.' : 'Age assurance or jurisdiction approval is not complete.' })
+  }
+
   if (body.action !== 'create-session') return json({ error: 'Unsupported age-assurance action' }, 400)
   const { data: existing, error: existingError } = await admin.from('nightstream_age_assurance')
     .select('status,jurisdiction_allowed,verified_at,expires_at').eq('user_id', auth.user.id).maybeSingle()
