@@ -8,6 +8,7 @@ const settings = app.slice(app.indexOf('function renderSettings()'), app.indexOf
 const offline = read('src/OfflineVideos.tsx')
 const qr = read('src/YourQrCode.tsx')
 const business = read('src/BusinessTools.tsx')
+const promote = read('src/TikoraPromote.tsx')
 const styles = read('src/account-tools.css')
 const main = read('src/main.tsx')
 
@@ -48,10 +49,11 @@ assert.match(app, /get\('profile'\)/, 'A scanned creator QR must resolve its pro
 assert.match(app, /openCreatorProfile\(linkedUsername, true\)/, 'A scanned creator QR must open the matching public creator profile')
 assert.match(qr, /download=|downloadQrCode/, 'QR code download action must exist')
 assert.match(business, /not yet published, searchable or synchronized/i, 'business profile must disclose local-only status')
-assert.match(business, /Campaign publishing is not enabled/i, 'promotion must not imply campaigns can launch')
-assert.match(business, /No payment or campaign has been started/i, 'saving a promotion draft must not charge or launch')
+assert.match(business, /export \{ Promote \} from '\.\/TikoraPromote'/, 'Business Center must route Promote to the integrated feature')
+assert.match(promote, /Campaign delivery is not active until approved and connected to an authorized provider/i, 'campaign approval must not imply provider delivery')
+assert.match(promote, /Dedicated Promotion Coin checkout packages are not activated yet/i, 'Promote must not claim checkout is active before payment integration')
 assert.match(business, /grossGiftCoins/, 'Business Suite must use the existing gift ledger rather than duplicate it')
 assert.match(styles, /\.account-tool-grid/, 'account tool menu styles must be loaded')
 assert.match(main, /import '\.\/account-tools\.css'/, 'account tool styles must be imported')
 
-console.log('Verified Balance, Personal Tools, Business tools, existing Studio reuse, local-only account settings, offline IndexedDB, profile QR, and promotion safeguards.')
+console.log('Verified Balance, Personal Tools, Business tools, existing Studio reuse, local-only account settings, offline IndexedDB, profile QR, and promotion campaign and checkout safeguards.')
