@@ -426,8 +426,8 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
         setCallError('This creator has muted incoming calls from you.')
         return
       }
-      const { error: pushError } = await supabase.functions.invoke('call-push', { body: { action: 'dispatch', callId: data } })
-      if (pushError) console.warn('[Tikora calls] Background push could not be dispatched:', pushError.message)
+      void supabase.functions.invoke('call-push', { body: { action: 'dispatch', callId: data } })
+        .then(({ error: pushError }) => { if (pushError) console.warn('[Tikora calls] Background push could not be dispatched:', pushError.message) })
       await refreshCalls()
     } catch (error) {
       setCallError(error instanceof Error ? error.message : 'The call could not be started.')
