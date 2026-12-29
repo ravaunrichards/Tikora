@@ -1,8 +1,15 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import {
+  deleteNativeTikoraCallPushToken,
+  getNativeTikoraCallPushToken,
+  registerNativeTikoraCallPush,
+  supportsNativeTikoraCallPush,
+} from './native-call-push'
 
 const vapidPublicKey = (import.meta.env.VITE_TIKORA_VAPID_PUBLIC_KEY as string | undefined)?.trim() ?? ''
 
 export function isTikoraCallPushConfigured() {
+  if (supportsNativeTikoraCallPush()) return true
   return Boolean(vapidPublicKey) && typeof window !== 'undefined' &&
     'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
 }
@@ -14,7 +21,22 @@ function applicationServerKey(value: string) {
   return Uint8Array.from(raw, (character) => character.charCodeAt(0))
 }
 
+async function registerAndroidDevice(supabase: SupabaseClient, requestPermission: boolean) {
+  const registration = requestPermission
+    ? await registerNativeTikoraCallPush()
+    : await getNativeTikoraCallPushToken()
+  if (!registration.token) return false
+  const { error } = await supabase.functions.invoke('call-push', {
+    body: { action: 'register_android', token: registration.token },
+  })
+  if (error) throw new Error(error.message || 'The Android call notification token could not be saved.')
+  return true
+}
+
 async function registerExistingSubscription(supabase: SupabaseClient) {
+  if (supportsNativeTikoraCallPush()) {
+    try { return await registerAndroidDevice(supabase, false) } catch { return false }
+  }
   if (!isTikoraCallPushConfigured() || Notification.permission !== 'granted') return false
   const registration = await navigator.serviceWorker.register('/tikora-call-sw.js', { scope: '/' })
   await navigator.serviceWorker.ready
@@ -33,7 +55,11 @@ export async function syncTikoraCallPushSubscription(supabase: SupabaseClient) {
 
 export async function enableTikoraCallPush(supabase: SupabaseClient) {
   if (!isTikoraCallPushConfigured()) {
-    throw new Error('Background browser call alerts are not configured for this deployment yet.')
+    throw new Error('Background call alerts are not configured for this deployment yet.')
+  }
+  if (supportsNativeTikoraCallPush()) {
+    await registerAndroidDevice(supabase, true)
+    return true
   }
   const permission = await Notification.requestPermission()
   if (permission !== 'granted') {
@@ -58,6 +84,19 @@ export async function enableTikoraCallPush(supabase: SupabaseClient) {
 }
 
 export async function disableTikoraCallPush(supabase: SupabaseClient) {
+  if (supportsNativeTikoraCallPush()) {
+    try {
+      const { token } = await getNativeTikoraCallPushToken()
+      if (token) {
+        await supabase.functions.invoke('call-push', {
+          body: { action: 'unregister_android', token },
+        })
+      }
+    } finally {
+      await deleteNativeTikoraCallPushToken().catch(() => undefined)
+    }
+    return
+  }
   if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return
   const registration = await navigator.serviceWorker.getRegistration('/')
   const subscription = await registration?.pushManager.getSubscription()
