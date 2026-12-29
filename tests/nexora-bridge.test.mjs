@@ -18,3 +18,10 @@ test('announces NEXORA connection status and exposes a recovery action accessibl
   assert.match(component, /Retry connection/);
   assert.match(component, /NEXORA could not be loaded/);
 });
+
+
+test('NEXORA exit returns to TIKORA through the trusted bridge without invoking sign-out', () => {
+  assert.match(component, /message\?\.type === 'NEXORA_CLOSE_REQUEST'/);
+  assert.match(component, /onClose\(\);/);
+  assert.match(component, /message\?\.type === 'NEXORA_SIGNOUT_REQUEST'[\s\S]*?onSignOut\(\);/);
+});
