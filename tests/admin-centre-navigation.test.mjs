@@ -5,11 +5,11 @@ import test from 'node:test'
 const portal = readFileSync(new URL('../administrator-portal/src/UnifiedAdminPortal.tsx', import.meta.url), 'utf8')
 const styles = readFileSync(new URL('../administrator-portal/src/style.css', import.meta.url), 'utf8')
 
-test('Admin Centre categories use native disclosure controls to reveal their submenu on tap', () => {
-  assert.match(portal, /<details className=/)
-  assert.match(portal, /<summary className="admin-nav-category-trigger">/)
-  assert.match(portal, /<div className="admin-nav-category-items" id=/)
-  assert.doesNotMatch(portal, /toggleNavCategory|expandedNavCategories/)
+test('Admin Centre categories use explicit state-driven buttons to reveal their submenu on tap', () => {
+  assert.match(portal, /<button type="button" className="admin-nav-category-trigger" aria-expanded=\{expandedCategory===category\.id\} aria-controls=/)
+  assert.match(portal, /onClick=\{\(\)=>setExpandedCategory\(current=>current===category\.id\?'':category\.id\)\}/)
+  assert.match(portal, /className=\{'admin-nav-category'\+\(containsActive\?' has-active':' '\)\+\(expandedCategory===category\.id\?' is-expanded':''\)\}/)
+  assert.match(portal, /className="admin-nav-category-items" id=\{'admin-nav-'\+category\.id\} hidden=\{expandedCategory!==category\.id\}/)
 })
 
 test('every Admin Centre destination remains reachable from a category and uses a real button action', () => {
@@ -28,10 +28,10 @@ test('navigation remains scrollable on desktop and touch-operable on mobile', ()
   assert.match(styles, /\.admin-nav-categories\{[^}]*flex:1 1 auto[^}]*min-height:0[^}]*overflow-y:auto/)
   assert.match(styles, /\.sidebar nav\.admin-nav-categories\{[^}]*flex:0 0 auto[^}]*overflow:visible/)
   assert.match(styles, /\.admin-nav-category-trigger\{[^}]*min-height:44px[^}]*touch-action:manipulation/)
-  assert.match(styles, /\.admin-nav-category-trigger\{[^}]*list-style:none[^}]*cursor:pointer/)
+  assert.match(styles, /\.admin-nav-category-trigger\{[^}]*cursor:pointer/)
   assert.match(styles, /\.admin-nav-category-items\{display:grid/)
-  assert.match(styles, /\.admin-nav-category:not\(\[open\]\) > \.admin-nav-category-items\{display:none\}/, 'closed categories must hide their submenu despite the base display:grid rule')
-  assert.match(styles, /\.admin-nav-category\[open\] > \.admin-nav-category-items\{display:grid\}/, 'open categories must explicitly reveal their submenu')
+  assert.match(styles, /\.admin-nav-category:not\(\.is-expanded\) > \.admin-nav-category-items\[hidden\]\{display:none\}/, 'closed categories must hide their submenu')
+  assert.match(styles, /\.admin-nav-category\.is-expanded > \.admin-nav-category-items\{display:grid\}/, 'open categories must explicitly reveal their submenu')
 })
 
 const appStyles = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8')
