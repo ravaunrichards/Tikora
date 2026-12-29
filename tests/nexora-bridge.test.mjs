@@ -43,7 +43,7 @@ test('immersive mode keeps a direct return-to-TIKORA control', () => {
 
 test('shares only the current short-lived access token with the exact trusted NEXORA origin', () => {
   assert.match(component, /accessToken: session\.access_token/);
-  assert.match(component, /expiresAt: session\.expires_at/);
+  assert.match(component, /const expiresAt = session\.expires_at/);
   assert.match(component, /expiresAt <= Math\.floor\(Date\.now\(\) \/ 1000\)/);
   assert.doesNotMatch(component, /refreshToken: session\.refresh_token/);
   assert.match(component, /target\.postMessage\([\s\S]*?NEXORA_ORIGIN/);
