@@ -78,9 +78,12 @@ Deno.serve(async (request: Request) => {
       return response({ error: 'Invalid browser push subscription.' }, 400)
     }
     const { data: existing, error: existingError } = await admin.from('tikora_call_push_subscriptions')
-      .select('user_id').eq('endpoint', subscription.endpoint).maybeSingle()
+      .select('user_id,p256dh,auth_key').eq('endpoint', subscription.endpoint).maybeSingle()
     if (existingError) return response({ error: 'The browser push endpoint could not be verified.' }, 503)
-    if (existing && existing.user_id !== auth.user.id) return response({ error: 'This browser push endpoint is still registered to another signed-in account. Sign out there and enable call alerts again.' }, 409)
+    if (existing && existing.user_id !== auth.user.id &&
+      (existing.p256dh !== subscription.keys.p256dh || existing.auth_key !== subscription.keys.auth)) {
+      return response({ error: 'This browser push endpoint belongs to another device registration.' }, 409)
+    }
     const { error } = await admin.from('tikora_call_push_subscriptions').upsert({
       user_id: auth.user.id,
       endpoint: subscription.endpoint,
