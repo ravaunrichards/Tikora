@@ -2310,8 +2310,7 @@ function App() {
         const role = typeof data?.role === 'string' ? data.role : ''
         setIsAdmin(!error && (role === 'admin' || role === 'super_admin'))
         setAdminAccessUserId(userId)
-      })
-      .catch(() => {
+      }, () => {
         // Resolve to the least-privileged member path instead of leaving the
         // Nightream access screen waiting forever after a failed role lookup.
         if (cancelled) return
