@@ -138,7 +138,6 @@ export default function TikoraVisionFeature({ session, onClose, onOpenNetwork }:
 
   const navigateToSection = useCallback((sectionId: string) => {
     setActiveSection(sectionId)
-    document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [])
 
   const selectedCamera = useMemo(
@@ -445,8 +444,16 @@ export default function TikoraVisionFeature({ session, onClose, onOpenNetwork }:
           </div>
         </header>
 
-        <div className="tv-content" id="tv-overview">
-          <div className="tv-hero">
+        <div className="tv-content" data-active-section={activeSection}>
+          {activeSection !== 'tv-overview' && <div className="tv-page-heading"><div className="tv-eyebrow">TIKORA VISION / CONTROL ROOM</div><h1>{({
+            'tv-camera-wall': 'Live camera wall',
+            'tv-sensors': 'Sensors & automation',
+            'tv-events': 'Events & alerts',
+            'tv-recordings': 'Recording library',
+            'tv-device-readiness': 'Device readiness',
+            'tv-gateways': 'Gateways',
+          }[activeSection] ?? 'Overview')}{'}'}</h1></div>}
+          <div className="tv-hero tv-overview-only">
             <div>
               <div className="tv-eyebrow">UNIFIED SECURITY PLATFORM</div>
               <h1>Vision Control Centre</h1>
@@ -468,7 +475,7 @@ export default function TikoraVisionFeature({ session, onClose, onOpenNetwork }:
           {notice && <div className="tv-alert tv-alert-success" role="status"><span>{notice}</span><button type="button" onClick={() => setNotice('')} aria-label="Dismiss message">×</button></div>}
 
           {!workspaceLoading && workspaces.length === 0 && (
-            <section className="tv-panel tv-empty-workspace">
+            <section className="tv-panel tv-empty-workspace tv-overview-only">
               <div className="tv-empty-icon">⌂</div>
               <div><h2>Create your security workspace</h2><p>TIKORA Vision shares your existing TIKORA Network workspace and permissions. Create a workspace there first, then return here.</p></div>
               <button type="button" className="tv-primary-button" onClick={onOpenNetwork}>Open TIKORA Network ↗</button>
@@ -502,7 +509,7 @@ export default function TikoraVisionFeature({ session, onClose, onOpenNetwork }:
             <p className="tv-gateway-footnote">Gateway credentials stay on the paired site computer. Revocation blocks future signed requests. Pairing requires an owner or administrator.</p>
           </section>
 
-          <section className="tv-metrics" aria-label="Security inventory summary">
+          <section className="tv-metrics tv-overview-only" aria-label="Security inventory summary">
             <article className="tv-metric-card"><div><span className="tv-metric-icon">◉</span><small>CAMERAS REGISTERED</small></div><strong>{inventoryLoading ? '—' : counts.total}</strong><span className="tv-metric-foot">Verified gateway inventory</span></article>
             <article className="tv-metric-card"><div><span className="tv-metric-icon tv-icon-green">●</span><small>CAMERAS ONLINE</small></div><strong>{inventoryLoading ? '—' : counts.online}</strong><span className="tv-metric-foot">Live status reported by gateway</span></article>
             <article className="tv-metric-card"><div><span className="tv-metric-icon tv-icon-amber">⌁</span><small>SENSORS</small></div><strong>{inventoryLoading ? '—' : counts.sensors}</strong><span className="tv-metric-foot">Photocell, motion and more</span></article>
@@ -604,7 +611,7 @@ export default function TikoraVisionFeature({ session, onClose, onOpenNetwork }:
             </section>
           </div>
 
-          <footer className="tv-footer"><span>TIKORA VISION</span><i>•</i> Shared TIKORA identity <i>•</i> Workspace-scoped access <i>•</i> {lastRefresh ? 'Inventory refreshed ' + formatTime(lastRefresh) : 'Awaiting first inventory sync'}</footer>
+          <footer className="tv-footer tv-overview-only"><span>TIKORA VISION</span><i>•</i> Shared TIKORA identity <i>•</i> Workspace-scoped access <i>•</i> {lastRefresh ? 'Inventory refreshed ' + formatTime(lastRefresh) : 'Awaiting first inventory sync'}</footer>
         </div>
       </main>
     </section>
