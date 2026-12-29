@@ -82,6 +82,7 @@ for (const [sectionId, label] of [
 }
 assert.ok(!/<a[^>]+href="#tv-/.test(feature), 'Vision internal navigation must not create hash-only browser history entries.')
 assert.ok(styles.includes('.tv-sidebar-nav button') && styles.includes('.tv-sidebar-nav button:focus-visible'), 'Vision navigation controls must be styled and keyboard accessible.')
+assert.ok(styles.includes('@media(max-width:850px){.tv-sidebar{display:flex') && styles.includes('.tv-sidebar-nav{display:flex;gap:6px;overflow-x:auto'), 'The full Vision section menu must remain available as a horizontally scrollable menu on mobile.')
 assert.ok(app.includes("currentScreen === 'vision' && window.location.hash.startsWith('#tv-')"), 'Legacy Vision hash-history entries must not send users to Home.')
 assert.ok(feature.includes('isMissingVisionSchema'), 'The interface must fail gracefully before the migration is deployed.')
 assert.ok(styles.includes('@media(max-width:850px)') && styles.includes('@media(max-width:560px)'), 'Vision must adapt to tablet and mobile screens.')
