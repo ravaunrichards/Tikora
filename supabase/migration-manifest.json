@@ -1506,6 +1506,34 @@
       "file": "244_TIKORA_PROMOTE_Admin_Queues_And_Coupons.sql",
       "gitBlobSha1": "66a6575b7f4f17e4eec773c74ba98585a54c57bf",
       "releaseNote": "Admin-only Promote review queues and coupon authoring"
+    },
+    {
+      "sequence": 245,
+      "version": "20261229221145",
+      "file": "245_Nightstream_Core.sql",
+      "releaseNote": "Nightstream profiles, creators, LIVE rooms, chat, reports, audit, age access and RLS",
+      "gitBlobSha1": "9b46fcdd1709a93c271dff197005d25fe4b5b95d"
+    },
+    {
+      "sequence": 246,
+      "version": "20261229221150",
+      "file": "246_Nightstream_Private_Media.sql",
+      "releaseNote": "Private Nightstream media storage with owner-scoped access",
+      "gitBlobSha1": "2bfc021e9867497302c0adb5348bcea79681f3ba"
+    },
+    {
+      "sequence": 247,
+      "version": "20261229221155",
+      "file": "247_Nightstream_Age_Assurance_Provider_Events.sql",
+      "releaseNote": "Signed Yoti age-assurance event replay protection and provider decision metadata",
+      "gitBlobSha1": "9ef078a92a80289f21761b7d62119c314fa27628"
+    },
+    {
+      "sequence": 248,
+      "version": "20261229221200",
+      "file": "248_Nightstream_Creator_Follows.sql",
+      "releaseNote": "Nightstream creator follow relationships with approved-creator and account eligibility RLS",
+      "gitBlobSha1": "0401ff71604d9ed4885f02f09b8cb64357402a0a"
     }
   ]
 }
