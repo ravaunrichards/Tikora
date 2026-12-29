@@ -17,6 +17,9 @@ const callPushFunction = read('supabase/functions/call-push/index.ts')
 const callPushMigration = read('supabase/migrations/245_Tikora_Call_Push_Subscriptions.sql')
 const audioAssets = read('src/lib/audio-assets.ts')
 const androidPreparation = read('scripts/prepare-android.mjs')
+const nativeCallPush = read('android-native/TikoraCallPushPlugin.kt')
+const nativeCallMessaging = read('android-native/TikoraCallMessagingService.kt')
+const nativeCallPushBridge = read('src/lib/native-call-push.ts')
 
 const checks = [
   ['call table is RLS protected', /create table if not exists public\.tikora_calls/.test(migration) && /enable row level security/.test(migration)],
@@ -63,7 +66,12 @@ const checks = [
   ['call push delivery is authenticated and only the caller can dispatch a still-ringing call', /auth\.getUser\(\)/.test(callPushFunction) && /call\.caller_id !== auth\.user\.id/.test(callPushFunction) && /call\.status !== 'ringing'/.test(callPushFunction)],
   ['browser push endpoints are validated against HTTPS provider hosts', /allowedPushEndpoint/.test(callPushFunction) && /fcm\.googleapis\.com/.test(callPushFunction) && /protocol !== 'https:'/.test(callPushFunction)],
   ['call push subscriptions are private and service-role managed', /enable row level security/.test(callPushMigration) && /revoke all on table public\.tikora_call_push_subscriptions from anon, authenticated/.test(callPushMigration) && /grant all on table public\.tikora_call_push_subscriptions to service_role/.test(callPushMigration)],
-  ['local sign-out revokes the current browser call push subscription', /disableTikoraCallPush\(supabase\)/.test(read('src/App.tsx'))],
+  ['local sign-out revokes the current browser call push subscription', /disableTikoraCallPush\(supabase\)/.test(read('src/App.tsx'))],,
+  ['Android native app registers FCM tokens through the Capacitor call-push plugin', /registerNativeTikoraCallPush/.test(nativeCallPushBridge) && /FirebaseMessaging\.getInstance\(\)\.token/.test(nativeCallPush)],
+  ['Android native app handles incoming FCM data messages with a ringing notification channel', /FirebaseMessagingService/.test(nativeCallMessaging) && /incoming_call/.test(nativeCallMessaging) && /IMPORTANCE_HIGH/.test(nativeCallMessaging) && /setTimeoutAfter\(45_000L\)/.test(nativeCallMessaging)],
+  ['Android build preparation wires the FCM plugin and optional Firebase app configuration', /TikoraCallPushPlugin\.kt/.test(androidPreparation) && /TikoraCallMessagingService\.kt/.test(androidPreparation) && /TIKORA_FIREBASE_GOOGLE_SERVICES_JSON_BASE64/.test(androidPreparation) && /firebase-messaging:24\.1\.0/.test(androidPreparation)],
+  ['call-push backend registers Android tokens and sends authenticated high-priority FCM messages', /register_android/.test(callPushFunction) && /sendFirebaseCallNotification/.test(callPushFunction) && /priority: 'HIGH'/.test(callPushFunction) && /ttl: '45s'/.test(callPushFunction)],
+  ['private call device registry supports web and Android platforms without exposing device tokens', /platform text not null check \(platform in \('web', 'android'\)\)/.test(callPushMigration) && /fcm_token text unique/.test(callPushMigration) && /revoke all on table public\.tikora_call_push_subscriptions from anon, authenticated/.test(callPushMigration)],
 ]
 let failed = false
 for (const [label, passed] of checks) {
