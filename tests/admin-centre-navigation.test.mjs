@@ -5,6 +5,10 @@ import test from 'node:test'
 const portal = readFileSync(new URL('../administrator-portal/src/UnifiedAdminPortal.tsx', import.meta.url), 'utf8')
 const styles = readFileSync(new URL('../administrator-portal/src/style.css', import.meta.url), 'utf8')
 
+test('all Admin Centre categories expose their destinations on first load', () => {
+  assert.match(portal, /expandedNavCategories,setExpandedNavCategories\]=useState<string\[]>\(navCategories\.map\(category=>category\.id\)\)/)
+})
+
 test('Admin Centre category triggers toggle from current state and expose accessible state', () => {
   assert.match(portal, /const toggleNavCategory=\(categoryId:string\)=>setExpandedNavCategories\(current=>current\.includes\(categoryId\)\?current\.filter\(id=>id!==categoryId\):\[\.\.\.current,categoryId\]\)/)
   assert.match(portal, /aria-expanded=\{expanded\}/)
