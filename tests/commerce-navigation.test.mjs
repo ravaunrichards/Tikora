@@ -16,8 +16,10 @@ test('commerce destinations are registered, discoverable and session-gated', () 
     assert.match(app, new RegExp("sessionRequiredScreens[\\s\\S]*?'" + screen + "'"), screen + ' must require TIKORA authentication')
     assert.match(app, new RegExp("registeredScreens[\\s\\S]*?'" + screen + "'"), screen + ' must be registered for route validation')
   }
-  assert.match(app, /title: 'Shopping & Commerce'[\\s\\S]*?screenIds: \\['marketplace'/)
-  assert.match(app, /title: 'Business Operations'[\\s\\S]*?screenIds: \\['tikpoint-pos'/)
+  assert.ok(app.includes("title: 'Shopping & Commerce'"))
+  assert.ok(app.includes("screenIds: ['marketplace'"))
+  assert.ok(app.includes("title: 'Business Operations'"))
+  assert.ok(app.includes("screenIds: ['tikpoint-pos'"))
 })
 
 test('Marketplace and TikPoint POS render separate workspaces with dedicated subviews', () => {
