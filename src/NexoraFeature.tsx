@@ -49,11 +49,17 @@ export default function NexoraFeature({ session, profile, onClose, onSignOut }: 
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
       if (!isTrustedNexoraMessage(event.origin, event.source, frameRef.current?.contentWindow)) return;
-      const message = event.data as { type?: string };
+      const message = event.data as { type?: string; userId?: string };
       if (message?.type === 'NEXORA_READY') {
-        setReady(true);
+        setFrameLoaded(true);
         setBridgeError('');
         sendSession();
+      } else if (message?.type === 'NEXORA_SESSION_VERIFIED' && message.userId === session.user.id) {
+        setReady(true);
+        setBridgeError('');
+      } else if (message?.type === 'NEXORA_SESSION_REJECTED') {
+        setReady(false);
+        setBridgeError('NEXORA could not verify the current TIKORA session. Please retry or sign in again.');
       } else if (message?.type === 'NEXORA_FULLSCREEN_REQUEST' && typeof (event.data as { enabled?: unknown })?.enabled === 'boolean') {
         setImmersive(Boolean((event.data as { enabled: boolean }).enabled));
       } else if (message?.type === 'NEXORA_SIGNOUT_REQUEST') {
@@ -68,8 +74,8 @@ export default function NexoraFeature({ session, profile, onClose, onSignOut }: 
   }, [onClose, onSignOut, sendSession]);
 
   useEffect(() => {
-    if (ready) sendSession();
-  }, [ready, sendSession]);
+    if (frameLoaded) sendSession();
+  }, [frameLoaded, sendSession]);
 
   useEffect(() => {
     if (!frameLoaded || ready || bridgeError) return;
