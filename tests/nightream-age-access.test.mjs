@@ -61,7 +61,7 @@ test('administrator can switch both ways between owner console and the regular m
   const member = readFileSync(new URL('../src/NightreamMemberWorkspace.tsx', import.meta.url), 'utf8')
   assert.ok(feature.includes("useState<'admin' | 'member'>('admin')"))
   assert.ok(feature.includes("setAdminView('member'); setGateStep('member-workspace')"))
-  assert.ok(feature.includes("setAdminView('admin'); setGateStep('granted')"))
+  assert.ok(feature.includes("onSwitchToAdmin={() => { setAdminView('admin'); setGateStep('granted') }}"))
   assert.ok(feature.includes("(!isAdmin || adminView === 'member')"))
   assert.ok(member.includes('isAdmin?: boolean'))
   assert.ok(member.includes('Switch to administrator'))
