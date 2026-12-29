@@ -286,7 +286,10 @@ Deno.serve(async (request: Request) => {
       const vapid = getVapidConfig()
       if (!vapid) failed += webDevices.length
       else {
-        webpush.setVapidDetails(vapid.subject, vapid.publicKey, vapid.privateKey)
+        let vapidReady = true
+        try { webpush.setVapidDetails(vapid.subject, vapid.publicKey, vapid.privateKey) } catch { vapidReady = false }
+        if (!vapidReady) failed += webDevices.length
+        else {
         const stale: string[] = []
         for (const device of webDevices) {
           try {
@@ -304,6 +307,7 @@ Deno.serve(async (request: Request) => {
         if (stale.length) {
           const { error } = await admin.from('tikora_call_push_subscriptions').delete().in('id', stale)
           if (!error) staleRemoved += stale.length
+        }
         }
       }
     }
