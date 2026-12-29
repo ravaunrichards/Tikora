@@ -22,3 +22,5 @@ Nightstream uses separate room keys with an ns- prefix, Nightstream-specific mem
 
 ## Current release limitations
 Age assurance provider callbacks, jurisdiction review, creator verification and release workflow, media processing and signed delivery, moderation case operations, complete member-facing chat/video/discovery workflows, and production service deployment are not yet verified. Payments remain disabled pending written provider approval.
+
+The three Nightstream Edge Functions are explicitly allowlisted in `supabase/functions/deploy-manifest.json`, so the existing production backend release hook deploys them after the canonical migrations have passed the remote dry-run and apply checks.
