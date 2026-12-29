@@ -70,3 +70,12 @@ This branch is **not** a complete adult platform, is not cleared for production 
 - The existing authenticated owner administrator bypass remains scoped to administration and does not grant ordinary members access.
 - Added a regression assertion that the DOB path cannot transition ordinary members to the granted state.
 - This frontend hardening does not replace a server-side authorization service. Production member access remains disabled until the provider integration and backend enforcement are implemented and deployed.
+
+## Member-facing access shell — 2026-12-28
+
+- Added a responsive member-facing Nightream shell for the ordinary-account flow after the preliminary DOB calculation.
+- The shell presents the intended information architecture (Discover, Videos, LIVE, Creators, Connections, Learn, Library and Guides) as non-interactive locked destinations.
+- Added an explicit access-locked status panel and clear explanation that self-reported DOB does not verify identity or unlock adult services.
+- No adult media, creator/member records, dating discovery, LIVE rooms, payments, monetization, or member actions are exposed. The shell is presentation only and is not an authorization boundary.
+- Trusted age assurance, jurisdiction eligibility and server-side authorization remain mandatory before any member feature can be enabled. Until those services exist, the shell is a locked preview, not a production adult-access grant.
+- Added regression coverage for shell sections, locked state, disabled navigation semantics and responsive layout.
