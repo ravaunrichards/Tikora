@@ -44,7 +44,7 @@ class TikoraCallPushPlugin : Plugin() {
 
     @PluginMethod
     fun getToken(call: PluginCall) {
-        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+        if (!NotificationManagerCompat.from(getContext()).areNotificationsEnabled()) {
             call.reject("Notifications are disabled for TIKORA in Android settings.")
             return
         }
