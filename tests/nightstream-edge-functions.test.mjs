@@ -38,3 +38,11 @@ test('guest publishing requires explicit consent and server approval',()=>{
 test('host cannot leave an active room without ending it',()=>{
  assert.match(rooms,/The host must end the broadcast rather than leave an active room/)
 })
+test('owner administrator bypasses age-assurance service failures for platform access',()=>{
+ const adminCheck=token.indexOf("const isAdmin=Boolean(owner)")
+ const ageLookup=token.indexOf("from('nightstream_age_assurance')")
+ assert.ok(adminCheck>=0&&ageLookup>adminCheck)
+ const roomAdmin=rooms.indexOf("const isAdmin=Boolean(owner)")
+ const roomAge=rooms.indexOf("from('nightstream_age_assurance')")
+ assert.ok(roomAdmin>=0&&roomAge>roomAdmin)
+})
