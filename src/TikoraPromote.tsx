@@ -1,0 +1,137 @@
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import type { Session } from '@supabase/supabase-js'
+import { supabase } from './lib/supabase'
+import './tikora-promote.css'
+
+type PromotionPost = { id: string; title: string }
+type Tab = 'overview' | 'create' | 'orders' | 'earn' | 'referrals' | 'wallet' | 'account'
+type Row = Record<string, any>
+const tabs: Array<{ id: Tab; label: string }> = [
+  { id: 'overview', label: 'Overview' }, { id: 'create', label: 'Create order' },
+  { id: 'orders', label: 'My orders' }, { id: 'earn', label: 'Earn coins' },
+  { id: 'referrals', label: 'Referrals' }, { id: 'wallet', label: 'Promotion coins' },
+  { id: 'account', label: 'My account' },
+]
+const number = (value: unknown) => Number(value ?? 0).toLocaleString()
+const errorText = (error: unknown) => error instanceof Error ? error.message : String((error as any)?.message ?? 'Something went wrong.')
+
+export function Promote({ posts, session }: { posts: PromotionPost[]; session?: Session | null }) {
+  const userId = session?.user.id ?? null
+  const [tab, setTab] = useState<Tab>('overview')
+  const [wallet, setWallet] = useState<Row | null>(null)
+  const [orders, setOrders] = useState<Row[]>([])
+  const [tasks, setTasks] = useState<Row[]>([])
+  const [claims, setClaims] = useState<Row[]>([])
+  const [ledger, setLedger] = useState<Row[]>([])
+  const [referralCode, setReferralCode] = useState('')
+  const [referralInput, setReferralInput] = useState('')
+  const [leaderboard, setLeaderboard] = useState<Row[]>([])
+  const [period, setPeriod] = useState('all_time')
+  const [platform, setPlatform] = useState('tikora')
+  const [targetUsername, setTargetUsername] = useState('')
+  const [targetUrl, setTargetUrl] = useState('')
+  const [objective, setObjective] = useState('tikora_discovery')
+  const [budget, setBudget] = useState(100)
+  const [duration, setDuration] = useState(3)
+  const [postId, setPostId] = useState(posts[0]?.id ?? '')
+  const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
+  const client = supabase as any
+
+  const refresh = useCallback(async () => {
+    if (!userId || !supabase) return
+    const [w, o, t, c, l, code] = await Promise.all([
+      client.from('promote_coin_wallets').select('*').eq('user_id', userId).maybeSingle(),
+      client.from('promote_campaigns').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(30),
+      client.from('promote_tasks').select('*').eq('active', true).order('created_at', { ascending: false }).limit(40),
+      client.from('promote_task_claims').select('*').eq('user_id', userId).order('started_at', { ascending: false }).limit(40),
+      client.from('promote_coin_ledger').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(30),
+      client.rpc('promote_ensure_referral_code'),
+    ])
+    for (const result of [w,o,t,c,l,code]) if (result.error) throw result.error
+    setWallet(w.data)
+    setOrders(o.data ?? [])
+    setTasks(t.data ?? [])
+    setClaims(c.data ?? [])
+    setLedger(l.data ?? [])
+    setReferralCode(String(code.data ?? ''))
+    setLastUpdated(new Date())
+  }, [userId])
+
+  const refreshLeaderboard = useCallback(async () => {
+    if (!userId || !supabase) return
+    const { data, error } = await client.rpc('promote_referral_leaderboard', { p_period: period })
+    if (error) throw error
+    setLeaderboard(data ?? [])
+  }, [userId, period])
+
+  useEffect(() => {
+    if (!userId) return
+    let active = true
+    void Promise.all([refresh(), refreshLeaderboard()]).catch((error) => { if (active) setMessage(errorText(error)) })
+    const channel = client.channel('promote-user-' + userId)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'promote_campaigns', filter: 'user_id=eq.' + userId }, () => { void refresh().catch((e) => setMessage(errorText(e))) })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'promote_coin_ledger', filter: 'user_id=eq.' + userId }, () => { void refresh().catch((e) => setMessage(errorText(e))) })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'promote_task_claims', filter: 'user_id=eq.' + userId }, () => { void refresh().catch((e) => setMessage(errorText(e))) })
+      .subscribe()
+    return () => { active = false; void client.removeChannel(channel) }
+  }, [userId, refresh, refreshLeaderboard])
+
+  const totalCoins = useMemo(() => Number(wallet?.purchased_balance ?? 0) + Number(wallet?.earned_balance ?? 0) + Number(wallet?.bonus_balance ?? 0), [wallet])
+  const claimsByTask = useMemo(() => new Set(claims.map((claim) => claim.task_id)), [claims])
+
+  async function runAction(action: () => Promise<unknown>, success: string) {
+    setBusy(true); setMessage('')
+    try { await action(); await refresh(); setMessage(success) }
+    catch (error) { setMessage(errorText(error)) }
+    finally { setBusy(false) }
+  }
+
+  async function createCampaign(event: FormEvent) {
+    event.preventDefault()
+    if (!userId) return setMessage('Sign in to TIKORA to create a promotion order.')
+    if (!/^https?:\/\//i.test(targetUrl.trim())) return setMessage('Enter a public profile or content URL beginning with https://.')
+    if (platform === 'tikora' && !posts.length && !targetUrl.trim()) return setMessage('Choose a public TIKORA destination.')
+    await runAction(async () => {
+      const { error } = await client.rpc('promote_start_campaign', {
+        p_platform: platform, p_target_username: targetUsername.trim() || null,
+        p_target_url: targetUrl.trim(), p_objective: objective, p_budget_coins: budget,
+        p_duration_days: duration, p_audience: {}, p_disclosure: 'Paid promotion',
+      })
+      if (error) throw error
+      setTab('orders')
+    }, 'Order submitted for review. Your Promotion Coins have been reserved. Campaign delivery is not active until approved and connected to an authorized provider.')
+  }
+
+  async function claimTask(taskId: string) {
+    await runAction(async () => { const { error } = await client.rpc('promote_claim_task', { p_task_id: taskId }); if (error) throw error }, 'Task started. Follow the task instructions and submit it for verification.')
+  }
+  async function submitTask(claimId: string) {
+    await runAction(async () => { const { error } = await client.rpc('promote_submit_task', { p_claim_id: claimId, p_proof_url: null }); if (error) throw error }, 'Task submitted for review. Coins are credited only after approval.')
+  }
+  async function applyReferral(event: FormEvent) {
+    event.preventDefault()
+    await runAction(async () => { const { error } = await client.rpc('promote_set_referral_code', { p_code: referralInput.trim().toUpperCase() }); if (error) throw error; setReferralInput('') }, 'Referral attribution saved.')
+    await refreshLeaderboard().catch((error) => setMessage(errorText(error)))
+  }
+  function copyReferral() {
+    const url = window.location.origin + '/?ref=' + encodeURIComponent(referralCode)
+    void navigator.clipboard?.writeText(url).then(() => setMessage('Referral link copied.')).catch(() => setMessage(url))
+  }
+
+  if (!userId) return <div className="page-stack tikora-promote"><header className="tp-hero"><span className="tp-eyebrow">TIKORA CREATOR GROWTH</span><h1>TIKORA PROMOTE</h1><p>Promote creators, grow your audience, complete community tasks and invite new members.</p></header><section className="panel-card tp-signin"><h2>Sign in to use Promote</h2><p>Your Promote account uses your existing TIKORA sign-in and profile. No external social-media password is required.</p></section></div>
+
+  return <div className="page-stack tikora-promote">
+    <header className="tp-hero"><div><span className="tp-eyebrow">CREATOR GROWTH NETWORK</span><h1>TIKORA PROMOTE</h1><p>Promote your presence. Support creators. Earn rewards. Build the community.</p></div><div className="tp-coin-total"><span>Promotion Coins</span><strong>{number(totalCoins)}</strong><small>Separate from LIVE gift coins</small></div></header>
+    <nav className="tp-tabs" aria-label="Promote navigation">{tabs.map((item) => <button key={item.id} type="button" className={tab === item.id ? 'active' : ''} onClick={() => { setTab(item.id); setMessage('') }}>{item.label}</button>)}</nav>
+    {message && <div className="tp-message" role="status">{message}</div>}
+    {tab === 'overview' && <><div className="tp-stat-grid"><article><span>Available coins</span><strong>{number(totalCoins)}</strong></article><article><span>My orders</span><strong>{orders.length}</strong></article><article><span>Tasks started</span><strong>{claims.length}</strong></article><article><span>Qualified referrals</span><strong>{leaderboard.find((r) => r.user_id === userId)?.qualified_referrals ?? 0}</strong></article></div><div className="tp-card-grid"><button onClick={() => setTab('create')}><b>Create promotion</b><span>Start an account, video or website campaign.</span></button><button onClick={() => setTab('earn')}><b>Earn coins</b><span>Complete eligible TIKORA community tasks.</span></button><button onClick={() => setTab('referrals')}><b>Invite & earn</b><span>Share your referral link and track qualified users.</span></button><button onClick={() => setTab('wallet')}><b>Promotion wallet</b><span>Review coin balances and transaction history.</span></button></div><p className="tp-muted">Updated {lastUpdated?.toLocaleTimeString() ?? '—'}. Order metrics appear only when supported by verified provider or TIKORA events.</p></>}
+    {tab === 'create' && <section className="panel-card tp-panel"><h2>Create promotion order</h2><p className="tp-muted">Create a campaign request. External delivery requires an approved advertising provider; TIKORA will never ask for your social-media password.</p><form onSubmit={createCampaign} className="tp-form"><label>Platform<select value={platform} onChange={(e) => setPlatform(e.target.value)}><option value="tikora">TIKORA</option><option value="tiktok">TikTok</option><option value="youtube">YouTube</option><option value="instagram">Instagram</option><option value="facebook">Facebook</option><option value="other">Other</option></select></label><label>Public username (optional)<input value={targetUsername} onChange={(e) => setTargetUsername(e.target.value)} placeholder="@username" maxLength={100}/></label><label>Public profile or content URL<input type="url" required value={targetUrl} onChange={(e) => setTargetUrl(e.target.value)} placeholder="https://..."/></label><label>Promotion objective<select value={objective} onChange={(e) => setObjective(e.target.value)}><option value="tikora_discovery">TIKORA creator discovery</option><option value="reach">Reach / impressions</option><option value="video_views">Video views</option><option value="profile_visits">Profile visits</option><option value="website_clicks">Website clicks</option><option value="leads">Leads (where supported)</option></select></label><div className="tp-two"><label>Promotion Coins<input type="number" min="1" max="10000000" value={budget} onChange={(e) => setBudget(Math.max(1, Math.min(10000000, Number(e.target.value) || 1)))}/></label><label>Duration (days)<input type="number" min="1" max="90" value={duration} onChange={(e) => setDuration(Math.max(1, Math.min(90, Number(e.target.value) || 1)))}/></label></div><button className="button button-primary" disabled={busy || totalCoins < budget}>Submit promotion order</button>{totalCoins < budget && <small className="tp-muted">Insufficient Promotion Coins. Recharge packages will appear once the dedicated payment integration is enabled.</small>}</form></section>}
+    {tab === 'orders' && <section className="panel-card tp-panel"><h2>My orders</h2>{orders.length ? orders.map((order) => <article className="tp-list-row" key={order.id}><div><b>{order.platform.toUpperCase()} · {order.objective.replaceAll('_',' ')}</b><small>{order.target_username || order.target_url}</small><small>{number(order.budget_coins)} coins · {order.duration_days} days · {new Date(order.created_at).toLocaleDateString()}</small></div><span className="tp-status">{order.status.replaceAll('_',' ')}</span></article>) : <p className="tp-empty">No promotion orders yet.</p>}</section>}
+    {tab === 'earn' && <><section className="panel-card tp-panel"><h2>Earn coins</h2><p className="tp-muted">Only authentic TIKORA community tasks are available here. External follow, like, view and subscription exchanges are not enabled.</p>{tasks.length ? tasks.map((task) => { const claim = claims.find((item) => item.task_id === task.id); return <article className="tp-list-row" key={task.id}><div><b>{task.title}</b><small>{task.description}</small><small>{number(task.reward_coins)} coins · {task.task_type.replaceAll('_',' ')}</small></div>{claim ? <span className="tp-status">{claim.status}</span> : <button type="button" disabled={busy || claimsByTask.has(task.id)} onClick={() => void claimTask(task.id)}>Start task</button>}</article> }) : <p className="tp-empty">No active tasks are available right now.</p>}</section><section className="panel-card tp-panel"><h2>Task progress</h2>{claims.length ? claims.map((claim) => <article className="tp-list-row" key={claim.id}><div><b>Task {claim.id.slice(0,8)}</b><small>Started {new Date(claim.started_at).toLocaleString()}</small></div><span className="tp-status">{claim.status}</span>{claim.status === 'started' && <button type="button" disabled={busy} onClick={() => void submitTask(claim.id)}>Submit for review</button>}</article>) : <p className="tp-empty">Your task activity will appear here.</p>}</section></>}
+    {tab === 'referrals' && <><section className="panel-card tp-panel"><h2>Your referral code</h2><div className="tp-code">{referralCode || 'Loading…'}</div><button type="button" onClick={copyReferral} disabled={!referralCode}>Copy share link</button><p className="tp-muted">Referral code is optional at signup. Rankings count qualified referrals, not raw link clicks.</p><form onSubmit={applyReferral} className="tp-inline-form"><label>Enter a referral code<input value={referralInput} onChange={(e) => setReferralInput(e.target.value)} placeholder="Enter code" minLength={6} maxLength={16}/></label><button type="submit" disabled={busy || referralInput.trim().length < 6}>Apply code</button></form></section><section className="panel-card tp-panel"><div className="tp-section-title"><h2>Top 100 referral leaderboard</h2><select value={period} onChange={(e) => setPeriod(e.target.value)}><option value="all_time">All time</option><option value="day">Today</option><option value="week">This week</option><option value="month">This month</option></select></div>{leaderboard.length ? leaderboard.map((item) => <article className="tp-list-row" key={item.user_id}><b>#{item.rank} · {item.user_id === userId ? 'You' : 'TIKORA creator'}</b><strong>{number(item.qualified_referrals)} qualified</strong></article>) : <p className="tp-empty">No qualified referrals have been recorded yet.</p>}</section></>}
+    {tab === 'wallet' && <section className="panel-card tp-panel"><h2>Promotion Coins wallet</h2><div className="tp-stat-grid"><article><span>Purchased</span><strong>{number(wallet?.purchased_balance)}</strong></article><article><span>Earned</span><strong>{number(wallet?.earned_balance)}</strong></article><article><span>Bonus</span><strong>{number(wallet?.bonus_balance)}</strong></article></div><div className="tp-wallet-notice">Promotion Coins are separate from TIKORA LIVE gift coins. Dedicated Promotion Coin checkout packages are not activated yet, so this screen will not charge your account or pretend a recharge succeeded.</div><h3>Transactions</h3>{ledger.length ? ledger.map((entry) => <article className="tp-list-row" key={entry.id}><div><b>{entry.description || entry.entry_type}</b><small>{new Date(entry.created_at).toLocaleString()}</small></div><strong>{entry.amount > 0 ? '+' : ''}{number(entry.amount)}</strong></article>) : <p className="tp-empty">No Promotion Coin transactions yet.</p>}</section>}
+    {tab === 'account' && <section className="panel-card tp-panel"><h2>My account & preferences</h2><p>Profile and sign-in are shared with your TIKORA account.</p><div className="tp-account-links">{['Language','Theme','Notifications','Security','Community','Support','About','Privacy Policy','Terms & Conditions','FAQ','Report a Problem'].map((label) => <div key={label}>{label}<span>Managed through TIKORA settings</span></div>)}</div></section>}
+  </div>
+}
