@@ -20,7 +20,18 @@ assert.deepEqual([...registeredScreens].sort(), [...screens].sort(), 'Every decl
 const mainOpenings = ['<main className="main-content">', '<main className="main-content" ref={mainContentRef}>']
 const mainOpening = mainOpenings.map((value) => ({ value, index: app.indexOf(value) })).find((entry) => entry.index >= 0)
 const start = mainOpening?.index ?? -1
-const end = app.indexOf('</main>', start)
+let end = -1
+let mainDepth = 0
+const mainTags = /<\/?main\b[^>]*>/g
+mainTags.lastIndex = 0
+for (const match of app.slice(start).matchAll(mainTags)) {
+  const isClosing = match[0].startsWith('</')
+  mainDepth += isClosing ? -1 : 1
+  if (mainDepth === 0) {
+    end = start + match.index + match[0].length
+    break
+  }
+}
 assert.ok(start >= 0 && end > start, 'Main page renderer must exist.')
 const renderer = app.slice(start, end)
 for (const screen of screens) {
