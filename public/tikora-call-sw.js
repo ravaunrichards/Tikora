@@ -3,7 +3,13 @@ const TIKORA_CALL_NOTIFICATION_TAG = 'tikora-incoming-call'
 self.addEventListener('push', (event) => {
   let payload = {}
   try { payload = event.data ? event.data.json() : {} } catch { payload = {} }
-  if (payload.type !== 'incoming_call' || !payload.callId) return
+  if (!payload.callId) return
+  if (payload.type === 'call_cancelled') {
+    const tag = TIKORA_CALL_NOTIFICATION_TAG + '-' + payload.callId
+    event.waitUntil(self.registration.getNotifications({ tag }).then((notifications) => notifications.forEach((notification) => notification.close())))
+    return
+  }
+  if (payload.type !== 'incoming_call') return
 
   const title = payload.callType === 'video' ? 'Incoming video call' : 'Incoming voice call'
   const caller = typeof payload.callerName === 'string' && payload.callerName.trim()
