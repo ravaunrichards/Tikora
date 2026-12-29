@@ -8,7 +8,7 @@ import LiveViewerModerationPanel from './LiveViewerModerationPanel'
 import { ProfileAvatar } from './ProfileAvatar'
 import ProfileLayoutStudio from './ProfileLayoutStudio'
 import { DEFAULT_PROFILE_LAYOUT, isProfileLayoutId, type ProfileLayoutId } from './profile-layouts'
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { App as NativeApp } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 import { RoomEvent, Track, type Room } from 'livekit-client'
@@ -80,7 +80,7 @@ import MeetWave from './MeetWave'
 import TikoraGameWaveFeature from './TikoraGameWaveFeature'
 import ShortDrama from './ShortDrama'
 import StreamBayFeature from './StreamBayFeature'
-import MixWaveFeature from './MixWaveFeature'
+const MixWaveFeature = lazy(() => import('./MixWaveFeature'))
 import LeadBroadcastFeature from './LeadBroadcastFeature'
 import TikoraAcademyFeature from './TikoraAcademyFeature'
 import TikoraNetworkFeature from './TikoraNetworkFeature'
@@ -8618,12 +8618,14 @@ function App() {
             : renderFeatureSignInRequired('Nightream'))}
           {screen === 'mixwave' && (
             session
-              ? <MixWaveFeature
-                  profile={{ displayName: profileDisplayName, username: profileUsername, avatarUrl: profileAvatarUrl || null }}
-                  onClose={() => setScreen('home')}
-                  supabase={supabase}
-                  userId={session.user.id}
-                />
+              ? <Suspense fallback={<div role="status" style={{ minHeight: '60vh', display: 'grid', placeItems: 'center' }}>Loading MixWave workspace…</div>}>
+                  <MixWaveFeature
+                    profile={{ displayName: profileDisplayName, username: profileUsername, avatarUrl: profileAvatarUrl || null }}
+                    onClose={() => setScreen('home')}
+                    supabase={supabase}
+                    userId={session.user.id}
+                  />
+                </Suspense>
               : renderFeatureSignInRequired('MixWave')
           )}
           {screen === 'gamewave' && (
