@@ -21,9 +21,9 @@ Deno.serve(async(request:Request)=>{
  const isAdmin=Boolean(owner)
  let eligible=false
  if(!isAdmin){
-  const {data:age,error:ageError}=await admin.from('nightstream_age_assurance').select('status,jurisdiction_allowed,expires_at').eq('user_id',auth.user.id).maybeSingle()
+  const {data:age,error:ageError}=await admin.from('nightstream_age_assurance').select('status,jurisdiction_allowed,verified_at,expires_at').eq('user_id',auth.user.id).maybeSingle()
   if(ageError)return json({error:'Platform eligibility could not be verified'},503)
-  eligible=age?.status==='verified'&&age.jurisdiction_allowed===true&&Boolean(age.expires_at)&&Date.parse(age.expires_at!)>Date.now()
+  eligible=age?.status==='verified'&&age.jurisdiction_allowed===true&&Boolean(age.verified_at)&&Date.parse(age.verified_at!)<=Date.now()&&Boolean(age.expires_at)&&Date.parse(age.expires_at!)>Date.now()
  }
  if(!isAdmin&&!eligible)return json({error:'Current trusted 18+ verification is required'},403)
  const roomId=body.roomId
@@ -112,9 +112,9 @@ Deno.serve(async(request:Request)=>{
   if(guestAdminError)return json({error:'Guest administrator status could not be verified'},503)
   let guestEligible=Boolean(guestAdmin)
   if(!guestEligible){
-   const {data:guestAge,error:guestAgeError}=await admin.from('nightstream_age_assurance').select('status,jurisdiction_allowed,expires_at').eq('user_id',body.participantId).maybeSingle()
+   const {data:guestAge,error:guestAgeError}=await admin.from('nightstream_age_assurance').select('status,jurisdiction_allowed,verified_at,expires_at').eq('user_id',body.participantId).maybeSingle()
    if(guestAgeError)return json({error:'Guest eligibility could not be verified'},503)
-   guestEligible=guestAge?.status==='verified'&&guestAge.jurisdiction_allowed===true&&Boolean(guestAge.expires_at)&&Date.parse(guestAge.expires_at!)>Date.now()
+   guestEligible=guestAge?.status==='verified'&&guestAge.jurisdiction_allowed===true&&Boolean(guestAge.verified_at)&&Date.parse(guestAge.verified_at!)<=Date.now()&&Boolean(guestAge.expires_at)&&Date.parse(guestAge.expires_at!)>Date.now()
   }
   if(!guestEligible)return json({error:'Guest must have current verified 18+ eligibility'},403)
   const {error}=await admin.from('nightstream_live_participants').update({role:body.role,state:'approved',can_publish:body.role==='guest'&&body.canPublish===true}).eq('room_id',room.id).eq('user_id',body.participantId).eq('state','requested')
