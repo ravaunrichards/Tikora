@@ -2,6 +2,8 @@ import { useState } from 'react'
 
 type NightreamMemberWorkspaceProps = {
   userId: string | null
+  isAdmin?: boolean
+  onSwitchToAdmin?: () => void
   onClose: () => void
   onOpenSettings: () => void
 }
