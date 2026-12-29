@@ -15,7 +15,7 @@ create table if not exists public.tikora_call_push_subscriptions (
   last_seen_at timestamptz not null default now(),
   constraint tikora_call_push_device_shape check (
     (platform = 'web'
-      and endpoint like 'https://%'
+      and endpoint is not null and endpoint like 'https://%'
       and p256dh is not null and char_length(p256dh) between 40 and 256
       and auth_key is not null and char_length(auth_key) between 16 and 128
       and fcm_token is null)
