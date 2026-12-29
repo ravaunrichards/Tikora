@@ -161,7 +161,8 @@ create policy "nightstream host creates own room" on public.nightstream_live_roo
 
 create policy "nightstream participants see room members" on public.nightstream_live_participants for select to authenticated
  using (public.nightstream_has_access() and (user_id=auth.uid() or public.nightstream_is_admin() or exists (
-  select 1 from public.nightstream_live_participants mine where mine.room_id=nightstream_live_participants.room_id and mine.user_id=auth.uid() and mine.state in ('approved','connected')
+  select 1 from public.nightstream_live_rooms host_room
+  where host_room.id=nightstream_live_participants.room_id and host_room.host_id=auth.uid()
  )));
 create policy "nightstream participants request own access" on public.nightstream_live_participants for insert to authenticated
  with check (public.nightstream_has_access() and user_id=auth.uid() and role='viewer' and state='requested' and can_publish=false);
