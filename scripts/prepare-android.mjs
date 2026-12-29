@@ -88,6 +88,9 @@ if (firebaseConfigBase64?.trim()) {
   if (!firebaseConfig?.project_info?.project_id || !Array.isArray(firebaseConfig.client) || !firebaseConfig.client.length) {
     throw new Error('TIKORA Firebase Android configuration is invalid. Expected project_info and client entries.')
   }
+  if (!firebaseConfig.client.some((client) => client?.client_info?.android_client_info?.package_name === 'com.tikora.app')) {
+    throw new Error('The Firebase Android configuration must include the TIKORA package com.tikora.app.')
+  }
   await writeFile(firebaseConfigPath, firebaseConfigBytes, { mode: 0o600 })
 } else {
   console.warn('Firebase Android app configuration is not present; native FCM call alerts will remain inactive in this build.')
