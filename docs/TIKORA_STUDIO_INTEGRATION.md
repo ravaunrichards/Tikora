@@ -22,12 +22,17 @@ No new Render service, Render worker, static site, domain, database, or independ
 - Microphone capture using MediaRecorder where supported.
 - Synchronized multi-track stereo playback.
 - Per-track gain, pan, mute, solo and three-band EQ.
-- Master-bus dynamics compression.
-- Offline stereo 48 kHz 16-bit PCM WAV mixdown.
-- Browser-local project persistence using IndexedDB, including source media blobs, session metadata and track settings.
+- Master-bus compression, generated reverb, delay sends and output limiting.
+- 16-step MIDI piano roll with synth lead, bass, plucked keys and electronic drum voices; standard MIDI import/export.
+- Offline stereo WAV mixdown at 44.1/48/96 kHz with 16-bit PCM, 24-bit PCM or 32-bit float.
+- Browser-local project persistence using IndexedDB, including source media blobs, session metadata, lyrics, MIDI and track settings.
+- Portable JSON project bundles and structured ZIP archives with Session, Audio/Originals, Video/Source, Artwork/Source, MIDI and Lyrics folders.
+- Eight original Studio courses (24 lessons) and a songwriting/lyrics editor with local progress.
+- A generated original Blender room, GLB model and preview; the 3D Room workspace uses an interactive model viewer with a static fallback.
+- The existing video editor accepts an optional song soundtrack and mixes it with source video audio and voiceover where supported.
 - Existing TIKORA video editor reused for video capture, trim, visual looks, aspect ratios, templates, transitions, voiceover and browser-supported export.
 - Existing TIKORA photo editor reused for cover/thumbnail crop and filters.
 - Existing verified TIKORA audio library reused for sound browsing.
 
 ## Known capability boundaries
-This is an initial functional production foundation, not yet a full desktop DAW replacement. MIDI sequencing, virtual instrument hosting, tempo-aware time stretching, advanced mastering processors, plugin hosting, native ASIO/Core Audio/JACK routing, multichannel export, full multitrack video editing, guaranteed MP4/H.264 encoding, layered graphic design and complete course lesson content remain unimplemented. Browser-local projects are device/browser-specific and do not automatically sync to TIKORA cloud storage.
+This is a browser-based production foundation, not yet a full desktop DAW replacement. Third-party VST/AU/AAX/CLAP/LV2 plugin hosting, sample-based virtual instrument libraries, MIDI keyboard recording, tempo-aware time stretching, advanced restoration/mastering processors, native ASIO/Core Audio/JACK routing, multichannel export, a complete multitrack video timeline, guaranteed MP4/H.264 encoding, cloud-synced projects, Academy-wide course administration and physical 3D control-to-engine binding remain unimplemented. Browser-local projects are device/browser-specific and do not automatically sync to TIKORA cloud storage.
