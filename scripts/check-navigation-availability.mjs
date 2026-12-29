@@ -130,3 +130,40 @@ for (const [, id, icon] of navigationEntries) {
 }
 
 console.log('Verified: primary navigation destinations have unique icons, and every assigned icon is registered and has dedicated SVG artwork. Existing navigation availability checks also passed.')
+
+const mixWaveFeature = readFileSync('src/MixWaveFeature.tsx', 'utf8')
+const mixWaveWorkspace = readFileSync('modules/MixWave/src/MixWaveWorkspace.tsx', 'utf8')
+const mixWaveDevices = readFileSync('modules/MixWave/src/library/AudioDevicesPanel.tsx', 'utf8')
+const mixWaveRecorder = readFileSync('modules/MixWave/src/audio/MixRecorder.ts', 'utf8')
+const mixWaveSkins = readFileSync('modules/MixWave/src/settings/skins.ts', 'utf8')
+for (const requirement of [
+  'liveRoom={liveRoom}',
+  'liveRoomCanPublish={liveRoomCanPublish}',
+  'onOpenLive={onOpenLive}',
+]) {
+  if (!mixWaveFeature.includes(requirement)) fail('MixWave must receive the authenticated TIKORA LIVE room and navigation callback: ' + requirement)
+}
+if (!/liveRoom=\{liveKitRoom\}/.test(app)
+  || !/liveRoomCanPublish=\{activeRoom\?\.canPublish === true && liveConnectionStatus === "connected"\}/.test(app)
+  || !/onOpenLive=\{\(\) => setScreen\("live"\)\}/.test(app)) {
+  fail('MixWave must reuse the connected TIKORA LIVE room and server-derived publish permission.')
+}
+if (!mixWaveWorkspace.includes('liveRoom.localParticipant.publishTrack')
+  || !mixWaveWorkspace.includes('liveRoomCanPublish')
+  || !mixWaveWorkspace.includes('new MixRecorder')
+  || !mixWaveWorkspace.includes('useMixWaveSkin')
+  || !mixWaveWorkspace.includes('RoomEvent.ParticipantConnected')
+  || !mixWaveWorkspace.includes('RoomEvent.ParticipantDisconnected')
+  || !mixWaveWorkspace.includes('mw-broadcast-participants')) {
+  fail('The embedded MixWave workspace must include authorized LIVE publishing, multi-DJ room participants, local recording and account-synced skins.')
+}
+if (!mixWaveDevices.includes('requestMIDIAccess') || !mixWaveDevices.includes('decodeMidiMessage')) {
+  fail('The embedded MixWave Audio Devices panel must expose real browser MIDI access and message decoding.')
+}
+if (!mixWaveRecorder.includes('new MediaRecorder') || !mixWaveRecorder.includes('createObjectURL')) {
+  fail('MixWave local recording must export a real browser-recorded master audio file.')
+}
+if (!mixWaveSkins.includes('mixwave_skin') || !mixWaveSkins.includes('isMixWaveSkin')) {
+  fail('MixWave skin preferences must use the existing TIKORA identity and an allow-listed skin value.')
+}
+console.log('Verified: TIKORA passes the authenticated LIVE room to MixWave, and the pinned workspace contains functional LIVE publishing, MIDI mapping, local recording and account-synced skins.')

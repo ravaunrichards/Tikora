@@ -32,7 +32,7 @@ Required Supabase Edge Function secrets:
 - `LIVEKIT_API_KEY`
 - `LIVEKIT_API_SECRET`
 
-The protected `tikora-provider-health` endpoint was not invoked in this maintenance audit because its internal bearer token is not available through the read-only project inventory. Verify LiveKit configuration and connectivity from the Admin Centre before enabling LIVE publishing.
+A production authenticated LIVE test on 2026-12-29 at 21:35 UTC recorded `token_received`, `signal_connected`, `livekit_connected`, `camera_published`, `microphone_published` and `room_activated`. The host then explicitly requested disconnect at 21:37 UTC. This confirms the existing LiveKit credentials and one host publishing path were working during that test. Re-run the provider-health check and test viewer playback, co-host/Multi-Guest publishing, reconnection and longer sessions before treating the entire LIVE stack as fully verified. This smoke test does not verify LiveKit Egress or recordings.
 
 Functions that use these values:
 
@@ -112,4 +112,4 @@ The private `tikora-provider-health` Edge Function uses the same Vault-backed in
 
 ## Production boundary
 
-The database schema, Edge Functions (including both recording functions), story-cleanup scheduler and Render site are deployed. LiveKit recording remains inactive until Supabase-side LiveKit secrets, S3 storage credentials, an adequate storage quota and an end-to-end Egress test are verified. LiveKit publishing/moderation, PayPal payments, Play Store signing, push notifications and Livo AI also remain inactive until their real provider credentials, owner policies and external services are configured and verified. Do not represent a successful UI preview or a successful frontend build as proof that these external services are active.
+The database schema, Edge Functions (including both recording functions), story-cleanup scheduler and Render site are deployed. One authenticated host LIVE session successfully received a token, connected to LiveKit, published camera and microphone, and activated its room on 2026-12-29; broader viewer, co-host/Multi-Guest, reconnect and long-duration verification remains outstanding. LiveKit recording remains inactive until S3 storage credentials, adequate storage quota and an end-to-end Egress test are verified. PayPal payments, Play Store signing, push notifications and Livo AI also remain inactive until their real provider credentials, owner policies and external services are configured and verified. Do not represent a successful UI preview or frontend build as proof of these separate integrations.
