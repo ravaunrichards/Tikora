@@ -10,6 +10,12 @@ const app = read('src/App.tsx')
 const css = read('src/styles.css')
 const nativeCallAudio = read('android-native/TikoraCallAudioPlugin.kt')
 const nativeCallAudioBridge = read('src/lib/native-call-audio.ts')
+const callRingtone = read('src/lib/call-ringtone.ts')
+const callPush = read('src/lib/call-push.ts')
+const callPushWorker = read('public/tikora-call-sw.js')
+const callPushFunction = read('supabase/functions/call-push/index.ts')
+const callPushMigration = read('supabase/migrations/245_Tikora_Call_Push_Subscriptions.sql')
+const audioAssets = read('src/lib/audio-assets.ts')
 const androidPreparation = read('scripts/prepare-android.mjs')
 
 const checks = [
@@ -48,7 +54,16 @@ const checks = [
   ['block actions remove follows and terminate active direct calls', /create table if not exists public\.blocks/.test(socialMigration) && /delete from public\.follows/.test(socialMigration) && /update public\.tikora_calls[\s\S]*?status = 'ended'/.test(socialMigration)],
   ['direct calls and messages reject blocked account pairs', /if public\.is_tikora_user_blocked\(p_callee_id\) then/.test(socialMigration) && /not public\.is_tikora_user_blocked\(recipient_id\)/.test(socialMigration)],
   ['profile appearance is persisted and cover media remains in the private bucket', /add column if not exists cover_path/.test(socialMigration) && /profile_theme text not null/.test(socialMigration) && /profile_wallpaper text not null/.test(socialMigration) && /bucket_id = 'tikora-media'/.test(socialMigration)],
-  ['mutual friends and following lists are separate from blocked accounts', /friendsTab === 'Friends'[\s\S]*?followerCreatorIds\.includes\(creator\.id\)/.test(app) && /friendsTab === 'Blocked'/.test(app) && /friendsTab === 'Following'/.test(app)],
+  ['mutual friends and following lists are separate from blocked accounts', /friendsTab === 'Friends'[\s\S]*?followerCreatorIds\.includes\(creator\.id\)/.test(app) && /friendsTab === 'Blocked'/.test(app) && /friendsTab === 'Following'/.test(app)],,
+  ['direct call UI reports CONNECTED only after a remote LiveKit participant joins', /peerConnected/.test(component) && /RoomEvent\.ParticipantConnected/.test(component) && /peerConnected \? 'CONNECTED'/.test(component)],
+  ['incoming and outgoing direct calls both ring while unanswered', /call\.status === 'ringing' && \(call\.callee_id === userId \|\| call\.caller_id === userId\)/.test(component) && /startTikoraCallRingtone/.test(component)],
+  ['approved voice and video call ringtones loop until the call state changes', /player\.loop = category === 'ringtones' \|\| category === 'video_call_ringtones'/.test(audioAssets) && /stopPreferredAudio\(\)/.test(component)],
+  ['browser call alerts use an explicit user permission action and a root-scope service worker', /Notification\.requestPermission/.test(callPush) && /serviceWorker\.register\('\/tikora-call-sw\.js'/.test(callPush)],
+  ['service worker displays incoming calls and opens TIKORA on notification click', /showNotification\(title, options\)/.test(callPushWorker) && /notificationclick/.test(callPushWorker)],
+  ['call push delivery is authenticated and only the caller can dispatch a still-ringing call', /auth\.getUser\(\)/.test(callPushFunction) && /call\.caller_id !== auth\.user\.id/.test(callPushFunction) && /call\.status !== 'ringing'/.test(callPushFunction)],
+  ['browser push endpoints are validated against HTTPS provider hosts', /allowedPushEndpoint/.test(callPushFunction) && /fcm\.googleapis\.com/.test(callPushFunction) && /protocol !== 'https:'/.test(callPushFunction)],
+  ['call push subscriptions are private and service-role managed', /enable row level security/.test(callPushMigration) && /revoke all on table public\.tikora_call_push_subscriptions from anon, authenticated/.test(callPushMigration) && /grant all on table public\.tikora_call_push_subscriptions to service_role/.test(callPushMigration)],
+  ['local sign-out revokes the current browser call push subscription', /disableTikoraCallPush\(supabase\)/.test(read('src/App.tsx'))],
 ]
 let failed = false
 for (const [label, passed] of checks) {
