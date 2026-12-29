@@ -23,9 +23,9 @@ Deno.serve(async(request:Request)=>{
  const isAdmin=Boolean(owner)
  let validAge=false
  if(!isAdmin){
-  const {data:age,error:ageError}=await admin.from('nightstream_age_assurance').select('status,jurisdiction_allowed,expires_at').eq('user_id',auth.user.id).maybeSingle()
+  const {data:age,error:ageError}=await admin.from('nightstream_age_assurance').select('status,jurisdiction_allowed,verified_at,expires_at').eq('user_id',auth.user.id).maybeSingle()
   if(ageError)return json({error:'Participant eligibility could not be verified'},503)
-  validAge=age?.status==='verified'&&age.jurisdiction_allowed===true&&Boolean(age.expires_at)&&Date.parse(age.expires_at!)>Date.now()
+  validAge=age?.status==='verified'&&age.jurisdiction_allowed===true&&Boolean(age.verified_at)&&Date.parse(age.verified_at!)<=Date.now()&&Boolean(age.expires_at)&&Date.parse(age.expires_at!)>Date.now()
  }
  if(!isAdmin&&!validAge)return json({error:'Current verified 18+ eligibility is required'},403)
  const {data:room,error:roomError}=await admin.from('nightstream_live_rooms').select('id,room_key,host_id,status').eq('id',body.roomId).maybeSingle()
