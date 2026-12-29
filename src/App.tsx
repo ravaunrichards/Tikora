@@ -8454,15 +8454,20 @@ function App() {
             ))}
           </div>
           {isAdmin && (
-            <button
-              type="button"
-              className={'nav-item admin-nav-item' + (screen === 'admin' ? ' active' : '')}
-              onClick={() => { setMobileNavOpen(false); setScreen('admin') }}
-              aria-current={screen === 'admin' ? 'page' : undefined}
-            >
-              <span className="nav-icon"><TikoraIcon3D name="admin" size={25} /></span>
-              <span className="nav-label">Admin Centre</span>
-            </button>
+            <NavigationAccordion
+              category={{
+                id: 'administration',
+                title: 'Administration',
+                icon: 'admin',
+                items: [{ id: 'admin', icon: 'admin', label: 'Admin Centre', description: 'Open platform administration and controls.' }],
+              }}
+              activeScreen={screen}
+              variant="sidebar"
+              onSelect={(id) => {
+                setMobileNavOpen(false)
+                setScreen(id as Screen)
+              }}
+            />
           )}
           <button
             type="button"
