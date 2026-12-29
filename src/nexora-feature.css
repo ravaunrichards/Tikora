@@ -1,1 +1,9 @@
 .nexora-feature{height:100%;min-height:0;display:flex;flex-direction:column;background:#081326;color:#eef5ff}.nexora-feature-header{height:54px;min-height:54px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;background:#101d33;border-bottom:1px solid #ffffff1a}.nexora-feature-header>div{display:flex;align-items:center;gap:10px}.nexora-feature-header>div>div{display:grid;gap:2px}.nexora-feature-header b{font-size:12px;letter-spacing:.12em}.nexora-feature-header small{font-size:9px;color:#9db2cf}.nexora-feature-mark{width:31px;height:31px;display:grid;place-items:center;border-radius:9px;background:linear-gradient(145deg,#9ae4ff,#6487ff);color:#10213d;font-weight:900;font-size:18px}.nexora-feature-header button{border:1px solid #ffffff28;border-radius:8px;background:#ffffff10;color:#eff5ff;padding:8px 12px;font-size:11px}.nexora-feature-header button:hover{background:#ffffff1b}.nexora-feature iframe{width:100%;height:100%;min-height:0;flex:1;border:0;background:#0b1426}
+
+.nexora-frame-wrap{position:relative;flex:1;min-height:0;display:flex;background:#0b1426}
+.nexora-frame-wrap iframe{position:relative;z-index:1}
+.nexora-frame-error{position:absolute;z-index:2;inset:0;display:grid;align-content:center;justify-items:center;gap:10px;padding:24px;background:rgba(6,15,30,.96);color:#eef5ff;text-align:center}
+.nexora-frame-error b{font-size:15px}
+.nexora-frame-error p{max-width:420px;color:#b6c5dc;font-size:12px;line-height:1.6}
+.nexora-frame-error button{border:1px solid #ffffff35;border-radius:8px;background:#2b65b9;color:white;padding:10px 16px;font-size:11px}
+.nexora-frame-error button:hover{background:#3a78cf}
