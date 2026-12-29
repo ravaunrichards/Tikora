@@ -13,7 +13,8 @@ test('Admin Centre category triggers toggle from current state and expose access
   assert.match(portal, /const toggleNavCategory=\(categoryId:string\)=>setExpandedNavCategories\(current=>current\.includes\(categoryId\)\?current\.filter\(id=>id!==categoryId\):\[\.\.\.current,categoryId\]\)/)
   assert.match(portal, /aria-expanded=\{expanded\}/)
   assert.match(portal, /aria-controls=\{'admin-nav-'\+category\.id\}/)
-  assert.match(portal, /className="admin-nav-category-items" id=\{'admin-nav-'\+category\.id\} hidden=\{!expanded\}/)
+  assert.match(portal, /\{expanded&&<div className="admin-nav-category-items" id=\{'admin-nav-'\+category\.id\}>/)
+  assert.doesNotMatch(portal, /admin-nav-category-items"[^>]*hidden=/)
 })
 
 test('every Admin Centre destination remains reachable from a category and uses a real button action', () => {
@@ -32,5 +33,5 @@ test('navigation remains scrollable on desktop and touch-operable on mobile', ()
   assert.match(styles, /\.admin-nav-categories\{[^}]*flex:1 1 auto[^}]*min-height:0[^}]*overflow-y:auto/)
   assert.match(styles, /\.sidebar nav\.admin-nav-categories\{[^}]*flex:0 0 auto[^}]*overflow:visible/)
   assert.match(styles, /\.admin-nav-category-trigger\{[^}]*min-height:44px[^}]*touch-action:manipulation/)
-  assert.match(styles, /\.admin-nav-category-items\[hidden\]\{display:none\}/)
+  assert.match(styles, /\.admin-nav-category-items\{display:grid/)
 })
