@@ -13,7 +13,7 @@ Browser background delivery uses the root-scope `/tikora-call-sw.js` service wor
    - `VAPID_PUBLIC_KEY`
    - `VAPID_PRIVATE_KEY`
    - `VAPID_SUBJECT` (a real `mailto:` contact or HTTPS origin)
-3. Set `VITE_TIKORA_VAPID_PUBLIC_KEY` to the matching public key in the TIKORA frontend build environment and the GitHub Actions build variables.
+3. Set `VITE_TIKORA_VAPID_PUBLIC_KEY` to the matching public key in the TIKORA frontend Render service build environment and the GitHub Actions repository variable used by website and Android builds.
 4. Deploy migration 245 and the `call-push` Edge Function.
 5. Sign in on each browser/device, select **Enable background call alerts**, and allow notifications. The browser must support Push API and Service Workers, and the site must be served over HTTPS.
 
