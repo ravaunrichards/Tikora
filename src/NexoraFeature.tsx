@@ -64,7 +64,7 @@ export default function NexoraFeature({ session, profile, onClose, onSignOut }: 
         ref={frameRef}
         title="NEXORA OS"
         src={`${NEXORA_ORIGIN}/?embedded=1`}
-        onLoad={sendSession}
+        onLoad={() => { setReady(true); sendSession(); }}
         allow="clipboard-read; clipboard-write"
         referrerPolicy="strict-origin-when-cross-origin"
       />
