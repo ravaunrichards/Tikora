@@ -21,7 +21,7 @@ self.addEventListener('push', (event) => {
     badge: '/assets/brand/tikora-symbol.png',
     tag: TIKORA_CALL_NOTIFICATION_TAG + '-' + payload.callId,
     renotify: true,
-    requireInteraction: true,
+    requireInteraction: false,
     vibrate: [500, 200, 500, 200, 900],
     data: { callId: payload.callId, url: '/' },
   }
