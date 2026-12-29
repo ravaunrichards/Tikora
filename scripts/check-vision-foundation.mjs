@@ -69,6 +69,10 @@ assert.ok(feature.includes('disabled title='), 'Unavailable PTZ, audio and playb
 assert.ok(feature.includes('onOpenNetwork'), 'Vision must link users to existing gateway workspace management.')
 assert.ok(feature.includes("const [activeSection, setActiveSection] = useState('tv-overview')"), 'Vision must maintain its own active section state.')
 assert.ok(feature.includes('const navigateToSection = useCallback'), 'Vision menu actions must use in-feature navigation rather than browser hash routing.')
+assert.ok(feature.includes('setActiveSection(sectionId)'), 'Vision menu actions must switch the active page.')
+assert.ok(!feature.includes("scrollIntoView({ behavior: 'smooth'"), 'Vision navigation must not scroll between sections.')
+assert.ok(feature.includes('data-active-section={activeSection}'), 'Vision must expose the active page to its page-layout styles.')
+assert.ok(styles.includes('.tv-content[data-active-section="tv-overview"]') && styles.includes('.tv-content[data-active-section="tv-camera-wall"]') && styles.includes('.tv-content[data-active-section="tv-sensors"]') && styles.includes('.tv-content[data-active-section="tv-events"]') && styles.includes('.tv-content[data-active-section="tv-recordings"]') && styles.includes('.tv-content[data-active-section="tv-device-readiness"]') && styles.includes('.tv-content[data-active-section="tv-gateways"]'), 'Every Vision menu destination, including Overview, must have its own isolated page view.')
 for (const [sectionId, label] of [
   ['tv-overview', 'Overview'],
   ['tv-camera-wall', 'Live camera wall'],
