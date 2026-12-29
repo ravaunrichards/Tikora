@@ -60,11 +60,15 @@ if (!/activeScreen/.test(accordion) || !/aria-current=\{active \? 'page' : undef
   fail('The active destination must be clearly indicated in the expandable navigation.')
 }
 
-if (!app.includes('wallet-recharge-nav') || !app.includes('aria-label="Recharge coins"')) {
-  fail('Recharge coins must have a dedicated, visible action in the desktop primary menu.')
+if (app.includes('wallet-recharge-nav') || app.includes('aria-label="Recharge coins"')) {
+  fail('Recharge coins must not appear as a separate standalone primary-menu item.')
 }
-if (!/className="button button-primary"[^>]*>[\s\S]*?Recharge coins\s*<span>→<\/span><\/button>/.test(app)) {
-  fail('Recharge coins must remain directly accessible from the mobile More feature directory.')
+const walletCategory = app.match(/\\{ id: 'wallet', title: 'Wallet & Payments', icon: '[^']+', screenIds: \\[([^\\]]*)\\] \\}/)
+if (!walletCategory || !walletCategory[1].includes("'recharge'")) {
+  fail('Recharge coins must remain available inside the Wallet & Payments category.')
+}
+if (!/className="button button-primary"[^>]*>[\\s\\S]*?Recharge coins\\s*<span>→<\\/span><\\/button>/.test(app)) {
+  fail('Recharge coins must remain directly accessible from the Wallet balance panel.')
 }
 
 const sidebarRule = styles.match(/\.sidebar\s*\{([^}]*)\}/)
