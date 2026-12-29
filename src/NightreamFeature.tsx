@@ -150,8 +150,8 @@ export default function NightreamFeature({ userId, isAdmin, dateOfBirth, onClose
           </section>
         </main>
       )}
-      {gateStep === 'member-workspace' && !isAdmin && (
-        <NightreamMemberWorkspace userId={userId} onClose={onClose} onOpenSettings={onOpenSettings} />
+      {gateStep === 'member-workspace' && (!isAdmin || adminView === 'member') && (
+        <NightreamMemberWorkspace userId={userId} isAdmin={isAdmin} onSwitchToAdmin={() => { setAdminView('admin'); setGateStep('granted') }} onClose={onClose} onOpenSettings={onOpenSettings} />
       )}
       {gateStep === 'denied' && (
         <main className="nightream-gate">
