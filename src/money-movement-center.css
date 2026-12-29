@@ -52,3 +52,58 @@
 .payharbor-services-grid span{font-size:12px;line-height:1.45;color:#f2c879}
 @media(max-width:760px){.payharbor-quick-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.payharbor-account-grid,.payharbor-services-grid{grid-template-columns:1fr}.payharbor-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.payharbor-filters label:first-child{grid-column:1/-1}.payharbor-statement-actions{align-items:flex-start;flex-direction:column}.payharbor-feature-list>div{flex-direction:column}.payharbor-feature-list span{text-align:left}}
 @media(max-width:420px){.payharbor-filters{grid-template-columns:1fr}.payharbor-filters label:first-child{grid-column:auto}.payharbor-tabs button{flex-basis:132px}}
+
+
+/* PayHarbor premium 3D card centre */
+.payharbor-card-centre{overflow:hidden}
+.payharbor-card-centre-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;flex-wrap:wrap}
+.payharbor-card-centre-heading h2{margin:5px 0 6px;font-size:clamp(23px,3vw,30px);letter-spacing:-.04em}
+.payharbor-card-centre-heading p{max-width:650px;color:var(--text-secondary,#a1a1aa);font-size:13px;line-height:1.6}
+.payharbor-card-status{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(245,158,11,.28);border-radius:999px;padding:8px 11px;color:#f4c979;font-size:11px;font-weight:750;white-space:nowrap}
+.payharbor-card-status i{width:7px;height:7px;border-radius:50%;background:#f59e0b;box-shadow:0 0 10px rgba(245,158,11,.55)}
+.payharbor-card-stage{display:grid;place-items:center;perspective:1400px;padding:26px 8px 12px}
+.payharbor-card-3d{position:relative;width:min(100%,520px);aspect-ratio:1.586;transform-style:preserve-3d;transition:transform .85s cubic-bezier(.2,.72,.2,1);filter:drop-shadow(0 28px 35px rgba(0,0,0,.34))}
+.payharbor-card-3d.is-back{transform:rotateY(180deg)}
+.payharbor-card-face{position:absolute;inset:0;overflow:hidden;border-radius:clamp(16px,3vw,25px);backface-visibility:hidden;-webkit-backface-visibility:hidden;color:#fff;border:1px solid rgba(255,255,255,.26);box-shadow:inset 0 1px 0 rgba(255,255,255,.24),inset 0 -1px 0 rgba(0,0,0,.25)}
+.payharbor-card-front{display:flex;flex-direction:column;justify-content:space-between;padding:clamp(17px,4vw,29px);background:radial-gradient(ellipse at 13% 5%,rgba(255,255,255,.2),transparent 36%),radial-gradient(ellipse at 88% 85%,rgba(14,165,233,.22),transparent 34%),linear-gradient(132deg,#101a2b 0%,#26364c 42%,#101b2a 100%)}
+.payharbor-card-front:before,.payharbor-card-front:after{content:'';position:absolute;pointer-events:none;border:1px solid rgba(255,255,255,.09);border-radius:50%;width:68%;aspect-ratio:1;right:-27%;top:-53%;transform:rotate(-25deg)}
+.payharbor-card-front:after{width:52%;right:-10%;top:-33%;border-color:rgba(207,176,111,.22)}
+.payharbor-card-top,.payharbor-card-chip-row,.payharbor-card-bottom{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.payharbor-card-brand{font-size:clamp(15px,2.8vw,20px);font-weight:900;letter-spacing:.13em;color:#f6e4b5}
+.payharbor-card-brand span{font-weight:500;color:#fff}
+.payharbor-card-network{font-size:8px;letter-spacing:.19em;color:rgba(255,255,255,.68);font-weight:800}
+.payharbor-card-chip{width:clamp(35px,7vw,48px);height:clamp(27px,5.5vw,36px);border-radius:7px;background:linear-gradient(135deg,#f6e5b2,#b99550 48%,#f8e9bd);display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;overflow:hidden;border:1px solid rgba(255,255,255,.48);box-shadow:0 3px 8px #0005}
+.payharbor-card-chip i{border:1px solid rgba(89,65,27,.48)}
+.payharbor-contactless{font-size:22px;letter-spacing:-8px;transform:rotate(90deg);color:#f5e8c5;margin-right:8px}
+.payharbor-card-number{position:relative;z-index:1;font-size:clamp(14px,3.2vw,21px);font-weight:650;letter-spacing:.13em;text-shadow:0 2px 6px #0006;white-space:nowrap}
+.payharbor-card-bottom{align-items:flex-end}
+.payharbor-card-bottom>div:not(.payharbor-card-network-mark){display:grid;gap:5px;min-width:0}
+.payharbor-card-bottom small,.payharbor-card-signature-row small{font-size:8px;letter-spacing:.16em;color:rgba(255,255,255,.6);font-weight:750}
+.payharbor-card-bottom strong{font-size:clamp(9px,1.8vw,12px);letter-spacing:.1em;white-space:nowrap}
+.payharbor-card-network-mark{font-size:29px;color:#f3d88f;text-shadow:0 2px 8px #0007}
+.payharbor-card-watermark{position:absolute;right:20px;bottom:48%;font-size:9px;letter-spacing:.3em;color:rgba(255,255,255,.2);transform:rotate(-18deg)}
+.payharbor-card-back{transform:rotateY(180deg);background:linear-gradient(135deg,#172235,#263448 52%,#111a29);padding:clamp(17px,4vw,27px);display:flex;flex-direction:column;justify-content:space-between}
+.payharbor-card-back-brand{font-size:12px;font-weight:850;letter-spacing:.2em;color:#f4dfad}
+.payharbor-card-magnetic{height:clamp(35px,8vw,52px);margin:0 calc(clamp(17px,4vw,27px)*-1);background:linear-gradient(180deg,#080b11,#303744 48%,#080b11);box-shadow:0 2px 7px #0008}
+.payharbor-card-signature-row{display:grid;grid-template-columns:1fr 70px;gap:12px;align-items:center}
+.payharbor-card-signature-row>div:first-child{display:grid;gap:5px}
+.payharbor-card-signature-row>div:first-child span{height:27px;border-radius:4px;background:repeating-linear-gradient(0deg,#e8e5dc,#e8e5dc 5px,#d8d3c6 6px,#d8d3c6 7px)}
+.payharbor-card-signature-row>div:last-child{display:grid;gap:5px;text-align:center}
+.payharbor-card-signature-row strong{padding:6px;border-radius:4px;background:#f1eee5;color:#30343b;font-size:12px;letter-spacing:.12em}
+.payharbor-card-back-copy{font-size:9px;line-height:1.4;color:rgba(255,255,255,.62);max-width:88%}
+.payharbor-card-back-bottom{display:flex;justify-content:space-between;gap:10px;color:#e9d7ae;font-size:9px;letter-spacing:.17em;font-weight:800}
+.payharbor-card-actions{display:flex;align-items:center;justify-content:center;gap:13px;flex-wrap:wrap;margin:2px 0 22px}
+.payharbor-card-flip{display:inline-flex;align-items:center;gap:10px;border:1px solid rgba(212,175,55,.45);border-radius:999px;background:linear-gradient(135deg,#29364a,#111b2a);color:#f7e5b7;padding:10px 17px;font-size:12px;font-weight:800;cursor:pointer}
+.payharbor-card-flip span{font-size:18px}
+.payharbor-card-actions>span{font-size:11px;color:var(--text-secondary,#9ca3af)}
+.payharbor-card-details{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;border:1px solid var(--border-color,rgba(255,255,255,.1));border-radius:14px;overflow:hidden;background:var(--border-color,rgba(255,255,255,.1));margin:12px 0 16px}
+.payharbor-card-details>div{display:grid;gap:7px;padding:13px;background:var(--surface-card,rgba(15,18,27,.9));min-width:0}
+.payharbor-card-details span{font-size:10px;color:var(--text-secondary,#9ca3af)}
+.payharbor-card-details strong{font-size:12px;overflow-wrap:anywhere}
+.payharbor-card-details .is-pending{color:#f4c979}
+.payharbor-card-unavailable{padding:15px;border:1px solid rgba(245,158,11,.24);border-radius:13px;background:rgba(245,158,11,.055)}
+.payharbor-card-unavailable strong{font-size:13px;color:#f5d28b}
+.payharbor-card-unavailable p{margin:6px 0 0;font-size:12px;line-height:1.55;color:var(--text-secondary,#b7b7c1)}
+@media(max-width:600px){.payharbor-card-stage{padding:20px 0 10px}.payharbor-card-details{grid-template-columns:repeat(2,minmax(0,1fr))}.payharbor-card-number{letter-spacing:.08em}.payharbor-card-bottom{gap:7px}.payharbor-card-bottom strong{letter-spacing:.04em}}
+@media(max-width:360px){.payharbor-card-front{padding:14px}.payharbor-card-back{padding:14px}.payharbor-card-number{font-size:12px}.payharbor-card-bottom strong{font-size:8px}.payharbor-card-network{font-size:7px}}
+@media(prefers-reduced-motion:reduce){.payharbor-card-3d{transition:none}}
