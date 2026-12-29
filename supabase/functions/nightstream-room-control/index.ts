@@ -16,12 +16,15 @@ Deno.serve(async(request:Request)=>{
  const body=await request.json().catch(()=>null) as {action?:string;roomId?:string;title?:string;description?:string;audience?:string;consentAccepted?:boolean;participantId?:string;role?:string;canPublish?:boolean}|null
  if(!body?.action)return json({error:'Action required'},400)
  const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}})
- const [{data:owner,error:ownerError},{data:age,error:ageError}]=await Promise.all([
-  admin.from('tikora_admins').select('user_id').eq('user_id',auth.user.id).eq('role','super_admin').maybeSingle(),
-  admin.from('nightstream_age_assurance').select('status,jurisdiction_allowed,expires_at').eq('user_id',auth.user.id).maybeSingle()
- ])
- if(ownerError||ageError)return json({error:'Platform eligibility could not be verified'},503)
- const isAdmin=Boolean(owner),eligible=age?.status==='verified'&&age.jurisdiction_allowed===true&&Boolean(age.expires_at)&&Date.parse(age.expires_at!)>Date.now()
+ const {data:owner,error:ownerError}=await admin.from('tikora_admins').select('user_id').eq('user_id',auth.user.id).eq('role','super_admin').maybeSingle()
+ if(ownerError)return json({error:'Administrator access could not be verified'},503)
+ const isAdmin=Boolean(owner)
+ let eligible=false
+ if(!isAdmin){
+  const {data:age,error:ageError}=await admin.from('nightstream_age_assurance').select('status,jurisdiction_allowed,expires_at').eq('user_id',auth.user.id).maybeSingle()
+  if(ageError)return json({error:'Platform eligibility could not be verified'},503)
+  eligible=age?.status==='verified'&&age.jurisdiction_allowed===true&&Boolean(age.expires_at)&&Date.parse(age.expires_at!)>Date.now()
+ }
  if(!isAdmin&&!eligible)return json({error:'Current trusted 18+ verification is required'},403)
  const roomId=body.roomId
  if(body.action==='create'){
@@ -105,10 +108,14 @@ Deno.serve(async(request:Request)=>{
  if(body.action==='approve-guest'){
   if(!isHost&&!isAdmin)return json({error:'Only the host or owner administrator can approve guests'},403)
   if(!body.participantId||!['guest','viewer'].includes(body.role??''))return json({error:'Participant and approved role are required'},400)
-  const {data:guestAge,error:guestAgeError}=await admin.from('nightstream_age_assurance').select('status,jurisdiction_allowed,expires_at').eq('user_id',body.participantId).maybeSingle()
   const {data:guestAdmin,error:guestAdminError}=await admin.from('tikora_admins').select('user_id').eq('user_id',body.participantId).eq('role','super_admin').maybeSingle()
-  const guestEligible=Boolean(guestAdmin)||guestAge?.status==='verified'&&guestAge.jurisdiction_allowed===true&&Boolean(guestAge.expires_at)&&Date.parse(guestAge.expires_at!)>Date.now()
-  if(guestAgeError||guestAdminError)return json({error:'Guest eligibility could not be verified'},503)
+  if(guestAdminError)return json({error:'Guest administrator status could not be verified'},503)
+  let guestEligible=Boolean(guestAdmin)
+  if(!guestEligible){
+   const {data:guestAge,error:guestAgeError}=await admin.from('nightstream_age_assurance').select('status,jurisdiction_allowed,expires_at').eq('user_id',body.participantId).maybeSingle()
+   if(guestAgeError)return json({error:'Guest eligibility could not be verified'},503)
+   guestEligible=guestAge?.status==='verified'&&guestAge.jurisdiction_allowed===true&&Boolean(guestAge.expires_at)&&Date.parse(guestAge.expires_at!)>Date.now()
+  }
   if(!guestEligible)return json({error:'Guest must have current verified 18+ eligibility'},403)
   const {error}=await admin.from('nightstream_live_participants').update({role:body.role,state:'approved',can_publish:body.role==='guest'&&body.canPublish===true}).eq('room_id',room.id).eq('user_id',body.participantId).eq('state','requested')
   if(error)return json({error:'Participant approval failed'},503)
