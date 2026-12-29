@@ -89,3 +89,12 @@ This branch is **not** a complete adult platform, is not cleared for production 
 - The owner administrator path remains unchanged and still opens the owner workspace.
 - Added regression coverage for the post-gate workspace route, functional navigation, educational resources, shared TIKORA session and restricted service areas.
 - This fixes the post-entry user experience. It does not claim that the separate adult media, creator, dating, payment or LIVE backends are production-ready.
+
+
+## Administrator dual-interface switching — 2026-12-29
+
+- Added a reversible owner-console action that opens the same Nightream member interface used by ordinary accounts.
+- Added an administrator-only return action inside the member interface. Both transitions preserve the active TIKORA session and server-resolved admin role; no re-authentication or role mutation occurs.
+- The switch changes only the displayed workspace. It does not bypass age assurance, legal eligibility, consent, moderation or server-side authorization for restricted adult services.
+- Kept the current main-branch Supabase admin lookup implementation, which handles rejected PromiseLike queries through the second `.then` callback; no stale `.catch()` implementation was reintroduced.
+- Added regression coverage for both switch directions and responsive controls.
