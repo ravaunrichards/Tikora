@@ -1471,6 +1471,20 @@
       "file": "239_Nexora_User_Settings.sql",
       "gitBlobSha1": "bb611109529ee0ea2d38a1641f13a0690279c1f1",
       "releaseNote": "Add private per-user NEXORA edition and appearance settings tied to the existing TIKORA profile identity, with owner-only RLS."
+    },
+    {
+      "sequence": 240,
+      "version": "20261229200000",
+      "file": "240_Nightstream_Core.sql",
+      "gitBlobSha1": "7a53d410f62699640df597e5c3e91c7054ba5607",
+      "releaseNote": "Nightstream-specific data domains, fail-closed 18+ eligibility, owner super-admin access, isolated LIVE rooms, participants, chat, reports and audit records."
+    },
+    {
+      "sequence": 241,
+      "version": "20261229200001",
+      "file": "241_Nightstream_Private_Media.sql",
+      "gitBlobSha1": "2bfc021e9867497302c0adb5348bcea79681f3ba",
+      "releaseNote": "Private Nightstream media bucket with verified-age, owner-prefix, and owner super-admin storage access policies."
     }
   ]
 }
