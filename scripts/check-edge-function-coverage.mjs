@@ -46,6 +46,11 @@ const expectedJwt = {
   'livekit-test-session': false,
   'manage-live-participant': false,
   'meetwave-api': false,
+  'nightstream-access': false,
+  'nightstream-admin-control': false,
+  'nightstream-age-assurance': false,
+  'nightstream-livekit-token': false,
+  'nightstream-room-control': false,
   'paypal-capture-order': true,
   'paypal-create-order': true,
   'paypal-public-config': true,
@@ -89,7 +94,7 @@ for (const name of ['gamewave-broadcast', 'gamewave-state']) {
     name + ' must independently validate the Supabase user JWT.')
 }
 
-for (const name of ['academy-classroom', 'audio-asset-access', 'audio-catalog-api', 'livekit-token', 'manage-live-participant', 'meetwave-api', 'system-diagnostics', 'system-recovery']) {
+for (const name of ['academy-classroom', 'audio-asset-access', 'audio-catalog-api', 'livekit-token', 'manage-live-participant', 'meetwave-api', 'nightstream-access', 'nightstream-admin-control', 'nightstream-age-assurance', 'nightstream-livekit-token', 'nightstream-room-control', 'system-diagnostics', 'system-recovery']) {
   const handler = readFileSync(join(functionsRoot, name, 'index.ts'), 'utf8')
   assert.ok(handler.includes("request.headers.get('Authorization')"),
     name + ' must require an Authorization header when gateway verify_jwt is disabled.')
