@@ -1,12 +1,6 @@
 -- Nightstream-owned objects only. Additive to the shared TIKORA Supabase project.
 create extension if not exists pgcrypto;
 
-  user_id uuid primary key references auth.users(id) on delete cascade,
-  granted_at timestamptz not null default now(),
-  granted_by uuid references auth.users(id),
-  note text
-);
-
 create or replace function public.nightstream_is_admin()
 returns boolean language sql stable security definer set search_path = ''
 as $$ select auth.uid() is not null and exists (select 1 from public.tikora_admins a where a.user_id = auth.uid() and a.role = 'super_admin'); $$;
