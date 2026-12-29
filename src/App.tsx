@@ -267,7 +267,7 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
   { id: 'league', icon: 'rankings', label: 'Rankings' },
   { id: 'gifts', icon: 'gift', label: 'Send gifts' },
   { id: 'inbox', icon: 'chat', label: 'Messages' },
-  { id: 'mixwave', icon: 'audio', label: 'MixWave' },
+  { id: 'mixwave', icon: 'microphone', label: 'MixWave' },
   { id: 'gamewave', icon: 'gaming', label: 'GameWave' },
   { id: 'streambay', icon: 'video', label: 'StreamBay' },
   { id: 'meetwave', icon: 'meetwave', label: 'MeetWave' },
