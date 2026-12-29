@@ -83,3 +83,7 @@
 .admin-nav-context{margin:3px 0 0;color:#8f9dbd;font-size:11px}
 @media(max-width:760px){.sidebar{max-height:48vh;overflow-x:hidden;overflow-y:auto}.sidebar nav.admin-nav-categories{display:grid;flex:0 0 auto;grid-template-columns:minmax(0,1fr);gap:6px;min-height:0;overflow:visible;padding:5px 0}.admin-nav-category{width:100%;min-width:0}.admin-nav-category-trigger{width:100%;min-height:44px;padding:9px;touch-action:manipulation;cursor:pointer}.admin-nav-category-items{min-width:0}.admin-nav-category-items[hidden]{display:none}.admin-nav-category-items .nav-item{width:100%;min-height:42px;flex:initial;white-space:normal;touch-action:manipulation}.admin-nav-category-items .nav-item span{display:inline-block}.admin-nav-context{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.admin-nav-category,.admin-nav-chevron{transition:none}}
+
+/* Explicitly hide submenu content while its native details category is closed. */
+.admin-nav-category:not([open]) > .admin-nav-category-items{display:none}
+.admin-nav-category[open] > .admin-nav-category-items{display:grid}
