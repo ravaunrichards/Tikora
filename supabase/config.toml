@@ -154,3 +154,15 @@ verify_jwt = false
 [functions.tikora-vision-gateway]
 # The handler validates TIKORA user JWTs for browser pairing and Ed25519 proofs for CCTV gateways.
 verify_jwt = false
+
+[functions.nightstream-access]
+# Handler validates the TIKORA session, grants owner super_admin access, and fails closed on age assurance.
+verify_jwt = false
+
+[functions.nightstream-livekit-token]
+# Handler validates the TIKORA session, Nightstream age eligibility, room membership and consent.
+verify_jwt = false
+
+[functions.nightstream-room-control]
+# Handler validates the TIKORA session and restricts lifecycle operations to Nightstream rooms.
+verify_jwt = false
