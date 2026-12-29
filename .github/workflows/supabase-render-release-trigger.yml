@@ -49,11 +49,15 @@ jobs:
 
           SUPABASE_CHANGED=false
           BACKEND_CHANGED=false
+          PROMOTE_MIGRATIONS_PENDING=false
           while IFS= read -r path; do
             [ -n "$path" ] || continue
             case "$path" in
               supabase/*|scripts/migration-manifest.mjs|scripts/materialize-supabase-migrations.mjs)
                 SUPABASE_CHANGED=true
+                ;;
+              supabase/migrations/240_TIKORA_PROMOTE_*.sql|supabase/migrations/241_TIKORA_PROMOTE_*.sql|supabase/migrations/242_TIKORA_PROMOTE_*.sql|supabase/migrations/243_TIKORA_PROMOTE_*.sql|supabase/migrations/244_TIKORA_PROMOTE_*.sql|supabase/migration-manifest.json)
+                PROMOTE_MIGRATIONS_PENDING=true
                 ;;
               infrastructure/rebuild-v2/*)
                 BACKEND_CHANGED=true
@@ -61,7 +65,10 @@ jobs:
             esac
           done < <(git diff --name-only "$TARGET_SHA^" "$TARGET_SHA")
 
-          if [ "$SUPABASE_CHANGED" = "true" ] && [ "$BACKEND_CHANGED" = "false" ]; then
+          if [ "$PROMOTE_MIGRATIONS_PENDING" = "true" ]; then
+            echo "TIKORA PROMOTE migrations are held from automatic production deployment until the existing hosted migration history is reconciled and the dedicated release is approved."
+            echo "trigger=false" >> "$GITHUB_OUTPUT"
+          elif [ "$SUPABASE_CHANGED" = "true" ] && [ "$BACKEND_CHANGED" = "false" ]; then
             echo "Supabase source changed outside the Render backend rootDir; a marker commit is required."
             echo "trigger=true" >> "$GITHUB_OUTPUT"
           else
