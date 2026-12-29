@@ -267,7 +267,7 @@ Deno.serve(async (request: Request) => {
     if (auth.user.id !== call.caller_id && auth.user.id !== call.callee_id) {
       return response({ error: 'Only a call participant may cancel its notifications.' }, 403)
     }
-    if (call.status === 'ringing' || call.status === 'accepted') {
+    if (call.status === 'ringing') {
       return response({ error: 'The call is still active; update its call state before cancelling alerts.' }, 409)
     }
 
