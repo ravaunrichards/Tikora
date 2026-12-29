@@ -27,7 +27,13 @@ export default function NexoraFeature({ session, profile, onClose, onSignOut }: 
   const sendSession = useCallback(() => {
     const target = frameRef.current?.contentWindow;
     const expiresAt = session.expires_at ?? (Math.floor(Date.now() / 1000) + (session.expires_in ?? 3600));
-    if (!target || !session.access_token || expiresAt <= Math.floor(Date.now() / 1000)) return;
+    if (!target) return;
+    if (!session.access_token || expiresAt <= Math.floor(Date.now() / 1000)) {
+      setReady(false);
+      setBridgeError('Your TIKORA session has expired. Sign in again to open NEXORA.');
+      return;
+    }
+    setBridgeError('');
     target.postMessage({
       type: 'TIKORA_SESSION',
       payload: {
