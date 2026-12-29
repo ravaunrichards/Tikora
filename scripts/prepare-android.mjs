@@ -81,12 +81,16 @@ await copyFile(callPushServiceSource, callPushServiceTarget)
 const firebaseConfigBase64 = process.env.TIKORA_FIREBASE_GOOGLE_SERVICES_JSON_BASE64
 const firebaseConfigPath = path.join(androidRoot, 'app', 'google-services.json')
 if (firebaseConfigBase64?.trim()) {
+  console.log('Firebase Android app configuration is present for native call notifications.')
+
   const firebaseConfigBytes = Buffer.from(firebaseConfigBase64.replace(/\s+/g, ''), 'base64')
   const firebaseConfig = JSON.parse(firebaseConfigBytes.toString('utf8'))
   if (!firebaseConfig?.project_info?.project_id || !Array.isArray(firebaseConfig.client) || !firebaseConfig.client.length) {
     throw new Error('TIKORA Firebase Android configuration is invalid. Expected project_info and client entries.')
   }
   await writeFile(firebaseConfigPath, firebaseConfigBytes, { mode: 0o600 })
+} else {
+  console.warn('Firebase Android app configuration is not present; native FCM call alerts will remain inactive in this build.')
 }
 
 const callAudioPluginSource = path.resolve('android-native', 'TikoraCallAudioPlugin.kt')
