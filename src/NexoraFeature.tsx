@@ -26,7 +26,8 @@ export default function NexoraFeature({ session, profile, onClose, onSignOut }: 
 
   const sendSession = useCallback(() => {
     const target = frameRef.current?.contentWindow;
-    if (!target) return;
+    const expiresAt = session.expires_at ?? (Math.floor(Date.now() / 1000) + (session.expires_in ?? 3600));
+    if (!target || !session.access_token || expiresAt <= Math.floor(Date.now() / 1000)) return;
     target.postMessage({
       type: 'TIKORA_SESSION',
       payload: {
@@ -35,7 +36,7 @@ export default function NexoraFeature({ session, profile, onClose, onSignOut }: 
         username: profile.username || String(session.user.user_metadata?.username ?? ''),
         avatarUrl: profile.avatarUrl || String(session.user.user_metadata?.avatar_url ?? session.user.user_metadata?.picture ?? ''),
         accessToken: session.access_token,
-        expiresAt: session.expires_at ?? (Math.floor(Date.now() / 1000) + (session.expires_in ?? 3600)),
+        expiresAt,
       },
     }, NEXORA_ORIGIN);
   }, [session, profile]);
