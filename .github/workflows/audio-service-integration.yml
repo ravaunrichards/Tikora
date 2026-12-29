@@ -44,6 +44,8 @@ jobs:
         with:
           node-version: '24'
           cache: npm
+      - name: Initialize nested modules for TypeScript
+        run: git submodule update --init --recursive --depth 1
       - name: Install dependencies
         run: npm ci
       - name: Install FFmpeg tooling
