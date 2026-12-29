@@ -3,6 +3,7 @@ import NightreamFeature from './NightreamFeature'
 import TikoraLiveVideoStage from './TikoraLiveVideoStage'
 import GameWaveDock from './GameWaveDock'
 import NavigationAccordion, { type NavigationAccordionCategory, type NavigationAccordionItem } from './NavigationAccordion'
+import CommerceWorkspace, { type CommerceScreen } from './CommerceWorkspace'
 import LiveViewerModerationPanel from './LiveViewerModerationPanel'
 import { ProfileAvatar } from './ProfileAvatar'
 import ProfileLayoutStudio from './ProfileLayoutStudio'
@@ -95,21 +96,21 @@ import { TikoraIcon3D, TIKORA_ICON_LIBRARY } from './TikoraIcon3D'
 import WallpaperHomeScreen, { applyTikoraSavedAppearance } from './WallpaperHomeScreen'
 import './feature-fullscreen.css'
 
-type Screen = 'admin' | 'profile-layout-studio' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper' | 'meetwave' | 'gamewave' | 'streambay' | 'academy' | 'short-drama' | 'recharge' | 'contacts' | 'phone' | 'calendar' | 'connections' | 'modes-routines' | 'network' | 'vision' | 'themes' | 'media-player' | 'money-movement' | 'nightream' | 'lead-broadcast' | 'wallet' | 'status'
+type Screen = 'admin' | 'profile-layout-studio' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper' | 'meetwave' | 'gamewave' | 'streambay' | 'academy' | 'short-drama' | 'recharge' | 'contacts' | 'phone' | 'calendar' | 'connections' | 'modes-routines' | 'network' | 'vision' | 'themes' | 'media-player' | 'money-movement' | 'nightream' | 'lead-broadcast' | 'wallet' | 'status' | 'marketplace' | 'buyer-centre' | 'seller-centre' | 'business-commerce' | 'services-marketplace' | 'commerce-orders' | 'tikpoint-pos' | 'pos-checkout' | 'pos-inventory' | 'pos-sales' | 'pos-customers' | 'pos-reports'
 const registeredScreens: readonly Screen[] = [
   'admin', 'profile-layout-studio', 'home', 'for-you', 'discover', 'fan-club', 'live', 'gifts', 'league',
   'inbox', 'profile', 'studio', 'notifications', 'faq', 'more', 'settings',
   'screen-time', 'activity-center', 'offline-videos', 'qr-code', 'business',
-  'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper', 'meetwave', 'gamewave', 'streambay', 'academy', 'short-drama', 'recharge', 'contacts', 'phone', 'calendar', 'connections', 'modes-routines', 'network', 'vision', 'themes', 'media-player', 'money-movement', 'wallet', 'status', 'nightream', 'lead-broadcast',
+  'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper', 'meetwave', 'gamewave', 'streambay', 'academy', 'short-drama', 'recharge', 'contacts', 'phone', 'calendar', 'connections', 'modes-routines', 'network', 'vision', 'themes', 'media-player', 'money-movement', 'wallet', 'status', 'nightream', 'lead-broadcast', 'marketplace', 'buyer-centre', 'seller-centre', 'business-commerce', 'services-marketplace', 'commerce-orders', 'tikpoint-pos', 'pos-checkout', 'pos-inventory', 'pos-sales', 'pos-customers', 'pos-reports',
 ]
 
 const immersiveScreens: ReadonlySet<Screen> = new Set([
-  'admin', 'academy', 'meetwave', 'gamewave', 'streambay', 'recharge', 'network', 'vision', 'themes', 'media-player', 'money-movement', 'wallet', 'nightream', 'lead-broadcast',
+  'admin', 'academy', 'meetwave', 'gamewave', 'streambay', 'recharge', 'network', 'vision', 'themes', 'media-player', 'money-movement', 'wallet', 'nightream', 'lead-broadcast', 'marketplace', 'buyer-centre', 'seller-centre', 'business-commerce', 'services-marketplace', 'commerce-orders', 'tikpoint-pos', 'pos-checkout', 'pos-inventory', 'pos-sales', 'pos-customers', 'pos-reports',
 ])
 
 // Features launched inside TIKORA reuse the one authenticated TIKORA session.
 // Standalone service entry points keep their own shared-provider handoff.
-const sessionRequiredScreens = new Set<Screen>(['meetwave', 'gamewave', 'streambay', 'academy', 'recharge', 'network', 'vision', 'money-movement', 'wallet', 'nightream', 'lead-broadcast'])
+const sessionRequiredScreens = new Set<Screen>(['meetwave', 'gamewave', 'streambay', 'academy', 'recharge', 'network', 'vision', 'money-movement', 'wallet', 'nightream', 'lead-broadcast', 'marketplace', 'buyer-centre', 'seller-centre', 'business-commerce', 'services-marketplace', 'commerce-orders', 'tikpoint-pos', 'pos-checkout', 'pos-inventory', 'pos-sales', 'pos-customers', 'pos-reports'])
 
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
 type LiveVideoQuality = TikoraVideoQuality
@@ -282,6 +283,18 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
 ]
 
 const additionalMenuDestinations: NavigationAccordionItem[] = [
+  { id: 'marketplace', icon: 'business', label: 'Marketplace', description: 'Shop products, discover stores and explore services.' },
+  { id: 'buyer-centre', icon: 'profile', label: 'Buyer Centre', description: 'Manage shopping preferences, saved items and purchases.' },
+  { id: 'seller-centre', icon: 'business', label: 'Seller Centre', description: 'Manage listings, storefronts and seller operations.' },
+  { id: 'business-commerce', icon: 'analytics', label: 'Business Centre', description: 'Manage commerce businesses, teams and locations.' },
+  { id: 'services-marketplace', icon: 'calendar', label: 'Services Marketplace', description: 'Discover, offer and book professional services.' },
+  { id: 'commerce-orders', icon: 'wallet', label: 'Orders & Returns', description: 'Track purchases, returns and order disputes.' },
+  { id: 'tikpoint-pos', icon: 'business', label: 'TikPoint POS', description: 'Open the point-of-sale and business operations workspace.' },
+  { id: 'pos-checkout', icon: 'wallet', label: 'POS Checkout', description: 'Open the dedicated point-of-sale checkout.' },
+  { id: 'pos-inventory', icon: 'analytics', label: 'POS Products & Inventory', description: 'Manage products, stock and inventory locations.' },
+  { id: 'pos-sales', icon: 'wallet', label: 'POS Sales & Transactions', description: 'Review sales, receipts, refunds and reconciliation.' },
+  { id: 'pos-customers', icon: 'profile', label: 'POS Customers', description: 'Manage customer records and purchase history.' },
+  { id: 'pos-reports', icon: 'analytics', label: 'POS Reports', description: 'Review sales, inventory and business reports.' },
   { id: 'nightream', icon: 'live', label: 'Nightream · 18+', description: 'Adult-only creator entertainment, live experiences and sexual wellness education. Age verification required.' },
   { id: 'media-player', icon: 'audio', label: 'Media Player', description: 'Play and organize music and videos from your device or supported online sources.' },
   { id: 'status', icon: 'notifications', label: 'Status', description: 'Share photos and videos, and view your community updates.' },
@@ -319,6 +332,8 @@ const allMenuDestinations: NavigationAccordionItem[] = [
 
 const menuCategoryDefinitions: { id: string; title: string; icon: string; screenIds: Screen[] }[] = [
   { id: 'quick-access', title: 'Quick Access', icon: 'home', screenIds: ['home', 'for-you'] },
+  { id: 'shopping-commerce', title: 'Shopping & Commerce', icon: 'business', screenIds: ['marketplace', 'buyer-centre', 'seller-centre', 'business-commerce', 'services-marketplace', 'commerce-orders'] },
+  { id: 'business-operations', title: 'Business Operations', icon: 'analytics', screenIds: ['tikpoint-pos', 'pos-checkout', 'pos-inventory', 'pos-sales', 'pos-customers', 'pos-reports'] },
   { id: 'community', title: 'Discover & Community', icon: 'friends', screenIds: ['discover', 'league', 'fan-club'] },
   { id: 'communication', title: 'Communication', icon: 'chat', screenIds: ['inbox', 'meetwave', 'status', 'activity-center', 'contacts', 'phone'] },
   { id: 'live', title: 'Live & Entertainment', icon: 'gaming', screenIds: ['streambay', 'gamewave', 'live', 'short-drama', 'gifts'] },
@@ -8586,6 +8601,8 @@ function App() {
           <ScreenRenderBoundary key={screen} screen={screen}>
             <>
 
+          {(screen === 'marketplace' || screen === 'buyer-centre' || screen === 'seller-centre' || screen === 'business-commerce' || screen === 'services-marketplace' || screen === 'commerce-orders') && (session ? <CommerceWorkspace kind="marketplace" activeView={screen as CommerceScreen} onNavigate={(id) => setScreen(id)} onClose={() => setScreen('home')} /> : renderFeatureSignInRequired('TIKORA Marketplace'))}
+          {(screen === 'tikpoint-pos' || screen === 'pos-checkout' || screen === 'pos-inventory' || screen === 'pos-sales' || screen === 'pos-customers' || screen === 'pos-reports') && (session ? <CommerceWorkspace kind="pos" activeView={screen as CommerceScreen} onNavigate={(id) => setScreen(id)} onClose={() => setScreen('home')} /> : renderFeatureSignInRequired('TikPoint POS'))}
           {screen === 'admin' && isAdmin && <AdminCentre session={session} profileAvatarUrl={profileAvatarUrl || selectedProfilePhotoUrl || ''} onBackToTikora={() => setScreen('home')} />}
           {screen === 'profile-layout-studio' && <ProfileLayoutStudio savedLayout={profileLayout} selectedLayout={previewProfileLayout} onSelect={setPreviewProfileLayout} onReset={() => setPreviewProfileLayout(profileLayout)} onSave={() => { void saveProfileLayout() }} saving={profileLayoutSaving} onClose={() => setScreen('profile')} profileName={profileDisplayName || 'Your Name'} username={profileUsername || 'yourusername'} bio={profileBio} avatarUrl={selectedProfilePhotoUrl || profileAvatarUrl || defaultAvatarReference} coverUrl={selectedProfileCoverUrl || profileCoverUrl} /> }
           {screen === 'meetwave' && (session || demoMode)
