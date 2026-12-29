@@ -8480,10 +8480,6 @@ function App() {
             <span className="nav-icon"><TikoraIcon3D name="more" size={25} /></span>
             <span className="nav-label">All Features</span>
           </button>
-          <button type="button" className="nav-item wallet-recharge-nav" onClick={() => { setMobileNavOpen(false); openRechargePage() }} aria-label="Recharge coins">
-            <span className="nav-icon"><TikoraIcon3D name="coin" size={25} /></span>
-            <span className="nav-label">Recharge coins</span>
-          </button>
         </nav>
         <div className="sidebar-account">
           <Avatar initials="RR" color="linear-gradient(135deg,#fe5b85,#8d5cf6)" userId={session?.user.id} />
