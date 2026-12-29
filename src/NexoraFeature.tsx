@@ -52,6 +52,7 @@ export default function NexoraFeature({ session, profile, onClose, onSignOut }: 
       const message = event.data as { type?: string; userId?: string };
       if (message?.type === 'NEXORA_READY') {
         setFrameLoaded(true);
+        sendSession();
       } else if (message?.type === 'NEXORA_SESSION_VERIFIED') {
         if (message.userId === session.user.id) {
           setReady(true);
