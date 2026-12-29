@@ -1471,6 +1471,41 @@
       "file": "239_Nexora_User_Settings.sql",
       "gitBlobSha1": "bb611109529ee0ea2d38a1641f13a0690279c1f1",
       "releaseNote": "Add private per-user NEXORA edition and appearance settings tied to the existing TIKORA profile identity, with owner-only RLS."
+    },
+    {
+      "sequence": 240,
+      "version": "20261229210000",
+      "file": "240_TIKORA_PROMOTE_Foundation.sql",
+      "gitBlobSha1": "ce42d11b5bb503a0154831bb0a29e5e1851de3aa",
+      "releaseNote": "Isolated Promote wallet, campaigns, task claims and referral attribution foundation"
+    },
+    {
+      "sequence": 241,
+      "version": "20261229210001",
+      "file": "241_TIKORA_PROMOTE_Accounting_And_Referral_Attribution.sql",
+      "gitBlobSha1": "7e81e8faf8ae416bf80903f496ba63cb1766f21f",
+      "releaseNote": "Atomic coin-bucket accounting and optional signup referral attribution"
+    },
+    {
+      "sequence": 242,
+      "version": "20261229210002",
+      "file": "242_TIKORA_PROMOTE_Admin_Controls.sql",
+      "gitBlobSha1": "7a6d76d2d0690e595a0d35a937a4bc6c76351327",
+      "releaseNote": "Server-authorized Promote campaign, task and package administration"
+    },
+    {
+      "sequence": 243,
+      "version": "20261229210003",
+      "file": "243_TIKORA_PROMOTE_Referral_Rewards_Coupons_Realtime.sql",
+      "gitBlobSha1": "d584f25d3fa3ebb486d47be8d3070a3931721ce7",
+      "releaseNote": "Referral rewards, coupon redemption and Realtime publication"
+    },
+    {
+      "sequence": 244,
+      "version": "20261229210004",
+      "file": "244_TIKORA_PROMOTE_Admin_Queues_And_Coupons.sql",
+      "gitBlobSha1": "66a6575b7f4f17e4eec773c74ba98585a54c57bf",
+      "releaseNote": "Admin-only Promote review queues and coupon authoring"
     }
   ]
 }
