@@ -5,3 +5,11 @@
 [submodule "modules/Marketplace"]
 	path = modules/Marketplace
 	url = https://github.com/ravaunrichards/MarketPlace.git
+
+[submodule "modules/Tikora_AI_Centre"]
+	path = modules/Tikora_AI_Centre
+	url = https://github.com/ravaunrichards/Tikora_AI_Centre.git
+
+[submodule "modules/Tikora_Remote"]
+	path = modules/Tikora_Remote
+	url = https://github.com/ravaunrichards/Tikora_Remote.git
