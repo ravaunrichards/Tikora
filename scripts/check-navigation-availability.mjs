@@ -87,6 +87,20 @@ if (!/\.sidebar-account\s*\{[^}]*flex-shrink:\s*0/s.test(styles)) {
   fail('The account footer must retain its natural height while the navigation scrolls.')
 }
 
+const mixWaveChatRequirements = [
+  "id: 'mixwave-chat', icon: 'inbox', label: 'MixWave Chat'",
+  "screenIds: ['inbox', 'mixwave-chat', 'meetwave', 'status', 'activity-center', 'contacts', 'phone']",
+  "screen === 'mixwave-chat'",
+  "renderFeatureSignInRequired('MixWave Chat')",
+  "../modules/MixWave/modules/MixWave_Chat/src/MixWaveChat",
+]
+for (const value of mixWaveChatRequirements) {
+  if (!app.includes(value)) fail('MixWave Chat must be independently discoverable and wired to the shared authenticated Chat module: ' + value)
+}
+if (!app.includes("new Set<Screen>(['meetwave', 'gamewave', 'mixwave', 'mixwave-chat'")) {
+  fail('MixWave Chat must be registered as an authenticated TIKORA screen.')
+}
+
 console.log('Verified: existing primary destinations are preserved, new primary destinations flow into the mobile feature directory, Admin Centre remains role-gated, and the desktop sidebar can scroll without compressing menu rows.')
 
 const iconLibrary = readFileSync('src/TikoraIcon3D.tsx', 'utf8')
