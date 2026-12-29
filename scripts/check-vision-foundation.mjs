@@ -67,6 +67,22 @@ assert.ok(feature.includes('No authorised video stream'), 'The interface must no
 assert.ok(feature.includes('Camera media gateway not connected'), 'The interface must disclose the missing media service.')
 assert.ok(feature.includes('disabled title='), 'Unavailable PTZ, audio and playback actions must remain disabled until the media service exists.')
 assert.ok(feature.includes('onOpenNetwork'), 'Vision must link users to existing gateway workspace management.')
+assert.ok(feature.includes("const [activeSection, setActiveSection] = useState('tv-overview')"), 'Vision must maintain its own active section state.')
+assert.ok(feature.includes('const navigateToSection = useCallback'), 'Vision menu actions must use in-feature navigation rather than browser hash routing.')
+for (const [sectionId, label] of [
+  ['tv-overview', 'Overview'],
+  ['tv-camera-wall', 'Live camera wall'],
+  ['tv-sensors', 'Sensors & automation'],
+  ['tv-events', 'Events & alerts'],
+  ['tv-recordings', 'Recording library'],
+  ['tv-device-readiness', 'Device readiness'],
+  ['tv-gateways', 'Gateways'],
+]) {
+  assert.ok(feature.includes("navigateToSection('" + sectionId + "')"), label + ' must open its own Vision section.')
+}
+assert.ok(!/<a[^>]+href="#tv-/.test(feature), 'Vision internal navigation must not create hash-only browser history entries.')
+assert.ok(styles.includes('.tv-sidebar-nav button') && styles.includes('.tv-sidebar-nav button:focus-visible'), 'Vision navigation controls must be styled and keyboard accessible.')
+assert.ok(app.includes("currentScreen === 'vision' && window.location.hash.startsWith('#tv-')"), 'Legacy Vision hash-history entries must not send users to Home.')
 assert.ok(feature.includes('isMissingVisionSchema'), 'The interface must fail gracefully before the migration is deployed.')
 assert.ok(styles.includes('@media(max-width:850px)') && styles.includes('@media(max-width:560px)'), 'Vision must adapt to tablet and mobile screens.')
 assert.equal(packageJson.scripts?.['check:vision-foundation'], 'node scripts/check-vision-foundation.mjs', 'The Vision foundation check must be registered.')
