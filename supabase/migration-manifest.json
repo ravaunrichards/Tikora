@@ -1520,6 +1520,13 @@
       "file": "246_Nightstream_Private_Media.sql",
       "gitBlobSha1": "2bfc021e9867497302c0adb5348bcea79681f3ba",
       "releaseNote": "Private Nightstream media storage with owner-scoped access"
+    },
+    {
+      "sequence": 247,
+      "version": "20261229220002",
+      "file": "247_Nightstream_Age_Assurance_Provider_Events.sql",
+      "gitBlobSha1": "9ef078a92a80289f21761b7d62119c314fa27628",
+      "releaseNote": "Signed Yoti 18+ age-assurance event replay protection and provider decision metadata"
     }
   ]
 }
