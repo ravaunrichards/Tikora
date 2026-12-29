@@ -10,12 +10,12 @@ const tabs: Array<{ id: Tab; label: string }> = [
   { id: 'overview', label: 'Overview' }, { id: 'create', label: 'Create order' },
   { id: 'orders', label: 'My orders' }, { id: 'earn', label: 'Earn coins' },
   { id: 'referrals', label: 'Referrals' }, { id: 'wallet', label: 'Promotion coins' },
-  { id: 'account', label: 'My account' },
+  { id: 'account', label: 'My account' }, ...(isAdmin ? [{ id: 'admin' as Tab, label: 'Admin Centre' }] : []),
 ]
 const number = (value: unknown) => Number(value ?? 0).toLocaleString()
 const errorText = (error: unknown) => error instanceof Error ? error.message : String((error as any)?.message ?? 'Something went wrong.')
 
-export function Promote({ posts, session }: { posts: PromotionPost[]; session?: Session | null }) {
+export function Promote({ posts: _posts, session, isAdmin = false }: { posts: PromotionPost[]; session?: Session | null; isAdmin?: boolean }) {
   const userId = session?.user.id ?? null
   const [tab, setTab] = useState<Tab>('overview')
   const [wallet, setWallet] = useState<Row | null>(null)
@@ -36,6 +36,15 @@ export function Promote({ posts, session }: { posts: PromotionPost[]; session?: 
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
+  const [adminTitle, setAdminTitle] = useState('')
+  const [adminDescription, setAdminDescription] = useState('')
+  const [adminReward, setAdminReward] = useState(10)
+  const [adminTaskType, setAdminTaskType] = useState('follow_tikora')
+  const [adminPackageName, setAdminPackageName] = useState('')
+  const [adminPackageCoins, setAdminPackageCoins] = useState(100)
+  const [adminPackagePrice, setAdminPackagePrice] = useState('1.00')
+  const [adminCampaigns, setAdminCampaigns] = useState<Row[]>([])
+  const [adminClaims, setAdminClaims] = useState<Row[]>([])
   const client = supabase as any
 
   const refresh = useCallback(async () => {
@@ -58,6 +67,18 @@ export function Promote({ posts, session }: { posts: PromotionPost[]; session?: 
     setLastUpdated(new Date())
   }, [userId])
 
+  const refreshAdmin = useCallback(async () => {
+    if (!userId || !isAdmin || !supabase) return
+    const [campaignResult, claimResult] = await Promise.all([
+      client.from('promote_campaigns').select('*').in('status', ['pending_review']).order('created_at', { ascending: true }).limit(100),
+      client.from('promote_task_claims').select('*, promote_tasks(title,reward_coins)').eq('status', 'submitted').order('submitted_at', { ascending: true }).limit(100),
+    ])
+    if (campaignResult.error) throw campaignResult.error
+    if (claimResult.error) throw claimResult.error
+    setAdminCampaigns(campaignResult.data ?? [])
+    setAdminClaims(claimResult.data ?? [])
+  }, [userId, isAdmin])
+
   const refreshLeaderboard = useCallback(async () => {
     if (!userId || !supabase) return
     const { data, error } = await client.rpc('promote_referral_leaderboard', { p_period: period })
@@ -68,14 +89,14 @@ export function Promote({ posts, session }: { posts: PromotionPost[]; session?: 
   useEffect(() => {
     if (!userId) return
     let active = true
-    void Promise.all([refresh(), refreshLeaderboard()]).catch((error) => { if (active) setMessage(errorText(error)) })
+    void Promise.all([refresh(), refreshLeaderboard(), refreshAdmin()]).catch((error) => { if (active) setMessage(errorText(error)) })
     const channel = client.channel('promote-user-' + userId)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'promote_campaigns', filter: 'user_id=eq.' + userId }, () => { void refresh().catch((e) => setMessage(errorText(e))) })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'promote_coin_ledger', filter: 'user_id=eq.' + userId }, () => { void refresh().catch((e) => setMessage(errorText(e))) })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'promote_task_claims', filter: 'user_id=eq.' + userId }, () => { void refresh().catch((e) => setMessage(errorText(e))) })
       .subscribe()
     return () => { active = false; void client.removeChannel(channel) }
-  }, [userId, refresh, refreshLeaderboard])
+  }, [userId, refresh, refreshLeaderboard, refreshAdmin])
 
   const totalCoins = useMemo(() => Number(wallet?.purchased_balance ?? 0) + Number(wallet?.earned_balance ?? 0) + Number(wallet?.bonus_balance ?? 0), [wallet])
   const claimsByTask = useMemo(() => new Set(claims.map((claim) => claim.task_id)), [claims])
@@ -101,6 +122,21 @@ export function Promote({ posts, session }: { posts: PromotionPost[]; session?: 
       if (error) throw error
       setTab('orders')
     }, 'Order submitted for review. Your Promotion Coins have been reserved. Campaign delivery is not active until approved and connected to an authorized provider.')
+  }
+
+  async function adminReviewCampaign(id: string, status: 'approved' | 'rejected') {
+    await runAction(async () => { const { error } = await client.rpc('admin_promote_review_campaign', { p_campaign_id: id, p_status: status, p_reason: status === 'rejected' ? 'Campaign did not pass policy review.' : null }); if (error) throw error; await refreshAdmin() }, status === 'approved' ? 'Campaign approved. Provider delivery still requires an active authorized integration.' : 'Campaign rejected and reserved Promotion Coins refunded.')
+  }
+  async function adminReviewTask(id: string, approve: boolean) {
+    await runAction(async () => { const { error } = await client.rpc('admin_promote_review_task', { p_claim_id: id, p_approve: approve, p_reason: approve ? null : 'Task evidence did not meet the requirements.' }); if (error) throw error; await refreshAdmin() }, approve ? 'Task approved and earned coins credited.' : 'Task rejected.')
+  }
+  async function adminSaveTask(event: FormEvent) {
+    event.preventDefault()
+    await runAction(async () => { const { error } = await client.rpc('admin_promote_save_task', { p_task_id: null, p_title: adminTitle, p_description: adminDescription, p_task_type: adminTaskType, p_target_url: null, p_reward_coins: adminReward, p_max_claims: null, p_starts_at: new Date().toISOString(), p_ends_at: null, p_active: true, p_verification_method: 'manual_review' }); if (error) throw error; setAdminTitle(''); setAdminDescription(''); await refresh() }, 'Task published to the Earn Coins marketplace.')
+  }
+  async function adminSavePackage(event: FormEvent) {
+    event.preventDefault()
+    await runAction(async () => { const { error } = await client.rpc('admin_promote_save_package', { p_package_id: null, p_name: adminPackageName, p_coin_amount: adminPackageCoins, p_price_amount: Number(adminPackagePrice), p_currency_code: 'USD', p_bonus_coins: 0, p_active: true, p_display_order: 0 }); if (error) throw error; setAdminPackageName(''); }, 'Promotion Coin package saved. Checkout is not enabled until a payment provider is connected.')
   }
 
   async function claimTask(taskId: string) {
@@ -131,6 +167,7 @@ export function Promote({ posts, session }: { posts: PromotionPost[]; session?: 
     {tab === 'earn' && <><section className="panel-card tp-panel"><h2>Earn coins</h2><p className="tp-muted">Only authentic TIKORA community tasks are available here. External follow, like, view and subscription exchanges are not enabled.</p>{tasks.length ? tasks.map((task) => { const claim = claims.find((item) => item.task_id === task.id); return <article className="tp-list-row" key={task.id}><div><b>{task.title}</b><small>{task.description}</small><small>{number(task.reward_coins)} coins · {task.task_type.replaceAll('_',' ')}</small></div>{claim ? <span className="tp-status">{claim.status}</span> : <button type="button" disabled={busy || claimsByTask.has(task.id)} onClick={() => void claimTask(task.id)}>Start task</button>}</article> }) : <p className="tp-empty">No active tasks are available right now.</p>}</section><section className="panel-card tp-panel"><h2>Task progress</h2>{claims.length ? claims.map((claim) => <article className="tp-list-row" key={claim.id}><div><b>Task {claim.id.slice(0,8)}</b><small>Started {new Date(claim.started_at).toLocaleString()}</small></div><span className="tp-status">{claim.status}</span>{claim.status === 'started' && <button type="button" disabled={busy} onClick={() => void submitTask(claim.id)}>Submit for review</button>}</article>) : <p className="tp-empty">Your task activity will appear here.</p>}</section></>}
     {tab === 'referrals' && <><section className="panel-card tp-panel"><h2>Your referral code</h2><div className="tp-code">{referralCode || 'Loading…'}</div><button type="button" onClick={copyReferral} disabled={!referralCode}>Copy share link</button><p className="tp-muted">Referral code is optional at signup. Rankings count qualified referrals, not raw link clicks.</p><form onSubmit={applyReferral} className="tp-inline-form"><label>Enter a referral code<input value={referralInput} onChange={(e) => setReferralInput(e.target.value)} placeholder="Enter code" minLength={6} maxLength={16}/></label><button type="submit" disabled={busy || referralInput.trim().length < 6}>Apply code</button></form></section><section className="panel-card tp-panel"><div className="tp-section-title"><h2>Top 100 referral leaderboard</h2><select value={period} onChange={(e) => setPeriod(e.target.value)}><option value="all_time">All time</option><option value="day">Today</option><option value="week">This week</option><option value="month">This month</option></select></div>{leaderboard.length ? leaderboard.map((item) => <article className="tp-list-row" key={item.user_id}><b>#{item.rank} · {'@' + item.username}</b><strong>{number(item.qualified_referrals)} qualified</strong></article>) : <p className="tp-empty">No qualified referrals have been recorded yet.</p>}</section></>}
     {tab === 'wallet' && <section className="panel-card tp-panel"><h2>Promotion Coins wallet</h2><div className="tp-stat-grid"><article><span>Purchased</span><strong>{number(wallet?.purchased_balance)}</strong></article><article><span>Earned</span><strong>{number(wallet?.earned_balance)}</strong></article><article><span>Bonus</span><strong>{number(wallet?.bonus_balance)}</strong></article></div><div className="tp-wallet-notice">Promotion Coins are separate from TIKORA LIVE gift coins. Dedicated Promotion Coin checkout packages are not activated yet, so this screen will not charge your account or pretend a recharge succeeded.</div><h3>Transactions</h3>{ledger.length ? ledger.map((entry) => <article className="tp-list-row" key={entry.id}><div><b>{entry.description || entry.entry_type}</b><small>{new Date(entry.created_at).toLocaleString()}</small></div><strong>{entry.amount > 0 ? '+' : ''}{number(entry.amount)}</strong></article>) : <p className="tp-empty">No Promotion Coin transactions yet.</p>}</section>}
+    {tab === 'admin' && isAdmin && <><section className="panel-card tp-panel"><h2>Pending campaign approvals</h2>{adminCampaigns.length ? adminCampaigns.map((order) => <article className="tp-list-row" key={order.id}><div><b>{order.platform.toUpperCase()} · {order.objective}</b><small>{order.target_url}</small><small>{number(order.budget_coins)} Promotion Coins</small></div><button disabled={busy} onClick={() => void adminReviewCampaign(order.id, 'approved')}>Approve</button><button disabled={busy} onClick={() => void adminReviewCampaign(order.id, 'rejected')}>Reject & refund</button></article>) : <p className="tp-empty">No campaigns awaiting review.</p>}</section><section className="panel-card tp-panel"><h2>Submitted task reviews</h2>{adminClaims.length ? adminClaims.map((claim) => <article className="tp-list-row" key={claim.id}><div><b>{claim.promote_tasks?.title || 'Community task'}</b><small>Submitted by {claim.user_id.slice(0,8)}</small></div><button disabled={busy} onClick={() => void adminReviewTask(claim.id, true)}>Approve reward</button><button disabled={busy} onClick={() => void adminReviewTask(claim.id, false)}>Reject</button></article>) : <p className="tp-empty">No submitted tasks awaiting review.</p>}</section><section className="panel-card tp-panel"><h2>Create Earn Coins task</h2><form className="tp-form" onSubmit={adminSaveTask}><label>Task title<input required maxLength={120} value={adminTitle} onChange={(e) => setAdminTitle(e.target.value)}/></label><label>Description<input value={adminDescription} onChange={(e) => setAdminDescription(e.target.value)}/></label><label>Task type<select value={adminTaskType} onChange={(e) => setAdminTaskType(e.target.value)}><option value="follow_tikora">Follow TIKORA creator</option><option value="view_tikora_content">View TIKORA content</option><option value="community_join">Join TIKORA community</option><option value="creator_feedback">Creator feedback</option><option value="survey">Survey</option><option value="referral">Referral</option></select></label><label>Reward coins<input type="number" min="1" max="1000000" value={adminReward} onChange={(e) => setAdminReward(Math.max(1, Number(e.target.value) || 1))}/></label><button disabled={busy}>Publish task</button></form></section><section className="panel-card tp-panel"><h2>Configure Promotion Coin package</h2><form className="tp-form" onSubmit={adminSavePackage}><label>Package name<input required value={adminPackageName} onChange={(e) => setAdminPackageName(e.target.value)}/></label><label>Coin amount<input type="number" min="1" value={adminPackageCoins} onChange={(e) => setAdminPackageCoins(Math.max(1, Number(e.target.value) || 1))}/></label><label>Price (USD)<input type="number" min="0.01" step="0.01" value={adminPackagePrice} onChange={(e) => setAdminPackagePrice(e.target.value)}/></label><button disabled={busy}>Save package</button></form></section></>}
     {tab === 'account' && <section className="panel-card tp-panel"><h2>My account & preferences</h2><p>Profile and sign-in are shared with your TIKORA account.</p><div className="tp-account-links">{['Language','Theme','Notifications','Security','Community','Support','About','Privacy Policy','Terms & Conditions','FAQ','Report a Problem'].map((label) => <div key={label}>{label}<span>Managed through TIKORA settings</span></div>)}</div></section>}
   </div>
 }
