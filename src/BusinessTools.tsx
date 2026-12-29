@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useSavedState } from './lib/storage'
 import { TikoraIcon3D } from './TikoraIcon3D'
+import type { Session } from '@supabase/supabase-js'
 
 type BusinessProfileData = {
   businessName: string
@@ -9,15 +10,6 @@ type BusinessProfileData = {
   contactEmail: string
   description: string
 }
-
-type PromotionDraft = {
-  postId: string
-  objective: 'Video views' | 'Profile visits' | 'Website clicks'
-  dailyBudget: number
-  durationDays: number
-}
-
-type PromotionPost = { id: string; title: string }
 
 export function BusinessAccount() {
   const [profile, setProfile] = useSavedState<BusinessProfileData>('tikora.business.profile', {
@@ -92,43 +84,4 @@ export function BusinessSuite({
   )
 }
 
-export function Promote({ posts }: { posts: PromotionPost[] }) {
-  const [draft, setDraft] = useSavedState<PromotionDraft>('tikora.promote.draft', {
-    postId: posts[0]?.id ?? '',
-    objective: 'Video views',
-    dailyBudget: 10,
-    durationDays: 3,
-  })
-  const [savedMessage, setSavedMessage] = useState('')
-  const availablePosts = posts.length ? posts : [{ id: '', title: 'No published posts available' }]
-  function saveDraft() {
-    if (!draft.postId || !posts.some((post) => post.id === draft.postId)) {
-      setSavedMessage('Choose an available post before saving this draft.')
-      return
-    }
-    setSavedMessage('Promotion draft saved on this device. No payment or campaign has been started.')
-  }
-  return (
-    <div className="page-stack">
-      <div className="page-heading"><div><div className="eyebrow">CREATION & BUSINESS TOOLS</div><h1>Promote</h1><p>Prepare a promotion plan for one of your Tikora posts.</p></div></div>
-      <section className="panel-card promote-draft-panel">
-        <div className="section-heading-row compact"><div><div className="eyebrow">CAMPAIGN PLANNER</div><h2>Promotion draft</h2></div><span className="period-chip">Draft only</span></div>
-        <label className="field-label" htmlFor="promote-post">Choose a post</label>
-        <select id="promote-post" className="text-field" value={draft.postId} disabled={!posts.length} onChange={(event) => { setDraft((current) => ({ ...current, postId: event.target.value })); setSavedMessage('') }}>
-          {availablePosts.map((post) => <option key={post.id} value={post.id}>{post.title}</option>)}
-        </select>
-        <label className="field-label" htmlFor="promote-objective">Promotion objective</label>
-        <select id="promote-objective" className="text-field" value={draft.objective} onChange={(event) => { setDraft((current) => ({ ...current, objective: event.target.value as PromotionDraft['objective'] })); setSavedMessage('') }}>
-          <option>Video views</option><option>Profile visits</option><option>Website clicks</option>
-        </select>
-        <div className="promote-budget-grid">
-          <div><label className="field-label" htmlFor="promote-budget">Planning budget (units/day)</label><input id="promote-budget" className="text-field" type="number" min={1} max={10000} step={1} value={draft.dailyBudget} onChange={(event) => { setDraft((current) => ({ ...current, dailyBudget: Math.max(1, Math.min(10000, Number(event.target.value) || 1)) })); setSavedMessage('') }} /></div>
-          <div><label className="field-label" htmlFor="promote-days">Duration (days)</label><input id="promote-days" className="text-field" type="number" min={1} max={30} value={draft.durationDays} onChange={(event) => { setDraft((current) => ({ ...current, durationDays: Math.max(1, Math.min(30, Number(event.target.value) || 1)) })); setSavedMessage('') }} /></div>
-        </div>
-        <button type="button" className="button button-primary full-button" disabled={!posts.length} onClick={saveDraft}>Save promotion draft</button>
-        {savedMessage && <p className="promotion-save-status" role="status">{savedMessage}</p>}
-      </section>
-      <div className="account-tool-warning"><strong>Campaign publishing is not enabled.</strong> Tikora does not yet have an advertising account, billing integration, audience targeting service or campaign API. This tool stores a local planning draft only and will not charge you or launch an ad.</div>
-    </div>
-  )
-}
+export { Promote } from './TikoraPromote'
