@@ -1474,17 +1474,52 @@
     },
     {
       "sequence": 240,
-      "version": "20261229200000",
-      "file": "240_Nightstream_Core.sql",
-      "gitBlobSha1": "a2326b74aa1da02bf470397aff0c3462bca8cb9c",
-      "releaseNote": "Nightstream-specific data domains, fail-closed 18+ eligibility, owner super-admin access, isolated LIVE rooms, participants, chat, reports and audit records."
+      "version": "20261229212833",
+      "file": "240_TIKORA_PROMOTE_Foundation.sql",
+      "gitBlobSha1": "ce42d11b5bb503a0154831bb0a29e5e1851de3aa",
+      "releaseNote": "Register existing TIKORA PROMOTE foundation migration"
     },
     {
       "sequence": 241,
-      "version": "20261229200001",
-      "file": "241_Nightstream_Private_Media.sql",
+      "version": "20261229213118",
+      "file": "241_TIKORA_PROMOTE_Accounting_And_Referral_Attribution.sql",
+      "gitBlobSha1": "7e81e8faf8ae416bf80903f496ba63cb1766f21f",
+      "releaseNote": "Register existing TIKORA PROMOTE accounting and referral attribution migration"
+    },
+    {
+      "sequence": 242,
+      "version": "20261229213215",
+      "file": "242_TIKORA_PROMOTE_Admin_Controls.sql",
+      "gitBlobSha1": "7a6d76d2d0690e595a0d35a937a4bc6c76351327",
+      "releaseNote": "Register existing TIKORA PROMOTE admin controls migration"
+    },
+    {
+      "sequence": 243,
+      "version": "20261229213328",
+      "file": "243_TIKORA_PROMOTE_Referral_Rewards_Coupons_Realtime.sql",
+      "gitBlobSha1": "d584f25d3fa3ebb486d47be8d3070a3931721ce7",
+      "releaseNote": "Register existing TIKORA PROMOTE referral rewards, coupons and realtime migration"
+    },
+    {
+      "sequence": 244,
+      "version": "20261229213410",
+      "file": "244_TIKORA_PROMOTE_Admin_Queues_And_Coupons.sql",
+      "gitBlobSha1": "66a6575b7f4f17e4eec773c74ba98585a54c57bf",
+      "releaseNote": "Register existing TIKORA PROMOTE admin queues and coupons migration"
+    },
+    {
+      "sequence": 245,
+      "version": "20261229213800",
+      "file": "245_Nightstream_Core.sql",
+      "gitBlobSha1": "a2326b74aa1da02bf470397aff0c3462bca8cb9c",
+      "releaseNote": "Add Nightstream platform core schema, age gate, RLS, rooms, chat and audit tables"
+    },
+    {
+      "sequence": 246,
+      "version": "20261229213801",
+      "file": "246_Nightstream_Private_Media.sql",
       "gitBlobSha1": "2bfc021e9867497302c0adb5348bcea79681f3ba",
-      "releaseNote": "Private Nightstream media bucket with verified-age, owner-prefix, and owner super-admin storage access policies."
+      "releaseNote": "Add private Nightstream media bucket and storage policies"
     }
   ]
 }
