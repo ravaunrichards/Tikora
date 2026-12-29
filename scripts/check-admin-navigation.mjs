@@ -53,4 +53,13 @@ assert.ok(packageJson.scripts['check:admin-navigation'], 'Admin navigation regre
 assert.ok(packageJson.scripts.prebuild.includes('check-admin-navigation.mjs'), 'Admin navigation regression check must run before production builds.')
 assert.ok(workflow.includes('npm run check:admin-navigation'), 'Admin navigation regression check must run in GitHub CI.')
 
+
+assert.match(portalStyles, /\.app-shell \.sidebar > \.admin-nav-categories\s*\{[\s\S]*?overflow:\s*visible/, 'Expanded navigation must grow naturally instead of being clipped by a nested scroll viewport.')
+assert.match(portalStyles, /\.app-shell \.sidebar \.admin-nav-category-items\s*\{[\s\S]*?max-height:\s*none/, 'Expanded submenu content must not be height-clamped.')
+assert.match(portalStyles, /@media \(max-width: 760px\)[\s\S]*?\.app-shell\.admin-portal-embedded > \.sidebar[\s\S]*?max-height:\s*none !important[\s\S]*?overflow:\s*visible !important/, 'Mobile Admin Centre sidebar must expand to the full submenu height without an internal height cap.')
+assert.match(portalStyles, /\.app-shell\.admin-portal-embedded > \.main-area\s*\{[\s\S]*?overflow:\s*visible !important/, 'Mobile main content must flow below expanded navigation rather than being covered.')
+
+
+assert.match(portalStyles, /\.app-frame \.app-shell\.admin-portal-embedded > \.sidebar\s*\{[\s\S]*?max-height:\s*none !important[\s\S]*?overflow:\s*visible !important/, 'Embedded mobile sidebar must explicitly override the earlier 48vh max-height and nested scroll rule with matching selector specificity.')
+
 console.log('Verified all five Admin Centre categories, all 18 destination mappings, accessible expansion state, owner embedding, and embedded desktop/mobile CSS isolation.')
