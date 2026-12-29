@@ -23,7 +23,7 @@ const start = mainOpening?.index ?? -1
 let end = -1
 let mainDepth = 0
 const mainTags = /<\\/?main\\b[^>]*>/g
-mainTags.lastIndex = start
+mainTags.lastIndex = 0
 for (const match of app.slice(start).matchAll(mainTags)) {
   const isClosing = match[0].startsWith('</')
   mainDepth += isClosing ? -1 : 1
