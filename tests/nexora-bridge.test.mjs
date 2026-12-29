@@ -25,3 +25,17 @@ test('NEXORA exit returns to TIKORA through the trusted bridge without invoking 
   assert.match(component, /onClose\(\);/);
   assert.match(component, /message\?\.type === 'NEXORA_SIGNOUT_REQUEST'[\s\S]*?onSignOut\(\);/);
 });
+
+
+test('NEXORA immersive requests are accepted only from the trusted iframe and grant fullscreen permission', () => {
+  assert.match(component, /message\?\.type === 'NEXORA_FULLSCREEN_REQUEST'/);
+  assert.match(component, /setImmersive\(Boolean\(/);
+  assert.match(component, /allow="fullscreen; clipboard-read; clipboard-write"/);
+  assert.match(component, /allowFullScreen/);
+  assert.match(component, /is-immersive/);
+});
+
+test('immersive mode keeps a direct return-to-TIKORA control', () => {
+  assert.match(component, /Return to TIKORA/);
+  assert.match(component, /setImmersive\(false\);[\s\S]*?onClose\(\);/);
+});
