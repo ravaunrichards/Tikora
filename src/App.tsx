@@ -8621,6 +8621,8 @@ function App() {
               ? <MixWaveFeature
                   profile={{ displayName: profileDisplayName, username: profileUsername, avatarUrl: profileAvatarUrl || null }}
                   onClose={() => setScreen('home')}
+                  supabase={supabase}
+                  userId={session.user.id}
                 />
               : renderFeatureSignInRequired('MixWave')
           )}
