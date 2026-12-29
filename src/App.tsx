@@ -8625,14 +8625,6 @@ function App() {
                 />
               : renderFeatureSignInRequired('MixWave')
           )}
-          {screen === 'mixwave' && (
-            session
-              ? <MixWaveFeature
-                  profile={{ displayName: profileDisplayName, username: profileUsername, avatarUrl: profileAvatarUrl || null }}
-                  onClose={() => setScreen('home')}
-                />
-              : renderFeatureSignInRequired('MixWave')
-          )}
           {screen === 'gamewave' && (
             session || demoMode
               ? <TikoraGameWaveFeature
