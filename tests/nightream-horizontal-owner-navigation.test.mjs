@@ -7,6 +7,7 @@ const styles = readFileSync(new URL('../src/nightream.css', import.meta.url), 'u
 
 test('Nightream navigation is a horizontal, scrollable word-based menu at every breakpoint', () => {
   assert.ok(styles.includes('/* Nightream navigation: readable horizontal words'))
+  assert.ok(styles.includes('/* Keep every Nightream administration label horizontal as well.'))
   assert.match(styles, /flex-direction:\s*row/)
   assert.match(styles, /flex-wrap:\s*nowrap/)
   assert.match(styles, /overflow-x:\s*auto/)
@@ -21,6 +22,7 @@ test('owner member-interface navigation does not display ordinary-member restric
   assert.match(member, /item\.locked && !isAdmin/)
   assert.match(member, /isAdmin \? 'Owner view' : 'Restricted'/)
   assert.match(member, /Owner interface access/)
+  assert.match(member, /Owner navigation · all sections visible/)
   assert.match(member, /nightream-owner-service-preview/)
   assert.match(member, /Operational integration status/)
   assert.match(member, /\&\& !isAdmin/)
