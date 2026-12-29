@@ -183,6 +183,15 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
   }, [leaveRoom, session])
 
   useEffect(() => {
+    if (!('serviceWorker' in navigator)) return
+    const onCallPushMessage = (event: MessageEvent) => {
+      if (event.data?.type === 'TIKORA_INCOMING_CALL') void refreshCalls()
+    }
+    navigator.serviceWorker.addEventListener('message', onCallPushMessage)
+    return () => navigator.serviceWorker.removeEventListener('message', onCallPushMessage)
+  }, [refreshCalls])
+
+  useEffect(() => {
     if (!session || !supabase) {
       setCallPushEnabled(false)
       return
