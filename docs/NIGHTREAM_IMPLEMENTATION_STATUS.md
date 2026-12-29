@@ -98,3 +98,16 @@ This branch is **not** a complete adult platform, is not cleared for production 
 - The switch changes only the displayed workspace. It does not bypass age assurance, legal eligibility, consent, moderation or server-side authorization for restricted adult services.
 - Kept the current main-branch Supabase admin lookup implementation, which handles rejected PromiseLike queries through the second `.then` callback; no stale `.catch()` implementation was reintroduced.
 - Added regression coverage for both switch directions and responsive controls.
+
+
+## Horizontal navigation and owner-interface correction — 2026-12-29
+
+- Changed the member workspace navigation from a narrow multi-column grid to a single horizontal, horizontally scrollable row at desktop, tablet and mobile widths.
+- Explicitly enforce horizontal writing mode, no-wrap labels and keep-all word wrapping so menu labels remain complete readable words rather than stacking one character per line.
+- Apply horizontal text-orientation safeguards to the administrator navigation labels as well.
+- When an authenticated TIKORA administrator switches into the Nightream member interface, all Nightream destinations remain visible and selectable without ordinary-member restriction badges or restricted-page placeholders.
+- Owner-only service panels accurately report that production service APIs and data controls are not deployed where applicable; no fake records, media, live rooms, payment operations or moderation controls are presented as operational.
+- Ordinary-member restrictions remain unchanged. Independent age assurance, jurisdiction approval, performer verification/consent, moderation and server-side authorization remain mandatory for actual adult-service access.
+- Authorization continues to rely on the authenticated TIKORA administrator role resolved from the tikora_admins table. No frontend-only email bypass was introduced.
+- Added regression coverage for horizontal navigation, owner-facing navigation visibility, truthful service status and preservation of ordinary-member safeguards.
+- Production deployment and real authenticated mobile verification remain pending until the PR checks pass and the change is merged/deployed.
