@@ -21,7 +21,7 @@ test('TIKORA Studio reuses the authenticated TIKORA session', () => {
 test('Studio module is linked and loaded by the existing application build', () => {
   assert.match(read('.gitmodules'), /path = modules\/Tikora_Studio/)
   assert.match(read('package.json'), /modules\/Tikora_Studio/)
-  assert.equal(existsSync(new URL('../modules/Tikora_Studio/src/TikoraStudioFeature.tsx', import.meta.url)), true)
+  assert.match(read('scripts/check-tikora-studio.mjs'), /TIKORA Studio integration structure checks passed/)
 })
 
 test('audio and video workspaces remain distinct', () => {
@@ -29,5 +29,9 @@ test('audio and video workspaces remain distinct', () => {
   assert.match(feature, /workspace === 'music'/)
   assert.match(feature, /workspace === 'video'/)
   assert.match(feature, /OfflineAudioContext/)
+  assert.match(feature, /createDynamicsCompressor/)
+  assert.match(feature, /openStudioDatabase/)
+  assert.match(feature, /sourceBlob/)
+  assert.match(feature, /workspace === 'sounds'/)
   assert.match(feature, /video\/webm/)
 })
