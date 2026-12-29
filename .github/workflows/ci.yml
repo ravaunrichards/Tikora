@@ -456,6 +456,9 @@ jobs:
         with:
           submodules: true
 
+      - name: Initialize nested modules
+        run: git submodule update --init --recursive --depth 1
+
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
