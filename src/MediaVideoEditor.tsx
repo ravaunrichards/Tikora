@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 
 type Props = {
   sourceFile: File | null
+  musicFile?: File | null
   onExport: (file: File) => void
   onNotice: (message: string) => void
 }
@@ -29,8 +30,9 @@ function waitForSeek(video: HTMLVideoElement) {
   })
 }
 
-export default function MediaVideoEditor({ sourceFile, onExport, onNotice }: Props) {
+export default function MediaVideoEditor({ sourceFile, musicFile, onExport, onNotice }: Props) {
   const [sourceUrl, setSourceUrl] = useState('')
+  const [musicUrl, setMusicUrl] = useState('')
   const [trimStart, setTrimStart] = useState(0)
   const [trimEnd, setTrimEnd] = useState(0)
   const [look, setLook] = useState<Look>('normal')
@@ -64,6 +66,13 @@ export default function MediaVideoEditor({ sourceFile, onExport, onNotice }: Pro
     setSourceUrl(url)
     return () => URL.revokeObjectURL(url)
   }, [sourceFile])
+
+  useEffect(() => {
+    if (!musicFile) { setMusicUrl(''); return }
+    const url = URL.createObjectURL(musicFile)
+    setMusicUrl(url)
+    return () => URL.revokeObjectURL(url)
+  }, [musicFile])
 
   useEffect(() => {
     if (!voiceoverBlob) { setVoiceoverUrl(''); return }
@@ -206,6 +215,7 @@ export default function MediaVideoEditor({ sourceFile, onExport, onNotice }: Pro
     let sourceStream: MediaStream | null = null
     let audioContext: AudioContext | null = null
     let voiceoverAudio: HTMLAudioElement | null = null
+    let musicAudio: HTMLAudioElement | null = null
     try {
       const ratio = FRAMES[frame] || video.videoWidth / video.videoHeight
       const maxDimension = 1080
@@ -221,7 +231,7 @@ export default function MediaVideoEditor({ sourceFile, onExport, onNotice }: Pro
       if (captureSource) sourceStream = captureSource.call(video)
       outputStream = canvas.captureStream(30)
       const sourceAudioTracks = sourceStream?.getAudioTracks() ?? []
-      if (sourceAudioTracks.length || voiceoverUrl) {
+      if (sourceAudioTracks.length || voiceoverUrl || musicUrl) {
         audioContext = new AudioContext()
         const audioDestination = audioContext.createMediaStreamDestination()
         if (sourceAudioTracks.length) audioContext.createMediaStreamSource(new MediaStream(sourceAudioTracks)).connect(audioDestination)
@@ -229,6 +239,11 @@ export default function MediaVideoEditor({ sourceFile, onExport, onNotice }: Pro
           voiceoverAudio = new Audio(voiceoverUrl)
           voiceoverAudio.preload = 'auto'
           audioContext.createMediaElementSource(voiceoverAudio).connect(audioDestination)
+        }
+        if (musicUrl) {
+          musicAudio = new Audio(musicUrl)
+          musicAudio.preload = 'auto'
+          audioContext.createMediaElementSource(musicAudio).connect(audioDestination)
         }
         await audioContext.resume()
         audioDestination.stream.getAudioTracks().forEach((track) => outputStream?.addTrack(track))
@@ -297,7 +312,7 @@ export default function MediaVideoEditor({ sourceFile, onExport, onNotice }: Pro
         video.currentTime = from
         void waitForSeek(video).then(() => {
           recorder.start(500)
-          return video.play().then(async () => { if (voiceoverAudio) await voiceoverAudio.play(); animationRef.current = requestAnimationFrame(draw) })
+          return video.play().then(async () => { if (voiceoverAudio) await voiceoverAudio.play(); if (musicAudio) await musicAudio.play(); animationRef.current = requestAnimationFrame(draw) })
         }).catch(reject)
         video.ontimeupdate = () => {
           if (video.currentTime >= to && recorder.state === 'recording') {
@@ -322,6 +337,7 @@ export default function MediaVideoEditor({ sourceFile, onExport, onNotice }: Pro
       outputStream?.getTracks().forEach((track) => track.stop())
       sourceStream?.getTracks().forEach((track) => track.stop())
       if (voiceoverAudio) { voiceoverAudio.pause(); voiceoverAudio.currentTime = 0 }
+      if (musicAudio) { musicAudio.pause(); musicAudio.currentTime = 0 }
       if (audioContext && audioContext.state !== 'closed') await audioContext.close()
       setBusy(false)
     }
