@@ -28,13 +28,16 @@ test('authenticated admin role opens the owner workspace without member DOB veri
   assert.ok(app.includes('isAdmin={isAdmin}'))
 })
 
-test('ordinary users need a valid saved DOB but still require independent age assurance', () => {
+test('ordinary users with a valid saved DOB open the Nightream workspace while adult services still require independent safeguards', () => {
+  const member = readFileSync(new URL('../src/NightreamMemberWorkspace.tsx', import.meta.url), 'utf8')
   assert.ok(feature.includes('const normalized = normalizeDateOfBirth(dateOfBirth)'))
-  assert.ok(feature.includes("isAtLeast18(normalized) ? 'verification-required' : 'underage'"))
-  assert.ok(feature.includes('PRELIMINARY DOB CHECK ONLY'))
-  assert.ok(feature.includes('Member access remains locked'))
-  assert.ok(feature.includes('trusted, jurisdiction-approved age-assurance provider'))
-  assert.ok(!feature.includes("isAtLeast18(normalized) ? 'granted' : 'underage'"))
+  assert.ok(feature.includes("isAtLeast18(normalized) ? 'member-workspace' : 'underage'"))
+  assert.ok(feature.includes('<NightreamMemberWorkspace'))
+  assert.ok(member.includes('Nightream workspace opened'))
+  assert.ok(member.includes('independent age assurance'))
+  assert.ok(member.includes('SERVICE NOT ENABLED'))
+  assert.ok(member.includes('Adult media, creator publishing, connections and LIVE stay restricted'))
+  assert.ok(!member.includes('ACCESS LOCKED'))
   assert.ok(app.includes('date_of_birth'))
   assert.ok(app.includes('Date of birth (Month / Day / Year)'))
 })
