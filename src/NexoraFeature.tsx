@@ -83,7 +83,7 @@ export default function NexoraFeature({ session, profile, onClose, onSignOut }: 
   return (
     <main className="nexora-feature">
       <header className="nexora-feature-header">
-        <div><span className="nexora-feature-mark">N</span><div><b>NEXORA OS</b><small>{connectionLabel}</small></div></div>
+        <div><span className="nexora-feature-mark">N</span><div><b>NEXORA OS</b><small role="status" aria-live="polite" aria-atomic="true">{connectionLabel}</small></div></div>
         <button type="button" onClick={onClose} aria-label="Return to TIKORA Home">Return to TIKORA</button>
       </header>
       <div className="nexora-frame-wrap">
