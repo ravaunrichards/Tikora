@@ -30,10 +30,14 @@ test('the authenticated TIKORA administrator bypasses the member age gate and re
   assert.ok(app.includes('tikora_admins'))
 })
 
-test('ordinary users must have a valid 18+ date of birth and confirm Yes', () => {
+test('ordinary users never receive member access from a self-reported date of birth', () => {
   assert.ok(feature.includes('normalizeDateOfBirth(dateOfBirth)'))
-  assert.ok(feature.includes("isAtLeast18(normalized) ? 'granted' : 'underage'"))
-  assert.ok(feature.includes('18+ ACCOUNT ELIGIBILITY'))
+  assert.ok(feature.includes("isAtLeast18(normalized) ? 'verification-required' : 'underage'"))
+  assert.ok(feature.includes('PRELIMINARY DOB CHECK ONLY'))
+  assert.ok(feature.includes('Member access remains locked'))
+  assert.ok(feature.includes('trusted, jurisdiction-approved age-assurance provider'))
+  assert.ok(!feature.includes("isAtLeast18(normalized) ? 'granted' : 'underage'"))
+  assert.ok(feature.includes('18+ ACCESS ONLY'))
   assert.ok(feature.includes('18+ ACCESS ONLY'))
 })
 
