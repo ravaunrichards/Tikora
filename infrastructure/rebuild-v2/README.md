@@ -72,3 +72,7 @@ The production backend preflight requires both canonical TIKORA migrations befor
 
 Set the non-secret `TIKORA_GAMEWAVE_MIGRATION_RELEASE_VERSION` to the latest required version (`20261228035000`) only after both migrations have passed the complete CI migration reset and security tests. The release script fails closed if either manifest entry is missing or mismatched.
 
+
+### Nightstream release scope
+
+Nightstream migrations 245 and 246 are additive to the shared TIKORA Supabase project. The release hook deploys the three Nightstream Edge Functions only after the complete canonical migration manifest has passed CI and the remote dry-run. The functions reuse the existing TIKORA Auth session and LiveKit provider configuration; they do not create a second Auth project or LiveKit project. Nightstream owner super-admin access bypasses the Nightstream age gate; all other users remain locked unless a current trusted 18+ result and approved jurisdiction are recorded. The current canonical manifest also contains TIKORA PROMOTE migrations 240–244; production release applies every missing manifest migration in order, so review the combined release scope before enabling the production hook.
