@@ -2,6 +2,8 @@ import { useState } from 'react'
 
 type NightreamMemberWorkspaceProps = {
   userId: string | null
+  isAdmin?: boolean
+  onSwitchToAdmin?: () => void
   onClose: () => void
   onOpenSettings: () => void
 }
@@ -27,7 +29,7 @@ const guides = [
   { id: 'reporting', title: 'Reporting and getting support', summary: 'Know what to do when content or conduct makes you feel unsafe.', body: 'Save relevant details without redistributing harmful material. Use platform reporting tools when available and seek help from a trusted person or appropriate local support service when you feel at risk. Urgent threats should be reported to local emergency services.' },
 ]
 
-export default function NightreamMemberWorkspace({ userId, onClose, onOpenSettings }: NightreamMemberWorkspaceProps) {
+export default function NightreamMemberWorkspace({ userId, isAdmin = false, onSwitchToAdmin, onClose, onOpenSettings }: NightreamMemberWorkspaceProps) {
   const [activeArea, setActiveArea] = useState<MemberArea>('discover')
   const [openGuide, setOpenGuide] = useState<string | null>(null)
   const activeItem = navigation.find((item) => item.id === activeArea)
@@ -71,6 +73,7 @@ export default function NightreamMemberWorkspace({ userId, onClose, onOpenSettin
           <div><span className="nightream-kicker">TIKORA · NIGHTREAM</span><p>{activeItem?.label ?? 'Discover'}</p></div>
           <div className="nightream-member-header-actions">
             <span className="nightream-member-session">● TIKORA account connected</span>
+            {isAdmin && onSwitchToAdmin && <button type="button" className="nightream-view-switch" onClick={onSwitchToAdmin}>← Switch to administrator</button>}
             <button type="button" className="nightream-exit" onClick={onClose}>Exit Nightream</button>
           </div>
         </header>
