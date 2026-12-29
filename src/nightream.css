@@ -205,3 +205,43 @@
 .nightream-view-switch{border:1px solid rgba(201,164,112,.55);border-radius:999px;background:rgba(201,164,112,.10);color:inherit;padding:10px 15px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;transition:background .18s ease,border-color .18s ease}
 .nightream-view-switch:hover,.nightream-view-switch:focus-visible{background:rgba(201,164,112,.2);border-color:rgba(201,164,112,.9);outline:none}
 @media(max-width:620px){.nightream-admin-view-actions{justify-content:flex-start}.nightream-view-switch{max-width:100%;white-space:normal}}
+
+
+/* Nightream navigation: readable horizontal words at every viewport size. */
+.nightream-member-workspace { grid-template-columns: minmax(0, 1fr); }
+.nightream-member-sidebar { min-width: 0; }
+.nightream-member-sidebar nav {
+  display: flex; flex-direction: row; flex-wrap: nowrap; align-items: stretch;
+  gap: .45rem; max-width: 100%; min-width: 0; overflow-x: auto; overflow-y: hidden;
+  padding: .15rem .05rem .55rem; overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch; scrollbar-width: thin;
+}
+.nightream-member-nav-item {
+  display: inline-flex; flex: 0 0 auto; flex-direction: row; align-items: center;
+  justify-content: center; gap: .55rem; width: auto; min-width: max-content;
+  white-space: nowrap; writing-mode: horizontal-tb; text-orientation: mixed;
+  word-break: keep-all; overflow-wrap: normal;
+}
+.nightream-member-nav-item > span { flex: 0 0 20px; }
+.nightream-member-nav-item > b {
+  display: inline; width: auto; white-space: nowrap; writing-mode: horizontal-tb;
+  text-orientation: mixed; word-break: keep-all; overflow-wrap: normal;
+}
+.nightream-member-nav-item > small { flex: 0 0 auto; margin-left: .2rem; white-space: nowrap; }
+.nightream-owner-member-note { border-color: rgba(135,181,148,.25); }
+.nightream-owner-service-preview { display: grid; gap: 1rem; }
+.nightream-owner-service-status {
+  padding: 1rem; border: 1px solid rgba(216,180,122,.22); border-radius: 12px;
+  background: rgba(216,180,122,.06);
+}
+.nightream-owner-service-status strong { color: var(--nr-gold); font-size: .8rem; }
+.nightream-owner-service-status p { margin: .4rem 0 0; color: var(--nr-muted); font-size: .72rem; line-height: 1.65; }
+@media(max-width:900px) {
+  .nightream-member-workspace { grid-template-columns: minmax(0, 1fr); }
+  .nightream-member-sidebar nav { display: flex; flex-direction: row; flex-wrap: nowrap; overflow-x: auto; }
+  .nightream-member-nav-item { flex: 0 0 auto; flex-direction: row; width: auto; min-width: max-content; white-space: nowrap; }
+}
+@media(max-width:620px) {
+  .nightream-member-sidebar nav { display: flex; flex-direction: row; flex-wrap: nowrap; overflow-x: auto; }
+  .nightream-member-nav-item { flex: 0 0 auto; flex-direction: row; width: auto; min-width: max-content; white-space: nowrap; padding: .65rem .7rem; font-size: .68rem; }
+}
