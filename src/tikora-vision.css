@@ -17,3 +17,35 @@
 .tv-gateway-icon{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border-radius:9px;background:#19354a;color:var(--tv-cyan);font-size:14px}
 .tv-gateway-footnote{margin:8px 0 0;padding-top:9px;border-top:1px solid var(--tv-line);color:#7189a4;font-size:8px;line-height:1.6}
 @media(max-width:560px){.tv-gateway-enrollment{align-items:stretch;flex-direction:column}.tv-pairing-code{align-items:flex-start;flex-direction:column}.tv-pairing-code button{width:100%}.tv-gateway-list article{flex-wrap:wrap}.tv-gateway-list article>div{flex-basis:calc(100% - 100px)}.tv-gateway-list article>button{margin-left:auto}}
+
+
+/* Vision navigation is page-based: only the selected workspace view is rendered visually. */
+.tv-content[data-active-section] > * { display: none; }
+.tv-content[data-active-section] > .tv-page-heading { display: block; }
+.tv-content[data-active-section="tv-overview"] > .tv-overview-only { display: block; }
+.tv-content[data-active-section="tv-overview"] > .tv-hero { display: flex; }
+.tv-content[data-active-section="tv-overview"] > .tv-metrics { display: grid; }
+.tv-content[data-active-section="tv-overview"] > .tv-footer { display: flex; }
+.tv-content[data-active-section="tv-gateways"] > #tv-gateways { display: block; }
+.tv-content[data-active-section="tv-device-readiness"] > #tv-device-readiness { display: flex; }
+.tv-content[data-active-section="tv-camera-wall"] > #tv-camera-wall { display: block; }
+.tv-content[data-active-section="tv-camera-wall"] > .tv-lower-grid:not(.tv-bottom-grid) { display: grid; }
+.tv-content[data-active-section="tv-camera-wall"] > .tv-lower-grid:not(.tv-bottom-grid) > #tv-sensors { display: none; }
+.tv-content[data-active-section="tv-sensors"] > .tv-lower-grid:not(.tv-bottom-grid) { display: grid; }
+.tv-content[data-active-section="tv-sensors"] > .tv-lower-grid:not(.tv-bottom-grid) > .tv-detail-panel { display: none; }
+.tv-content[data-active-section="tv-sensors"] > .tv-lower-grid:not(.tv-bottom-grid) > #tv-sensors { display: block; }
+.tv-content[data-active-section="tv-events"] > .tv-lower-grid.tv-bottom-grid { display: grid; }
+.tv-content[data-active-section="tv-events"] > .tv-lower-grid.tv-bottom-grid > #tv-recordings { display: none; }
+.tv-content[data-active-section="tv-events"] > .tv-lower-grid.tv-bottom-grid > #tv-events { display: block; }
+.tv-content[data-active-section="tv-recordings"] > .tv-lower-grid.tv-bottom-grid { display: grid; }
+.tv-content[data-active-section="tv-recordings"] > .tv-lower-grid.tv-bottom-grid > #tv-events { display: none; }
+.tv-content[data-active-section="tv-recordings"] > .tv-lower-grid.tv-bottom-grid > #tv-recordings { display: block; }
+.tv-page-heading { margin: 0 0 16px; }
+.tv-page-heading h1 { margin: 4px 0 0; font-size: clamp(23px, 3vw, 32px); }
+.tv-content[data-active-section="tv-overview"] > .tv-alert { display: flex; }
+.tv-content[data-active-section="tv-camera-wall"] > .tv-alert,
+.tv-content[data-active-section="tv-sensors"] > .tv-alert,
+.tv-content[data-active-section="tv-events"] > .tv-alert,
+.tv-content[data-active-section="tv-recordings"] > .tv-alert,
+.tv-content[data-active-section="tv-device-readiness"] > .tv-alert,
+.tv-content[data-active-section="tv-gateways"] > .tv-alert { display: flex; }
