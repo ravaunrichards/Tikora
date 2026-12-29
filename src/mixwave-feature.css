@@ -1,1 +1,3 @@
 .tikora-feature-fullscreen-mixwave .app-main{min-width:0}.tikora-feature-fullscreen-mixwave .main-content,.tikora-feature-fullscreen-mixwave .screen-content{padding:0!important;max-width:none!important}.tikora-feature-fullscreen-mixwave .mixwave-embedded-workspace{min-height:calc(100dvh - 72px);height:calc(100dvh - 72px)}
+
+.tikora-mixwave-feature{width:100%;min-width:0;min-height:100vh;height:100%;display:flex;flex-direction:column}.tikora-mixwave-feature>.mw-workspace-root{flex:1;min-height:100vh}
