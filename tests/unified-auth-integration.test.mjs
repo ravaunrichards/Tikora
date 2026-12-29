@@ -7,7 +7,7 @@ const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 test('embedded feature routes require the central TIKORA sign-in', async () => {
   const app = await read('../src/App.tsx');
 
-  const sessionRequiredScreens = app.match(/const sessionRequiredScreens = new Set<Screen>\\(\\[([^\\]]+)\\]\\)/)?.[1] ?? '';
+  const sessionRequiredScreens = app.match(/const sessionRequiredScreens = new Set<Screen>\(\[([^\]]+)\]\)/)?.[1] ?? '';
   for (const screen of ['meetwave', 'gamewave', 'streambay', 'academy', 'recharge', 'network', 'vision', 'money-movement', 'wallet', 'nightream', 'lead-broadcast']) {
     assert.ok(sessionRequiredScreens.includes("'" + screen + "'"), screen + ' must require the central TIKORA session');
   }
