@@ -89,3 +89,13 @@ This branch is **not** a complete adult platform, is not cleared for production 
 - The owner administrator path remains unchanged and still opens the owner workspace.
 - Added regression coverage for the post-gate workspace route, functional navigation, educational resources, shared TIKORA session and restricted service areas.
 - This fixes the post-entry user experience. It does not claim that the separate adult media, creator, dating, payment or LIVE backends are production-ready.
+
+
+## Administrator dual-interface switching — 2026-12-28
+
+- Added an owner-console action to switch directly into the same Nightream member interface used by ordinary accounts.
+- Added a persistent administrator-only return action inside the member interface to switch back to the owner console without signing out, re-authenticating, or losing the existing admin grant.
+- The switch is a presentation/navigation mode only; it does not change the authenticated TIKORA identity or revoke/alter the server-resolved admin role.
+- Admins can inspect and use all currently implemented ordinary-member workspace functions (Discover, Learn, Guides and account settings) without the member DOB gate. Non-admins do not receive the switch controls.
+- Existing restricted adult media, creator, connections, library and LIVE routes remain fail-closed for every account until their independent age-assurance, legal, consent, moderation and server-side authorization controls are implemented. Admin interface switching does not override those protections.
+- Added regression assertions for both directions of the switch and responsive control styling.
