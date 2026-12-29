@@ -70,7 +70,7 @@
 .admin-nav-category.is-expanded{border-color:#46557c;background:rgba(255,255,255,.035)}
 .admin-nav-category.has-active{border-color:#55518a}
 .admin-nav-category-trigger{display:flex;width:100%;align-items:center;list-style:none;cursor:pointer;gap:9px;padding:11px 10px;border:0;border-radius:0;background:transparent;color:#dce5ff;text-align:left}
-.admin-nav-category-trigger::-webkit-details-marker{display:none}.admin-nav-category[open] .admin-nav-chevron{transform:rotate(180deg)}.admin-nav-category-trigger:hover{transform:none;background:rgba(255,255,255,.045)}
+.admin-nav-category-trigger{font:inherit;cursor:pointer}.admin-nav-category-trigger:hover{transform:none;background:rgba(255,255,255,.045)}.admin-nav-category.is-expanded .admin-nav-chevron{transform:rotate(180deg)}
 .admin-nav-category-trigger strong{flex:1;min-width:0;font-size:11px;font-weight:750;line-height:1.3}
 .admin-nav-category-icon{display:grid;flex:0 0 25px;width:25px;height:25px;place-items:center;border:1px solid #3b4667;border-radius:8px;background:#202b48;color:#bcb4ff;font-size:15px}
 .admin-nav-category-trigger small{display:grid;min-width:19px;height:19px;place-items:center;border:1px solid #344361;border-radius:7px;color:#98a7c5;background:#111b2d;font-size:9px;font-weight:800}
@@ -84,6 +84,8 @@
 @media(max-width:760px){.sidebar{max-height:48vh;overflow-x:hidden;overflow-y:auto}.sidebar nav.admin-nav-categories{display:grid;flex:0 0 auto;grid-template-columns:minmax(0,1fr);gap:6px;min-height:0;overflow:visible;padding:5px 0}.admin-nav-category{width:100%;min-width:0}.admin-nav-category-trigger{width:100%;min-height:44px;padding:9px;touch-action:manipulation;cursor:pointer}.admin-nav-category-items{min-width:0}.admin-nav-category-items[hidden]{display:none}.admin-nav-category-items .nav-item{width:100%;min-height:42px;flex:initial;white-space:normal;touch-action:manipulation}.admin-nav-category-items .nav-item span{display:inline-block}.admin-nav-context{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.admin-nav-category,.admin-nav-chevron{transition:none}}
 
-/* Explicitly hide submenu content while its native details category is closed. */
-.admin-nav-category:not([open]) > .admin-nav-category-items{display:none}
-.admin-nav-category[open] > .admin-nav-category-items{display:grid}
+/* Explicit state-driven accordion: closed categories cannot expose their destinations. */
+.admin-nav-category:not(.is-expanded) > .admin-nav-category-items[hidden]{display:none}
+.admin-nav-category.is-expanded > .admin-nav-category-items{display:grid}
+.admin-nav-category-trigger:focus-visible{outline:2px solid #9b91ff;outline-offset:2px}
+.admin-nav-category-items .nav-item{display:flex}
