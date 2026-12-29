@@ -3,7 +3,7 @@
   "project": "Tikora",
   "naming": "NNN_Descriptive_Title.sql",
   "nativeSupabaseCompatibility": "The numbered files are materialized into an isolated temporary Supabase CLI workdir as <14-digit-version>_<numbered-filename>.sql. Do not run Supabase CLI migration commands directly against this source folder.",
-  "historyPolicy": "The 182 historical Supabase timestamp versions are preserved exactly. Subsequent migrations are appended with strictly increasing 14-digit versions; historical identical SQL bodies remain documented no-op markers with original Git blob hashes recorded. GameWave's 18 standalone migrations are consolidated into TIKORA migration 203; GameWave no longer has a separate database target. GameWave global migration 235 (20261228070000) adds host-owned private cloud replay metadata and a private gamewave-replays Storage bucket; GameWave source module 023 is only a provenance mirror and must be applied through this TIKORA manifest.",
+  "historyPolicy": "The 182 historical Supabase timestamp versions are preserved exactly. Subsequent migrations are appended with strictly increasing 14-digit versions; historical identical SQL bodies remain documented no-op markers with original Git blob hashes recorded. GameWave's 18 standalone migrations are consolidated into TIKORA migration 203; GameWave no longer has a separate database target. GameWave global migration 235 (20261228070000) adds host-owned private cloud replay metadata and a private gamewave-replays Storage bucket; GameWave source module 023 is only a provenance mirror and must be applied through this TIKORA manifest. TIKORA PROMOTE migrations 240-244 were applied to production on 2026-12-29 using the named Supabase migration API records 20261229221122 through 20261229221140; their manifest versions match the hosted migration history.",
   "entries": [
     {
       "sequence": 1,
@@ -1474,35 +1474,35 @@
     },
     {
       "sequence": 240,
-      "version": "20261229210000",
+      "version": "20261229221122",
       "file": "240_TIKORA_PROMOTE_Foundation.sql",
       "gitBlobSha1": "ce42d11b5bb503a0154831bb0a29e5e1851de3aa",
       "releaseNote": "Isolated Promote wallet, campaigns, task claims and referral attribution foundation"
     },
     {
       "sequence": 241,
-      "version": "20261229210001",
+      "version": "20261229221127",
       "file": "241_TIKORA_PROMOTE_Accounting_And_Referral_Attribution.sql",
       "gitBlobSha1": "0400f3f0963115afbeb45cbe7913a959fb7f0cb6",
       "releaseNote": "Atomic coin-bucket accounting and optional signup referral attribution"
     },
     {
       "sequence": 242,
-      "version": "20261229210002",
+      "version": "20261229221132",
       "file": "242_TIKORA_PROMOTE_Admin_Controls.sql",
       "gitBlobSha1": "7a6d76d2d0690e595a0d35a937a4bc6c76351327",
       "releaseNote": "Server-authorized Promote campaign, task and package administration"
     },
     {
       "sequence": 243,
-      "version": "20261229210003",
+      "version": "20261229221137",
       "file": "243_TIKORA_PROMOTE_Referral_Rewards_Coupons_Realtime.sql",
       "gitBlobSha1": "d584f25d3fa3ebb486d47be8d3070a3931721ce7",
       "releaseNote": "Referral rewards, coupon redemption and Realtime publication"
     },
     {
       "sequence": 244,
-      "version": "20261229210004",
+      "version": "20261229221140",
       "file": "244_TIKORA_PROMOTE_Admin_Queues_And_Coupons.sql",
       "gitBlobSha1": "66a6575b7f4f17e4eec773c74ba98585a54c57bf",
       "releaseNote": "Admin-only Promote review queues and coupon authoring"
