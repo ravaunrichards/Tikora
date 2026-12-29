@@ -4,6 +4,8 @@ import { Room, RoomEvent, Track } from 'livekit-client'
 import { supabase } from './lib/supabase'
 import { TikoraIcon3D } from './TikoraIcon3D'
 import { playPreferredAudio, stopPreferredAudio } from './lib/audio-assets'
+import { startTikoraCallRingtone, stopTikoraCallRingtone, unlockTikoraCallAudio } from './lib/call-ringtone'
+import { enableTikoraCallPush, syncTikoraCallPushSubscription, isTikoraCallPushConfigured } from './lib/call-push'
 import { getNativeTikoraCallAudioRoutes, restoreNativeTikoraCallAudioRoute, setNativeTikoraCallAudioRoute, supportsNativeTikoraCallAudio, type NativeCallAudioRoute, type NativeCallAudioRouteInfo } from './lib/native-call-audio'
 
 type CallRow = {
@@ -40,6 +42,10 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
   const [historyActionError, setHistoryActionError] = useState('')
   const [busy, setBusy] = useState(false)
   const [currentCall, setCurrentCall] = useState<CallRow | null>(null)
+  const [peerConnected, setPeerConnected] = useState(false)
+  const [callPushEnabled, setCallPushEnabled] = useState(false)
+  const [callPushBusy, setCallPushBusy] = useState(false)
+  const [callPushMessage, setCallPushMessage] = useState('')
   const [remoteVideoTrack, setRemoteVideoTrack] = useState<MediaStreamTrack | null>(null)
   const [remoteScreenTrack, setRemoteScreenTrack] = useState<MediaStreamTrack | null>(null)
   const [remoteAudioTrack, setRemoteAudioTrack] = useState<MediaStreamTrack | null>(null)
@@ -97,7 +103,10 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
     setRemoteAudioTrack(null)
     setLocalVideoTrack(null)
     setCurrentCall(null)
+    setPeerConnected(false)
     setScreenSharing(false)
+    stopTikoraCallRingtone()
+    stopPreferredAudio()
     setMinimized(false)
     void restoreNativeTikoraCallAudioRoute().catch(() => undefined)
     if (room) {
@@ -113,6 +122,7 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
 
     joiningRef.current = true
     setBusy(true)
+    setPeerConnected(false)
     setCallError('')
     try {
       const { data, error } = await supabase.functions.invoke('livekit-token', {
@@ -122,6 +132,9 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
       if (!data?.url || !data?.token) throw new Error('Tikora did not return a secure call token.')
 
       const room = new Room({ adaptiveStream: true, dynacast: true })
+      room.on(RoomEvent.ParticipantConnected, () => setPeerConnected(true))
+      room.on(RoomEvent.ParticipantDisconnected, () => setPeerConnected(room.remoteParticipants.size > 0))
+      room.on(RoomEvent.Disconnected, () => setPeerConnected(false))
       room.on(RoomEvent.TrackSubscribed, (track) => {
         if (track.kind === Track.Kind.Video) {
           if (track.source === Track.Source.ScreenShare) setRemoteScreenTrack(track.mediaStreamTrack)
@@ -141,6 +154,7 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
       })
       await room.connect(data.url, data.token)
       roomRef.current = room
+      setPeerConnected(room.remoteParticipants.size > 0)
       await room.localParticipant.setMicrophoneEnabled(true)
       if (call.call_type === 'video') {
         await room.localParticipant.setCameraEnabled(true)
@@ -167,6 +181,18 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
       setBusy(false)
     }
   }, [leaveRoom, session])
+
+  useEffect(() => {
+    if (!session) {
+      setCallPushEnabled(false)
+      return
+    }
+    let cancelled = false
+    void syncTikoraCallPushSubscription(supabase).then((enabled) => {
+      if (!cancelled) setCallPushEnabled(enabled)
+    }).catch(() => undefined)
+    return () => { cancelled = true }
+  }, [session?.user.id])
 
   useEffect(() => {
     const client = supabase
@@ -211,17 +237,25 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
 
   useEffect(() => {
     const userId = session?.user.id
-    const incoming = userId
-      ? calls.find((call) => call.callee_id === userId && call.status === 'ringing')
+    const ringing = userId
+      ? calls.find((call) => call.status === 'ringing' && (call.callee_id === userId || call.caller_id === userId))
       : undefined
-    if (!incoming) {
-      if (ringingCallIdRef.current) stopPreferredAudio()
+    if (!ringing) {
+      if (ringingCallIdRef.current) {
+        stopPreferredAudio()
+        stopTikoraCallRingtone()
+      }
       ringingCallIdRef.current = null
       return
     }
-    if (ringingCallIdRef.current === incoming.id) return
-    ringingCallIdRef.current = incoming.id
-    void playPreferredAudio(incoming.call_type === 'video' ? 'video_call_ringtones' : 'ringtones')
+    if (ringingCallIdRef.current === ringing.id) return
+    ringingCallIdRef.current = ringing.id
+    const category = ringing.call_type === 'video' ? 'video_call_ringtones' : 'ringtones'
+    void playPreferredAudio(category).then((played) => {
+      if (!played && ringingCallIdRef.current === ringing.id) {
+        startTikoraCallRingtone(ringing.callee_id === userId ? 'incoming' : 'outgoing')
+      }
+    })
   }, [calls, session?.user.id])
 
   useEffect(() => {
@@ -365,6 +399,7 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
 
   const startCall = useCallback(async (callType: 'audio' | 'video', targetPeerId = peerId) => {
     if (!supabase || !session || !isUuid(targetPeerId) || busy) return
+    void unlockTikoraCallAudio()
     setBusy(true)
     setCallError('')
     try {
@@ -381,6 +416,8 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
         setCallError('This creator has muted incoming calls from you.')
         return
       }
+      const { error: pushError } = await supabase.functions.invoke('call-push', { body: { action: 'dispatch', callId: data } })
+      if (pushError) console.warn('[Tikora calls] Background push could not be dispatched:', pushError.message)
       await refreshCalls()
     } catch (error) {
       setCallError(error instanceof Error ? error.message : 'The call could not be started.')
@@ -398,6 +435,21 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
     handledCallRequestRef.current = callRequest.id
     void startCall(callRequest.callType).finally(() => onCallRequestHandled?.(callRequest.id))
   }, [callRequest, onCallRequestHandled, peerId, session, showControls, startCall])
+
+  const enableCallAlerts = async () => {
+    if (!supabase || callPushBusy) return
+    setCallPushBusy(true)
+    setCallPushMessage('')
+    try {
+      await enableTikoraCallPush(supabase)
+      setCallPushEnabled(true)
+      setCallPushMessage('Background call alerts are enabled on this device.')
+    } catch (error) {
+      setCallPushMessage(error instanceof Error ? error.message : 'Call alerts could not be enabled on this device.')
+    } finally {
+      setCallPushBusy(false)
+    }
+  }
 
   const respond = async (call: CallRow, action: 'accept' | 'decline', declineMessage?: string) => {
     if (!supabase || busy) return
@@ -587,13 +639,14 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
         <div className="tikora-call-backdrop" role="dialog" aria-modal="true" aria-label="Tikora call">
           <section className="tikora-call-card">
             <div className="tikora-call-heading">
-              <span className="eyebrow">{currentCall ? 'CONNECTED' : incomingCall ? 'INCOMING CALL' : 'CALLING'}</span>
+              <span className="eyebrow">{currentCall ? (peerConnected ? 'CONNECTED' : outgoingCall ? 'RINGING' : 'CONNECTING') : incomingCall ? 'INCOMING CALL' : 'CALLING'}</span>
               <div className="tikora-call-identity">
                 {peerForCall && avatars[peerForCall] ? <img src={avatars[peerForCall] ?? undefined} alt="" /> : <span className="tikora-call-identity-fallback">{displayName.slice(0, 1).toUpperCase()}</span>}
                 <div><strong>{displayName}</strong><span>{currentCall?.call_type === 'video' || incomingCall?.call_type === 'video' || outgoingCall?.call_type === 'video' ? 'Video call' : 'Audio call'}</span></div>
               </div>
               <button type="button" className="tikora-call-minimize" aria-label="Minimize call" onClick={() => setMinimized(true)}>−</button>
             </div>
+            {currentCall && !peerConnected && <p className="tikora-call-waiting">{outgoingCall ? 'Ringing — waiting for the other person to answer…' : 'Connecting to the other person…'}</p>}
             {currentCall && (currentCall.call_type === 'video' || remoteScreenTrack || remoteVideoTrack) && (
               <div className={remoteScreenTrack ? 'tikora-call-video has-shared-screen' : 'tikora-call-video'}>
                 {remoteScreenTrack && <video className="tikora-call-shared-screen" ref={screenVideoRef} autoPlay playsInline />}
@@ -630,6 +683,8 @@ export default function CallCenter({ session, peerId, peerName, mutedPeerIds, sh
         </div>
       )}
       {showControls && !incomingCall && !outgoingCall && !currentCall && <>
+        {session && isTikoraCallPushConfigured() && <button type="button" className="tikora-call-history-launcher" disabled={callPushBusy || callPushEnabled} onClick={() => void enableCallAlerts()}>{callPushBusy ? 'Enabling call alerts…' : callPushEnabled ? 'Call alerts enabled' : 'Enable background call alerts'}</button>}
+        {callPushMessage && <p className="tikora-call-toast" role="status">{callPushMessage}</p>}
         <button type="button" className="tikora-call-history-launcher" onClick={() => { setHistoryOpen((value) => !value); setHistoryActionError('') }} aria-expanded={historyOpen}>
           <span aria-hidden="true">◷</span> {historyOpen ? 'Close recent calls' : 'Recent calls'}
           {recentHistory.length > 0 && <small>{recentHistory.length > 30 ? '30+' : recentHistory.length}</small>}
