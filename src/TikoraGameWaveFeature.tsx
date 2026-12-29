@@ -60,6 +60,7 @@ export default function TikoraGameWaveFeature({
   const [profileSyncAttempt, setProfileSyncAttempt] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [gameplayActive, setGameplayActive] = useState(false);
   const [profileSynced, setProfileSynced] = useState(false);
   const [profileSyncTimedOut, setProfileSyncTimedOut] = useState(false);
   const [nativeCaptureActive, setNativeCaptureActive] = useState(false);
@@ -90,6 +91,11 @@ export default function TikoraGameWaveFeature({
       if (event.origin !== GAMEWAVE_ORIGIN || event.source !== frameRef.current?.contentWindow) return;
       const message = event.data as Record<string, unknown> | null;
       if (!message || typeof message !== 'object') return;
+
+      if (message.type === 'GAMEWAVE_GAMEPLAY_STATE_V1' && message.version === 1 && typeof message.active === 'boolean') {
+        setGameplayActive(message.active);
+        return;
+      }
 
       if (message.type === 'GAMEWAVE_PROFILE_SYNC_ACK_V1' && message.version === 1) {
         const profileAck = message as Partial<ProfileSyncAck>;
@@ -206,6 +212,7 @@ export default function TikoraGameWaveFeature({
   function retryGameWave() {
     setLoaded(false);
     setFailed(false);
+    setGameplayActive(false);
     setProfileSynced(false);
     setProfileSyncTimedOut(false);
     setFrameAttempt((attempt) => attempt + 1);
@@ -220,7 +227,7 @@ export default function TikoraGameWaveFeature({
         : 'Syncing TIKORA profile…';
 
   return (
-    <section className="tikora-gamewave-feature" aria-label="GameWave gaming workspace">
+    <section className={"tikora-gamewave-feature" + (gameplayActive ? " gameplay-active" : "")} aria-label="GameWave gaming workspace">\n      <style>{`.tikora-gamewave-feature.gameplay-active{position:fixed!important;inset:0!important;z-index:99999!important;width:100vw!important;height:100dvh!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important;background:#080b13!important;display:flex!important;flex-direction:column!important}.tikora-gamewave-feature.gameplay-active>.tikora-gamewave-header{display:none!important}.tikora-gamewave-feature.gameplay-active>iframe{display:block!important;visibility:visible!important;position:absolute!important;inset:0!important;width:100vw!important;height:100dvh!important;min-height:100dvh!important;border:0!important;margin:0!important;padding:0!important}.tikora-gamewave-feature.gameplay-active>.tikora-gamewave-loading{display:none!important}`}</style>
       <header className="tikora-gamewave-header">
         <div className="tikora-gamewave-heading-copy">
           <strong>GAMEWAVE</strong>
