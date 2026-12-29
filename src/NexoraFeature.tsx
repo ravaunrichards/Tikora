@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
+import { isTrustedNexoraMessage, NEXORA_ORIGIN } from './nexora-bridge';
 import './nexora-feature.css';
-
-const NEXORA_ORIGIN = 'https://nexora-os-mu.vercel.app';
 
 type NexoraProfile = {
   displayName: string;
@@ -20,6 +19,9 @@ type Props = {
 export default function NexoraFeature({ session, profile, onClose, onSignOut }: Props) {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
+  const [frameLoaded, setFrameLoaded] = useState(false);
+  const [bridgeError, setBridgeError] = useState('');
+  const [frameVersion, setFrameVersion] = useState(0);
 
   const sendSession = useCallback(() => {
     const target = frameRef.current?.contentWindow;
@@ -37,10 +39,11 @@ export default function NexoraFeature({ session, profile, onClose, onSignOut }: 
 
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
-      if (event.origin !== NEXORA_ORIGIN || event.source !== frameRef.current?.contentWindow) return;
+      if (!isTrustedNexoraMessage(event.origin, event.source, frameRef.current?.contentWindow)) return;
       const message = event.data as { type?: string };
       if (message?.type === 'NEXORA_READY') {
         setReady(true);
+        setBridgeError('');
         sendSession();
       } else if (message?.type === 'NEXORA_SIGNOUT_REQUEST') {
         onSignOut();
@@ -54,20 +57,52 @@ export default function NexoraFeature({ session, profile, onClose, onSignOut }: 
     if (ready) sendSession();
   }, [ready, sendSession]);
 
+  useEffect(() => {
+    if (!frameLoaded || ready || bridgeError) return;
+    const timeout = window.setTimeout(() => {
+      setBridgeError('NEXORA loaded but did not complete its secure TIKORA session handshake.');
+    }, 10000);
+    return () => window.clearTimeout(timeout);
+  }, [frameLoaded, ready, bridgeError, frameVersion]);
+
+  function retryConnection() {
+    setReady(false);
+    setFrameLoaded(false);
+    setBridgeError('');
+    setFrameVersion((value) => value + 1);
+  }
+
+  const connectionLabel = ready
+    ? 'Secure TIKORA session connected'
+    : bridgeError
+      ? 'Connection needs attention'
+      : frameLoaded
+        ? 'Waiting for secure session…'
+        : 'Loading NEXORA…';
+
   return (
     <main className="nexora-feature">
       <header className="nexora-feature-header">
-        <div><span className="nexora-feature-mark">N</span><div><b>NEXORA OS</b><small>Connected to your TIKORA account</small></div></div>
+        <div><span className="nexora-feature-mark">N</span><div><b>NEXORA OS</b><small>{connectionLabel}</small></div></div>
         <button type="button" onClick={onClose} aria-label="Return to TIKORA Home">Return to TIKORA</button>
       </header>
-      <iframe
-        ref={frameRef}
-        title="NEXORA OS"
-        src={`${NEXORA_ORIGIN}/?embedded=1`}
-        onLoad={() => { setReady(true); sendSession(); }}
-        allow="clipboard-read; clipboard-write"
-        referrerPolicy="strict-origin-when-cross-origin"
-      />
+      <div className="nexora-frame-wrap">
+        <iframe
+          key={frameVersion}
+          ref={frameRef}
+          title="NEXORA OS"
+          src={NEXORA_ORIGIN + '/?embedded=1'}
+          onLoad={() => { setFrameLoaded(true); sendSession(); }}
+          onError={() => setBridgeError('NEXORA could not be loaded. Check the connection and try again.')}
+          allow="clipboard-read; clipboard-write"
+          referrerPolicy="strict-origin-when-cross-origin"
+        />
+        {bridgeError && <div className="nexora-frame-error" role="alert">
+          <b>NEXORA connection unavailable</b>
+          <p>{bridgeError}</p>
+          <button type="button" onClick={retryConnection}>Retry connection</button>
+        </div>}
+      </div>
     </main>
   );
 }
