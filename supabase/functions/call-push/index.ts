@@ -1,4 +1,4 @@
-import { createClient } from 'npm:@supabase/supabase-js@2.121.0'
+import { createClient } from 'npm:@supabase/supabase-js@2.120.1'
 import webpush from 'npm:web-push@3.6.7'
 
 const corsHeaders = {
