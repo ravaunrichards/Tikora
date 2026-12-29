@@ -160,6 +160,13 @@ if (!mixWaveWorkspace.includes('liveRoom.localParticipant.publishTrack')
 if (!mixWaveDevices.includes('requestMIDIAccess') || !mixWaveDevices.includes('decodeMidiMessage')) {
   fail('The embedded MixWave Audio Devices panel must expose real browser MIDI access and message decoding.')
 }
+if (!mixWaveWorkspace.includes('engine.waveform(id, 84)')
+  || !mixWaveWorkspace.includes('engine.waveform(deck, 84)')
+  || !mixWaveWorkspace.includes('engine.setHotCue(id, slot)')
+  || !mixWaveWorkspace.includes('engine.triggerHotCue(id, slot)')
+  || !mixWaveWorkspace.includes('mw-hot-cues')) {
+  fail('The embedded MixWave workspace must render decoded-audio waveforms and expose four working hot-cue pads per deck.')
+}
 if (!mixWaveRecorder.includes('new MediaRecorder') || !mixWaveRecorder.includes('createObjectURL')) {
   fail('MixWave local recording must export a real browser-recorded master audio file.')
 }
