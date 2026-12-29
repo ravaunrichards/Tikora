@@ -143,7 +143,43 @@ export default function NightreamFeature({ userId, isAdmin, dateOfBirth, onClose
         </main>
       )}
       {gateStep === 'verification-required' && !isAdmin && (
-        <main className="nightream-gate"><section className="nightream-gate-card nightream-status-card" role="status"><span className="nightream-kicker">PRELIMINARY DOB CHECK ONLY</span><h1>Independent age verification is required</h1><p className="nightream-lead">Your saved date of birth passes the basic 18+ eligibility calculation. This is self-reported information and does not establish your identity or prove your age.</p><div className="nightream-security-note"><strong>Member access remains locked</strong><span>A trusted, jurisdiction-approved age-assurance provider must verify your age and return a valid server-side result before member access can be considered. That provider is not configured. Creator profiles, adult media, galleries, dating and LIVE features remain unavailable.</span></div><button type="button" className="nightream-button nightream-button-primary" onClick={onClose}>Return to TIKORA</button></section></main>
+        <main className="nightream-member-shell" aria-label="Nightream member access shell">
+          <aside className="nightream-member-rail">
+            <div className="nightream-member-brand"><span>N</span><div><strong>NIGHTREAM</strong><small>YOUR ADULT WELLNESS SPACE</small></div></div>
+            <nav aria-label="Nightream sections">
+              {[
+                ['⌂', 'Discover'], ['▷', 'Videos'], ['◉', 'LIVE'], ['✦', 'Creators'],
+                ['♡', 'Connections'], ['＋', 'Learn'], ['▧', 'Library'], ['◇', 'Guides'],
+              ].map(([icon, label]) => <span key={label} className="nightream-member-nav-item" aria-disabled="true"><b>{icon}</b>{label}<i>Locked</i></span>)}
+            </nav>
+            <div className="nightream-member-rail-note">Member features unlock only after independent age assurance and regional approval.</div>
+          </aside>
+          <section className="nightream-member-main">
+            <div className="nightream-member-topline"><span className="nightream-kicker">TIKORA · NIGHTREAM</span><button type="button" className="nightream-exit" onClick={onClose}>Exit Nightream</button></div>
+            <section className="nightream-member-hero">
+              <div><span className="nightream-kicker">PRELIMINARY DOB CHECK ONLY · PRIVATE · CONSENT-FIRST · 18+</span><h1>Your space.<br/><em>Your boundaries.</em></h1><p>Explore the Nightream experience preview. Member features remain securely locked until independent age assurance and the required regional safeguards are active.</p></div>
+              <div className="nightream-member-hero-mark" aria-hidden="true">N</div>
+            </section>
+            <section className="nightream-member-access-status" role="status">
+              <span className="nightream-member-lock" aria-hidden="true">⌑</span>
+              <div><strong>Independent age verification required</strong><p>Member access remains locked. Your saved date of birth is only a preliminary eligibility check and does not verify your identity or unlock member content. A trusted, jurisdiction-approved age-assurance provider and server-side authorization are not yet configured.</p></div>
+              <span className="nightream-member-status-pill">ACCESS LOCKED</span>
+            </section>
+            <div className="nightream-member-section-heading"><div><span className="nightream-kicker">THE NIGHTREAM EXPERIENCE</span><h2>Explore what’s being prepared</h2></div><span>Preview only</span></div>
+            <div className="nightream-member-feature-grid">
+              {[
+                ['▷','Video library','Creator-published media with verified consent and access controls.'],
+                ['◉','LIVE experiences','Moderated live rooms with host, guest and audience safeguards.'],
+                ['✦','Creator spaces','Creator profiles, verified identity and transparent consent settings.'],
+                ['♡','Connections','Privacy-first social discovery with reporting and blocking controls.'],
+                ['＋','Sexual wellness','Educational resources reviewed for accuracy and safety.'],
+                ['▧','Private library','A personal collection with private storage and controlled sharing.'],
+              ].map(([icon, title, description]) => <article key={title} className="nightream-member-feature-card"><span>{icon}</span><div><strong>{title}</strong><p>{description}</p></div><small><b>⌑</b> Locked</small></article>)}
+            </div>
+            <div className="nightream-member-bottom-note"><strong>Safety before access</strong><span>Adult media, dating, creator monetization, payments and LIVE are not active. No content or member records are exposed in this preview.</span></div>
+            <button type="button" className="nightream-button nightream-button-secondary nightream-member-return" onClick={onClose}>← Return to TIKORA</button>
+          </section>
+        </main>
       )}
       {gateStep === 'denied' && (
         <main className="nightream-gate">

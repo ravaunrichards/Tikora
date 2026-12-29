@@ -58,3 +58,17 @@ test('Nightream styling is responsive and respects reduced-motion preferences', 
   assert.ok(styles.includes('@media(max-width:850px)'))
   assert.ok(styles.includes('prefers-reduced-motion:reduce'))
 })
+
+test('ordinary member experience has a responsive access shell but exposes no gated content or actions', () => {
+  assert.ok(feature.includes('nightream-member-shell'))
+  assert.ok(feature.includes('nightream-member-access-status'))
+  assert.ok(feature.includes('ACCESS LOCKED'))
+  for (const section of ['Discover', 'Videos', 'LIVE', 'Creators', 'Connections', 'Learn', 'Library', 'Guides']) {
+    assert.ok(feature.includes(section), `missing member shell section: ${section}`)
+  }
+  assert.ok(feature.includes('aria-disabled="true"'))
+  assert.ok(feature.includes('No content or member records are exposed in this preview'))
+  assert.ok(styles.includes('.nightream-member-shell'))
+  assert.ok(styles.includes('@media(max-width:900px)'))
+  assert.ok(styles.includes('@media(max-width:620px)'))
+})
