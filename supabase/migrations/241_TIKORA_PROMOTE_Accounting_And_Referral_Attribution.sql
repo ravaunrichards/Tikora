@@ -1,6 +1,9 @@
 -- Correct Promote coin-bucket accounting and safely attribute optional signup referrals.
 begin;
 
+-- Migration 240 defined the initial leaderboard shape; drop it before changing OUT parameters.
+drop function if exists public.promote_referral_leaderboard(text);
+
 create or replace function public.promote_start_campaign(
   p_platform text, p_target_username text, p_target_url text, p_objective text,
   p_budget_coins bigint, p_duration_days integer, p_audience jsonb default '{}'::jsonb,
