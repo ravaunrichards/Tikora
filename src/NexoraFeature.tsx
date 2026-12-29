@@ -29,7 +29,6 @@ export default function NexoraFeature({ session, profile, onClose, onSignOut }: 
     const expiresAt = session.expires_at ?? (Math.floor(Date.now() / 1000) + (session.expires_in ?? 3600));
     if (!target) return;
     if (!session.access_token || expiresAt <= Math.floor(Date.now() / 1000)) {
-      setReady(false);
       setBridgeError('Your TIKORA session has expired. Sign in again to open NEXORA.');
       return;
     }
@@ -87,10 +86,10 @@ export default function NexoraFeature({ session, profile, onClose, onSignOut }: 
     setFrameVersion((value) => value + 1);
   }
 
-  const connectionLabel = ready
-    ? 'Secure TIKORA session connected'
-    : bridgeError.toLowerCase().includes('expired')
-      ? 'TIKORA session expired'
+  const connectionLabel = bridgeError.toLowerCase().includes('expired')
+    ? 'TIKORA session expired'
+    : ready
+      ? 'Secure TIKORA session connected'
       : bridgeError
         ? 'Connection needs attention'
         : frameLoaded
