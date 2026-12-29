@@ -28,6 +28,14 @@ test('authenticated admin role opens the owner workspace without member DOB veri
   assert.ok(app.includes('isAdmin={isAdmin}'))
 })
 
+test('Nightream admin resolution is tied to the active account and fails closed without hanging', () => {
+  assert.ok(app.includes('adminAccessUserId'))
+  assert.ok(app.includes('setAdminAccessUserId(null)'))
+  assert.ok(app.includes("role === 'admin' || role === 'super_admin'"))
+  assert.ok(app.includes('Checking account permissions'))
+  assert.ok(app.includes('Resolve to the least-privileged member path'))
+})
+
 test('ordinary users with a valid saved DOB open the Nightream workspace while adult services still require independent safeguards', () => {
   const member = readFileSync(new URL('../src/NightreamMemberWorkspace.tsx', import.meta.url), 'utf8')
   assert.ok(feature.includes('const normalized = normalizeDateOfBirth(dateOfBirth)'))
