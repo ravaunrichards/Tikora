@@ -111,7 +111,7 @@ async function getFirebaseAccessToken(account: FirebaseServiceAccount) {
 async function sendFirebaseCallNotification(
   account: FirebaseServiceAccount,
   deviceToken: string,
-  payload: { callId: string; callType: string; callerName: string },
+  payload: { type?: string; callId: string; callType?: string; callerName?: string },
 ) {
   const accessToken = await getFirebaseAccessToken(account)
   const sendResponse = await fetch(
@@ -126,10 +126,10 @@ async function sendFirebaseCallNotification(
         message: {
           token: deviceToken,
           data: {
-            type: 'incoming_call',
+            type: payload.type ?? 'incoming_call',
             callId: payload.callId,
-            callType: payload.callType,
-            callerName: payload.callerName,
+            callType: payload.callType ?? '',
+            callerName: payload.callerName ?? '',
           },
           android: { priority: 'HIGH', ttl: '45s' },
         },
@@ -254,6 +254,85 @@ Deno.serve(async (request: Request) => {
       .delete().eq('user_id', auth.user.id).eq('fcm_token', body.token)
     if (error) return response({ error: 'The Android call notification token could not be removed.' }, 503)
     return response({ unregistered: true })
+  }
+
+  if (body.action === 'cancel') {
+    if (!body.callId || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(body.callId)) {
+      return response({ error: 'A valid call ID is required.' }, 400)
+    }
+    const { data: call, error: callError } = await admin.from('tikora_calls')
+      .select('id,caller_id,callee_id,status')
+      .eq('id', body.callId).maybeSingle()
+    if (callError || !call) return response({ error: 'Call not found.' }, 404)
+    if (auth.user.id !== call.caller_id && auth.user.id !== call.callee_id) {
+      return response({ error: 'Only a call participant may cancel its notifications.' }, 403)
+    }
+    if (call.status === 'ringing' || call.status === 'accepted') {
+      return response({ error: 'The call is still active; update its call state before cancelling alerts.' }, 409)
+    }
+
+    const { data: devices, error: devicesError } = await admin.from('tikora_call_push_subscriptions')
+      .select('id,platform,endpoint,p256dh,auth_key,fcm_token')
+      .eq('user_id', call.callee_id)
+    if (devicesError) return response({ error: 'Registered call devices could not be loaded.' }, 503)
+
+    let sent = 0
+    let failed = 0
+    let staleRemoved = 0
+    const webDevices = (devices ?? []).filter((device) => device.platform === 'web')
+    const androidDevices = (devices ?? []).filter((device) => device.platform === 'android')
+
+    if (webDevices.length) {
+      const vapid = getVapidConfig()
+      if (!vapid) failed += webDevices.length
+      else {
+        webpush.setVapidDetails(vapid.subject, vapid.publicKey, vapid.privateKey)
+        const stale: string[] = []
+        for (const device of webDevices) {
+          try {
+            await webpush.sendNotification({
+              endpoint: device.endpoint,
+              keys: { p256dh: device.p256dh, auth: device.auth_key },
+            }, JSON.stringify({ type: 'call_cancelled', callId: call.id }), { TTL: 45, urgency: 'high' })
+            sent += 1
+          } catch (error) {
+            failed += 1
+            const statusCode = (error as { statusCode?: number })?.statusCode
+            if (statusCode === 404 || statusCode === 410) stale.push(device.id)
+          }
+        }
+        if (stale.length) {
+          const { error } = await admin.from('tikora_call_push_subscriptions').delete().in('id', stale)
+          if (!error) staleRemoved += stale.length
+        }
+      }
+    }
+
+    if (androidDevices.length) {
+      let account: FirebaseServiceAccount | null = null
+      try { account = getFirebaseServiceAccount() } catch { account = null }
+      if (!account) failed += androidDevices.length
+      else {
+        const stale: string[] = []
+        for (const device of androidDevices) {
+          try {
+            const result = await sendFirebaseCallNotification(account, device.fcm_token, {
+              type: 'call_cancelled',
+              callId: call.id,
+            })
+            if (result.stale) stale.push(device.id)
+            else sent += 1
+          } catch {
+            failed += 1
+          }
+        }
+        if (stale.length) {
+          const { error } = await admin.from('tikora_call_push_subscriptions').delete().in('id', stale)
+          if (!error) staleRemoved += stale.length
+        }
+      }
+    }
+    return response({ cancelled: true, sent, failed, staleRemoved })
   }
 
   if (body.action === 'dispatch') {
