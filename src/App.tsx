@@ -2299,12 +2299,23 @@ function App() {
     // Never carry an earlier account's administrator state across an account switch.
     setIsAdmin(false)
     setAdminAccessUserId(null)
-    if (!client || !userId) return
+    if (!userId) return
+    if (!client) {
+      setAdminAccessUserId(userId)
+      return
+    }
     void client.from('tikora_admins').select('role').eq('user_id', userId).maybeSingle()
       .then(({ data, error }) => {
         if (cancelled) return
         const role = typeof data?.role === 'string' ? data.role : ''
         setIsAdmin(!error && (role === 'admin' || role === 'super_admin'))
+        setAdminAccessUserId(userId)
+      })
+      .catch(() => {
+        // Resolve to the least-privileged member path instead of leaving the
+        // Nightream access screen waiting forever after a failed role lookup.
+        if (cancelled) return
+        setIsAdmin(false)
         setAdminAccessUserId(userId)
       })
     return () => { cancelled = true }
