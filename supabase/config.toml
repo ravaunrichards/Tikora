@@ -166,3 +166,7 @@ verify_jwt = false
 [functions.nightstream-room-control]
 # Handler validates the TIKORA session and restricts lifecycle operations to Nightstream rooms.
 verify_jwt = false
+
+[functions.nightstream-age-assurance]
+# Handler verifies signed Yoti age notifications and authenticated TIKORA sessions.
+verify_jwt = false
