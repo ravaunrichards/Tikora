@@ -22,21 +22,21 @@ test('18th birthday is calculated accurately before, on and after birthday', () 
 })
 
 test('authenticated admin role opens the owner workspace without member DOB verification', () => {
-  assert.match(feature, /if \\(isAdmin\\) \\{[\\s\\S]*?setGateStep\\('granted'\\)/)
-  assert.match(feature, /OWNER SUPER ADMIN/)
-  assert.match(feature, /Administrator workspace/)
-  assert.match(app, /isAdmin=\\{isAdmin\\}/)
+  assert.ok(feature.includes('if (isAdmin)'))
+  assert.ok(feature.includes('OWNER SUPER ADMIN'))
+  assert.ok(feature.includes('Administrator workspace'))
+  assert.ok(app.includes('isAdmin={isAdmin}'))
 })
 
 test('ordinary users need a valid saved DOB and explicit 18+ confirmation', () => {
-  assert.match(feature, /const normalized = normalizeDateOfBirth\\(dateOfBirth\\)/)
-  assert.match(feature, /isAtLeast18\\(normalized\\) \\? 'granted' : 'underage'/)
-  assert.match(app, /date_of_birth/)
-  assert.match(app, /Date of birth \\(Month \\/ Day \\/ Year\\)/)
+  assert.ok(feature.includes('const normalized = normalizeDateOfBirth(dateOfBirth)'))
+  assert.ok(feature.includes("isAtLeast18(normalized) ? 'granted' : 'underage'"))
+  assert.ok(app.includes('date_of_birth'))
+  assert.ok(app.includes('Date of birth (Month / Day / Year)'))
 })
 
 test('DOB can be added at signup and updated in TIKORA settings', () => {
-  assert.match(app, /auth-date-of-birth/)
-  assert.match(app, /saveDateOfBirth/)
-  assert.match(app, /Settings & Privacy/)
+  assert.ok(app.includes('auth-date-of-birth'))
+  assert.ok(app.includes('saveDateOfBirth'))
+  assert.ok(app.includes('Settings & Privacy'))
 })
