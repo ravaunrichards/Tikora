@@ -47,6 +47,7 @@ test('shares only the current short-lived access token with the exact trusted NE
   assert.match(component, /expiresAt <= Math\.floor\(Date\.now\(\) \/ 1000\)/);
   assert.match(component, /Your TIKORA session has expired/);
   assert.match(component, /TIKORA session expired/);
+  assert.match(component, /if \(ready\) sendSession\(\)/);
   assert.doesNotMatch(component, /refreshToken: session\.refresh_token/);
   assert.match(component, /target\.postMessage\([\s\S]*?NEXORA_ORIGIN/);
 });
