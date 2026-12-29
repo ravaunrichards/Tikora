@@ -105,8 +105,7 @@ try {
     const trigger = category.locator('.menu-accordion-trigger')
     await trigger.waitFor({ state: 'visible' })
     if (await trigger.getAttribute('aria-expanded') !== 'true') await trigger.click()
-    const escapedLabel = label.replace(/[.*+?^${}()|[\]\\]/g, '\\    return category.getByRole('button', { name: label, exact: true }).first()')
-    return category.locator('.menu-destination').filter({ hasText: new RegExp('^\\s*' + escapedLabel + '\\s*›?\\s*
+    return category.locator('.menu-destination').filter({ hasText: label }).first()
   }
 
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -114,8 +113,8 @@ try {
     has: page.locator('.menu-accordion-trigger').filter({ hasText: 'Quick Access' }),
   }).first()
   const quickAccessTrigger = quickAccessSection.locator('.menu-accordion-trigger')
-  const quickAccessHome = quickAccessSection.locator('.menu-destination').filter({ hasText: /^\\s*Home\\s*›?\\s*$/ })
-  const quickAccessForYou = quickAccessSection.locator('.menu-destination').filter({ hasText: /^\\s*For You\\s*›?\\s*$/ })
+    const quickAccessHome = quickAccessSection.getByRole('button', { name: 'Home', exact: true })
+    const quickAccessForYou = quickAccessSection.getByRole('button', { name: 'For You', exact: true })
   await quickAccessTrigger.waitFor({ state: 'visible' })
   if (await quickAccessTrigger.getAttribute('aria-expanded') === 'true') await quickAccessTrigger.click()
   assert.equal(await quickAccessTrigger.getAttribute('aria-expanded'), 'false', 'Quick Access must collapse using the shared category control.')
