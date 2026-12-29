@@ -46,3 +46,8 @@ test('owner administrator bypasses age-assurance service failures for platform a
  const roomAge=rooms.indexOf("from('nightstream_age_assurance')")
  assert.ok(roomAdmin>=0&&roomAge>roomAdmin)
 })
+test('LiveKit and room-control independently reject future-dated age verification',()=>{
+ assert.match(token,/Date\.parse\(age\.verified_at!\)<=Date\.now\(\)/)
+ assert.match(rooms,/Date\.parse\(age\.verified_at!\)<=Date\.now\(\)/)
+ assert.match(rooms,/Date\.parse\(guestAge\.verified_at!\)<=Date\.now\(\)/)
+})
