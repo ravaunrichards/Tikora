@@ -45,7 +45,7 @@ Required Supabase Edge Function secrets:
 The current policy is an owner-approved GLOBAL policy; it does not perform IP-based country detection. Do not enable it until Jamaican privacy/legal review, Yoti provider onboarding and the operator's jurisdiction decision are complete. Until then, every non-owner-admin remains locked.
 
 ## Production release gate — NOT YET DEPLOYED
-Production Supabase migration history currently ends at 239. The canonical manifest already contains TIKORA PROMOTE migrations 240–244, and Nightstream adds 245–248. The standard production release hook applies every missing manifest migration in order. A Nightstream release therefore also applies the unrelated PROMOTE financial/rewards migrations 240–244. Explicit owner approval of that combined production scope is required before merging/deploying.
+Production Supabase migration history now ends at 244; the existing TIKORA PROMOTE migrations 240–244 are already recorded as applied. Nightstream adds migrations 245–248 only. The standard production release hook will apply those four Nightstream migrations in canonical order when the approved PR is merged and the backend release runs.
 
 The Render account currently has Tikora and Tikora_Backup projects but no Nightstream service. The Nightstream Render blueprint has auto-deploy disabled, SPA callback rewrites, baseline security headers and immutable asset caching. The owner must confirm the target Render project and provide the shared TIKORA publishable frontend configuration before creating the service.
 
