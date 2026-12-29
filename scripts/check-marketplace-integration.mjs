@@ -1,0 +1,15 @@
+import { readFileSync, existsSync } from 'node:fs'
+import assert from 'node:assert/strict'
+const read=(path)=>readFileSync(new URL('../'+path,import.meta.url),'utf8')
+assert.ok(existsSync(new URL('../modules/Marketplace/src/App.tsx',import.meta.url)),'Marketplace submodule must be initialized before the TIKORA build')
+const app=read('src/App.tsx')
+const pkg=JSON.parse(read('package.json'))
+const modules=read('.gitmodules')
+const supabase=read('modules/Marketplace/src/lib/supabase.ts')
+assert.ok(modules.includes('path = modules/Marketplace'))
+assert.match(app,/setMarketplaceSupabaseClient\(supabase as any\)/)
+assert.match(app,/MarketplaceApp screen=\{screen as 'marketplace' \| 'buyer-centre' \| 'seller-centre'\}/)
+assert.match(supabase,/setMarketplaceSupabaseClient/)
+assert.ok(pkg.scripts.prebuild.includes('modules/MixWave modules/Marketplace'))
+assert.ok(pkg.scripts.prebuild.includes('check-marketplace-integration'))
+console.log('TIKORA Marketplace submodule, shared account session and route integration checks passed.')

@@ -34,6 +34,10 @@ import { useSavedState } from './lib/storage'
 import { normalizeDateOfBirth } from './lib/age'
 import { useCanonicalProfileAvatar, invalidateCanonicalProfileAvatar } from './lib/profile-avatar'
 import { isSupabaseConfigured, supabase, signInToTikoraAccount, signUpTikoraAccount, completeTikoraPasswordRecovery, hasPendingTikoraPasswordRecovery } from './lib/supabase'
+import { setMarketplaceSupabaseClient } from '../modules/Marketplace/src/lib/supabase'
+
+const MarketplaceApp = lazy(() => import('../modules/Marketplace/src/App'))
+setMarketplaceSupabaseClient(supabase as any)
 import { tikoraApi, refreshTikoraAccessToken } from './lib/api'
 import { recordTikoraLiveDiagnostic, type TikoraLiveDiagnosticContext } from './lib/system-diagnostics'
 import { connectToTikoraRoom, enableTikoraPublisherMedia, startTikoraScreenShare, stopTikoraScreenShare, flipTikoraCamera, setTikoraLandscapeMode, startTikoraLiveVideoEffects, findTikoraLiveRemoteParticipant, getTikoraLiveParticipantUserId, type TikoraLiveVideoEffects, type TikoraVideoQuality, type TikoraLiveMode } from './lib/livekit'
@@ -8604,7 +8608,8 @@ function App() {
           <ScreenRenderBoundary key={screen} screen={screen}>
             <>
 
-          {(screen === 'marketplace' || screen === 'buyer-centre' || screen === 'seller-centre' || screen === 'business-commerce' || screen === 'services-marketplace' || screen === 'commerce-orders') && (session ? <CommerceWorkspace kind="marketplace" activeView={screen as CommerceScreen} onNavigate={(id) => setScreen(id)} onClose={() => setScreen('home')} /> : renderFeatureSignInRequired('TIKORA Marketplace'))}
+          {(screen === 'marketplace' || screen === 'buyer-centre' || screen === 'seller-centre') && (session ? <Suspense fallback={<div className="feature-loading" role="status">Opening TIKORA Marketplace…</div>}><MarketplaceApp screen={screen as 'marketplace' | 'buyer-centre' | 'seller-centre'} /></Suspense> : renderFeatureSignInRequired('TIKORA Marketplace'))}
+          {(screen === 'business-commerce' || screen === 'services-marketplace' || screen === 'commerce-orders') && (session ? <CommerceWorkspace kind="marketplace" activeView={screen as CommerceScreen} onNavigate={(id) => setScreen(id)} onClose={() => setScreen('home')} /> : renderFeatureSignInRequired('TIKORA Marketplace'))}
           {(screen === 'tikpoint-pos' || screen === 'pos-checkout' || screen === 'pos-inventory' || screen === 'pos-sales' || screen === 'pos-customers' || screen === 'pos-reports') && (session ? <CommerceWorkspace kind="pos" activeView={screen as CommerceScreen} onNavigate={(id) => setScreen(id)} onClose={() => setScreen('home')} /> : renderFeatureSignInRequired('TikPoint POS'))}
           {screen === 'admin' && isAdmin && <AdminCentre session={session} profileAvatarUrl={profileAvatarUrl || selectedProfilePhotoUrl || ''} onBackToTikora={() => setScreen('home')} />}
           {screen === 'profile-layout-studio' && <ProfileLayoutStudio savedLayout={profileLayout} selectedLayout={previewProfileLayout} onSelect={setPreviewProfileLayout} onReset={() => setPreviewProfileLayout(profileLayout)} onSave={() => { void saveProfileLayout() }} saving={profileLayoutSaving} onClose={() => setScreen('profile')} profileName={profileDisplayName || 'Your Name'} username={profileUsername || 'yourusername'} bio={profileBio} avatarUrl={selectedProfilePhotoUrl || profileAvatarUrl || defaultAvatarReference} coverUrl={selectedProfileCoverUrl || profileCoverUrl} /> }
