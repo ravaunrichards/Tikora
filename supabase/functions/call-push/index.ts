@@ -183,6 +183,9 @@ Deno.serve(async (request: Request) => {
   if (body.action === 'register_web') {
     const vapid = getVapidConfig()
     if (!vapid) return response({ error: 'Browser push credentials have not been configured by the TIKORA administrator.' }, 503)
+    try { webpush.setVapidDetails(vapid.subject, vapid.publicKey, vapid.privateKey) } catch {
+      return response({ error: 'The browser push VAPID credentials are invalid.' }, 503)
+    }
     const subscription = body.subscription
     if (!subscription?.endpoint || !allowedPushEndpoint(subscription.endpoint) ||
       !subscription.keys?.p256dh || !subscription.keys?.auth) {
@@ -371,11 +374,10 @@ Deno.serve(async (request: Request) => {
       if (!vapid) {
         failed += webDevices.length
       } else {
-        try {
-          webpush.setVapidDetails(vapid.subject, vapid.publicKey, vapid.privateKey)
-        } catch {
-          return response({ error: 'The browser push VAPID credentials are invalid.' }, 503)
-        }
+        let vapidReady = true
+        try { webpush.setVapidDetails(vapid.subject, vapid.publicKey, vapid.privateKey) } catch { vapidReady = false }
+        if (!vapidReady) failed += webDevices.length
+        else {
         const stale: string[] = []
         for (const device of webDevices) {
           try {
@@ -394,6 +396,7 @@ Deno.serve(async (request: Request) => {
         if (stale.length) {
           const { error } = await admin.from('tikora_call_push_subscriptions').delete().in('id', stale)
           if (!error) staleRemoved += stale.length
+        }
         }
       }
     }
