@@ -18,12 +18,15 @@ Deno.serve(async(request:Request)=>{
  const body=await request.json().catch(()=>null) as {roomId?:string}|null
  if(!body?.roomId||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.roomId))return json({error:'Valid Nightstream room ID required'},400)
  const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}})
- const [{data:owner,error:ownerError},{data:age,error:ageError}]=await Promise.all([
-  admin.from('tikora_admins').select('user_id').eq('user_id',auth.user.id).eq('role','super_admin').maybeSingle(),
-  admin.from('nightstream_age_assurance').select('status,jurisdiction_allowed,expires_at').eq('user_id',auth.user.id).maybeSingle()
- ])
- if(ownerError||ageError)return json({error:'Participant eligibility could not be verified'},503)
- const isAdmin=Boolean(owner),validAge=age?.status==='verified'&&age.jurisdiction_allowed===true&&Boolean(age.expires_at)&&Date.parse(age.expires_at!)>Date.now()
+ const {data:owner,error:ownerError}=await admin.from('tikora_admins').select('user_id').eq('user_id',auth.user.id).eq('role','super_admin').maybeSingle()
+ if(ownerError)return json({error:'Administrator access could not be verified'},503)
+ const isAdmin=Boolean(owner)
+ let validAge=false
+ if(!isAdmin){
+  const {data:age,error:ageError}=await admin.from('nightstream_age_assurance').select('status,jurisdiction_allowed,expires_at').eq('user_id',auth.user.id).maybeSingle()
+  if(ageError)return json({error:'Participant eligibility could not be verified'},503)
+  validAge=age?.status==='verified'&&age.jurisdiction_allowed===true&&Boolean(age.expires_at)&&Date.parse(age.expires_at!)>Date.now()
+ }
  if(!isAdmin&&!validAge)return json({error:'Current verified 18+ eligibility is required'},403)
  const {data:room,error:roomError}=await admin.from('nightstream_live_rooms').select('id,room_key,host_id,status').eq('id',body.roomId).maybeSingle()
  if(roomError||!room||!['initializing','live'].includes(room.status))return json({error:'Nightstream room is not available'},404)
