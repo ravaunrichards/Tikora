@@ -113,3 +113,11 @@ test('Nightstream production functions are allowlisted for the canonical Supabas
   }
   assert.deepEqual(manifest, [...manifest].sort())
 })
+
+
+test('Nightstream age-assurance provider function is allowlisted for the canonical Supabase release', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const manifest = JSON.parse(await readFile(new URL('../../../supabase/functions/deploy-manifest.json', import.meta.url), 'utf8'))
+  assert.ok(manifest.includes('nightstream-age-assurance'))
+  assert.deepEqual(manifest, [...manifest].sort())
+})
