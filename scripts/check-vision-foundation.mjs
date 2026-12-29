@@ -43,7 +43,12 @@ assert.doesNotMatch(migration, /stream_url|rtsp_url|camera_password|camera_secre
 assert.ok(app.includes("import TikoraVisionFeature from './TikoraVisionFeature'"), 'Vision must be wired into the TIKORA application.')
 assert.ok(app.includes("'modes-routines' | 'network' | 'vision' | 'themes'"), 'Vision must have a typed application route.')
 assert.ok(app.includes("'modes-routines', 'network', 'vision', 'themes'"), 'Vision must be registered for route persistence.')
-assert.ok(app.includes("'admin', 'academy', 'meetwave', 'gamewave', 'streambay', 'recharge', 'network', 'vision', 'themes'"), 'Vision must use the full-viewport feature shell.')
+const immersiveScreens = app.match(/const immersiveScreens: ReadonlySet<Screen> = new Set\(\[([^\]]+)\]\)/)?.[1] ?? ''
+assert.ok(
+  ['admin', 'academy', 'meetwave', 'gamewave', 'streambay', 'recharge', 'network', 'vision', 'themes']
+    .every((screen) => immersiveScreens.includes("'" + screen + "'")),
+  'Vision must use the full-viewport feature shell.',
+)
 const sessionRequiredScreens = app.match(/const sessionRequiredScreens = new Set<Screen>\(\[([^\]]+)\]\)/)?.[1] ?? ''
 assert.ok(
   ['meetwave', 'gamewave', 'streambay', 'academy', 'recharge', 'network', 'vision', 'money-movement', 'wallet']
