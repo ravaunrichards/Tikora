@@ -5,7 +5,7 @@ const root = process.cwd()
 const read = path => readFileSync(join(root, path), 'utf8')
 const app = read('src/App.tsx')
 const packageJson = JSON.parse(read('package.json'))
-const modules = ['modules/Tikora_Studio/src/TikoraStudioFeature.tsx', 'modules/Tikora_Studio/src/tikora-studio.css', 'modules/Tikora_Studio/src/midi-engine.ts', 'modules/Tikora_Studio/src/course-catalog.ts', 'modules/Tikora_Studio/src/project-archive.ts']
+const modules = ['modules/Tikora_Studio/src/TikoraStudioFeature.tsx', 'modules/Tikora_Studio/src/tikora-studio.css', 'modules/Tikora_Studio/src/midi-engine.ts', 'modules/Tikora_Studio/src/course-catalog.ts', 'modules/Tikora_Studio/src/project-archive.ts', 'modules/Tikora_Studio/src/StudioRoomViewer.tsx']
 for (const path of modules) {
   if (!existsSync(join(root, path))) throw new Error('TIKORA Studio submodule file is missing: ' + path)
 }
@@ -21,7 +21,7 @@ for (const value of required) if (!app.includes(value)) throw new Error('TIKORA 
 if (!packageJson.scripts.prebuild.includes('modules/Tikora_Studio')) throw new Error('TIKORA Studio submodule is not initialized by prebuild.')
 if (!read('.gitmodules').includes('path = modules/Tikora_Studio')) throw new Error('TIKORA Studio submodule is not registered.')
 const feature = read('modules/Tikora_Studio/src/TikoraStudioFeature.tsx')
-for (const value of ['OfflineAudioContext', 'MediaRecorder', 'createStereoPanner', 'createDynamicsCompressor', 'sourceBlob', 'openStudioDatabase', 'audio/wav', 'video/webm', 'AudioLibraryComponent', 'ArtworkEditorComponent', 'VideoEditorComponent', 'midiNotes', 'STUDIO_PITCHES', 'exportStudioMidi', 'importStudioMidi', 'scheduleStudioNote', 'Import MIDI', 'toggleMidiStep', 'MIDI PIANO ROLL & STEP SEQUENCER', 'Export MIDI', 'Import MIDI', 'STUDIO_COURSES', 'selectedLesson', 'Mark lesson complete', 'exportProjectBundle', 'importProjectBundle', 'connectMasterEffects', 'masterReverb', 'masterDelay', 'workspace === \'lyrics\'', 'Songwriting & Lyrics', 'lyrics', 'Export lyrics TXT', 'createStudioZip', 'Export structured ZIP', 'Add song soundtrack', 'musicFile={videoMusicFile}', 'videoSourcePath', 'artworkPaths', 'Video/Source/', 'Artwork/Source/', 'wavBitDepth', 'exportSampleRate', '32-bit float', '24-bit PCM']) {
+for (const value of ['OfflineAudioContext', 'MediaRecorder', 'createStereoPanner', 'createDynamicsCompressor', 'sourceBlob', 'openStudioDatabase', 'audio/wav', 'video/webm', 'AudioLibraryComponent', 'ArtworkEditorComponent', 'VideoEditorComponent', 'midiNotes', 'STUDIO_PITCHES', 'exportStudioMidi', 'importStudioMidi', 'scheduleStudioNote', 'Import MIDI', 'toggleMidiStep', 'MIDI PIANO ROLL & STEP SEQUENCER', 'Export MIDI', 'Import MIDI', 'STUDIO_COURSES', 'selectedLesson', 'Mark lesson complete', 'exportProjectBundle', 'importProjectBundle', 'connectMasterEffects', 'masterReverb', 'masterDelay', 'workspace === \'lyrics\'', 'Songwriting & Lyrics', 'lyrics', 'Export lyrics TXT', 'createStudioZip', 'Export structured ZIP', 'Add song soundtrack', 'musicFile={videoMusicFile}', 'videoSourcePath', 'artworkPaths', 'Video/Source/', 'Artwork/Source/', 'wavBitDepth', 'exportSampleRate', '32-bit float', '24-bit PCM', '3D Studio Room', 'StudioRoomViewer', 'model-viewer', 'tikora-studio-room.glb']) {
   if (!feature.includes(value)) throw new Error('Expected Studio capability implementation is missing: ' + value)
 }
 console.log('TIKORA Studio integration structure checks passed.')
