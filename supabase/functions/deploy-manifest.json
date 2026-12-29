@@ -18,6 +18,7 @@
   "manage-live-participant",
   "meetwave-api",
   "nightstream-access",
+  "nightstream-age-assurance",
   "nightstream-livekit-token",
   "nightstream-room-control",
   "paypal-capture-order",
