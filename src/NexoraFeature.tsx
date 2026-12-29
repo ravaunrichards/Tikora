@@ -22,6 +22,7 @@ export default function NexoraFeature({ session, profile, onClose, onSignOut }: 
   const [frameLoaded, setFrameLoaded] = useState(false);
   const [bridgeError, setBridgeError] = useState('');
   const [frameVersion, setFrameVersion] = useState(0);
+  const [immersive, setImmersive] = useState(false);
 
   const sendSession = useCallback(() => {
     const target = frameRef.current?.contentWindow;
@@ -45,15 +46,18 @@ export default function NexoraFeature({ session, profile, onClose, onSignOut }: 
         setReady(true);
         setBridgeError('');
         sendSession();
+      } else if (message?.type === 'NEXORA_FULLSCREEN_REQUEST' && typeof (event.data as { enabled?: unknown })?.enabled === 'boolean') {
+        setImmersive(Boolean((event.data as { enabled: boolean }).enabled));
       } else if (message?.type === 'NEXORA_SIGNOUT_REQUEST') {
         onSignOut();
       } else if (message?.type === 'NEXORA_CLOSE_REQUEST') {
+        setImmersive(false);
         onClose();
       }
     };
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
-  }, [onSignOut, sendSession]);
+  }, [onClose, onSignOut, sendSession]);
 
   useEffect(() => {
     if (ready) sendSession();
@@ -83,7 +87,7 @@ export default function NexoraFeature({ session, profile, onClose, onSignOut }: 
         : 'Loading NEXORA…';
 
   return (
-    <main className="nexora-feature">
+    <main className={immersive ? "nexora-feature is-immersive" : "nexora-feature"}>
       <header className="nexora-feature-header">
         <div><span className="nexora-feature-mark">N</span><div><b>NEXORA OS</b><small role="status" aria-live="polite" aria-atomic="true">{connectionLabel}</small></div></div>
         <button type="button" onClick={onClose} aria-label="Return to TIKORA Home">Return to TIKORA</button>
@@ -96,7 +100,8 @@ export default function NexoraFeature({ session, profile, onClose, onSignOut }: 
           src={NEXORA_ORIGIN + '/?embedded=1'}
           onLoad={() => { setFrameLoaded(true); sendSession(); }}
           onError={() => setBridgeError('NEXORA could not be loaded. Check the connection and try again.')}
-          allow="clipboard-read; clipboard-write"
+          allow="fullscreen; clipboard-read; clipboard-write"
+          allowFullScreen
           referrerPolicy="strict-origin-when-cross-origin"
         />
         {bridgeError && <div className="nexora-frame-error" role="alert">
