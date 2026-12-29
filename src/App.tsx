@@ -8661,6 +8661,9 @@ function App() {
                     onClose={() => setScreen('home')}
                     supabase={supabase}
                     userId={session.user.id}
+                    liveRoom={liveKitRoom}
+                    liveRoomCanPublish={activeRoom?.canPublish === true && liveConnectionStatus === "connected"}
+                    onOpenLive={() => setScreen("live")}
                   />
                 </Suspense>
               : renderFeatureSignInRequired('MixWave')
