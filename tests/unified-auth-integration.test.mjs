@@ -11,6 +11,8 @@ test('embedded feature routes require the central TIKORA sign-in', async () => {
   for (const screen of ['meetwave', 'gamewave', 'streambay', 'academy', 'recharge', 'network', 'vision', 'money-movement', 'wallet', 'nightream', 'lead-broadcast']) {
     assert.ok(sessionRequiredScreens.includes("'" + screen + "'"), screen + ' must require the central TIKORA session');
   }
+  assert.match(
+    app,
     /if \(!authReady \|\| demoMode \|\| session \|\| !sessionRequiredScreens\.has\(screen\)\) return[\s\S]*?openAuth\('Sign in'\)/,
   );
   assert.match(app, /function renderFeatureSignInRequired\(featureName: string\)/);
