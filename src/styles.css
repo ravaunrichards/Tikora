@@ -653,7 +653,7 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 
 @media (max-width: 680px) {
   body { background: #080a15; }
-  .sidebar { display: none; }
+  .app-frame > .sidebar { display: none; }
   .app-main { margin-left: 0; }
   .topbar { height: 61px; padding: 0 15px; }
   .mobile-brand { display: block; }
