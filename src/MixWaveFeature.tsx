@@ -1,4 +1,5 @@
 import MixWaveWorkspace from '../modules/MixWave/src/MixWaveWorkspace'
+import './mixwave-feature.css'
 
 type Props = {
   profile: { displayName: string; username: string; avatarUrl: string | null }
