@@ -55,3 +55,15 @@ test('DOB can be added at signup and updated in TIKORA settings', () => {
   assert.ok(app.includes('saveDateOfBirth'))
   assert.ok(app.includes('Settings & Privacy'))
 })
+
+
+test('administrator can switch both ways between owner console and member interface without changing the TIKORA session', () => {
+  const member = readFileSync(new URL('../src/NightreamMemberWorkspace.tsx', import.meta.url), 'utf8')
+  assert.ok(feature.includes("useState<'admin' | 'member'>('admin')"))
+  assert.ok(feature.includes("setAdminView('member'); setGateStep('member-workspace')"))
+  assert.ok(feature.includes("onSwitchToAdmin={() => { setAdminView('admin'); setGateStep('granted') }}"))
+  assert.ok(feature.includes("(!isAdmin || adminView === 'member')"))
+  assert.ok(feature.includes('isAdmin={isAdmin}'))
+  assert.ok(member.includes('isAdmin?: boolean'))
+  assert.ok(member.includes('Switch to administrator'))
+})
