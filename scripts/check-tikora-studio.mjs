@@ -1,0 +1,27 @@
+import { readFileSync, existsSync } from 'node:fs'
+import { join } from 'node:path'
+
+const root = process.cwd()
+const read = path => readFileSync(join(root, path), 'utf8')
+const app = read('src/App.tsx')
+const packageJson = JSON.parse(read('package.json'))
+const modules = ['modules/Tikora_Studio/src/TikoraStudioFeature.tsx', 'modules/Tikora_Studio/src/tikora-studio.css']
+for (const path of modules) {
+  if (!existsSync(join(root, path))) throw new Error('TIKORA Studio submodule file is missing: ' + path)
+}
+const required = [
+  "lazy(() => import('../modules/Tikora_Studio/src/TikoraStudioFeature'))",
+  "id: 'music-studio'",
+  "title: 'Music & DJ'",
+  "screenIds: ['music-studio', 'mixwave', 'media-player']",
+  "screen === 'music-studio'",
+  "renderFeatureSignInRequired('TIKORA Studio')",
+]
+for (const value of required) if (!app.includes(value)) throw new Error('TIKORA Studio navigation or route integration is missing: ' + value)
+if (!packageJson.scripts.prebuild.includes('modules/Tikora_Studio')) throw new Error('TIKORA Studio submodule is not initialized by prebuild.')
+if (!read('.gitmodules').includes('path = modules/Tikora_Studio')) throw new Error('TIKORA Studio submodule is not registered.')
+const feature = read('modules/Tikora_Studio/src/TikoraStudioFeature.tsx')
+for (const value of ['OfflineAudioContext', 'MediaRecorder', 'createStereoPanner', 'audio/wav', 'video/webm']) {
+  if (!feature.includes(value)) throw new Error('Expected Studio capability implementation is missing: ' + value)
+}
+console.log('TIKORA Studio integration structure checks passed.')
