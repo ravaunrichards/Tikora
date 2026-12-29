@@ -69,6 +69,21 @@ jobs:
 
       - name: Run automated diagnostics and platform regression tests
         run: npm test
+      - name: Diagnose unexpected migration files after regression tests
+        if: always()
+        run: |
+          echo "Tracked migration files:"
+          git ls-files supabase/migrations | tail -8
+          echo "Working tree migration status:"
+          git status --short -- supabase/migrations
+          echo "Unexpected promotion migration metadata:"
+          if [ -f supabase/migrations/240_TIKORA_PROMOTE_Foundation.sql ]; then
+            stat -c 'size=%s bytes modified=%y' supabase/migrations/240_TIKORA_PROMOTE_Foundation.sql
+            sha256sum supabase/migrations/240_TIKORA_PROMOTE_Foundation.sql
+            sed -n '1,8p' supabase/migrations/240_TIKORA_PROMOTE_Foundation.sql | sed -E 's/(secret|token|password|key)[^=]*=.*/\1=[redacted]/Ig'
+          else
+            echo "No promotion migration artifact present."
+          fi
 
       - name: Verify NEXORA iframe message trust boundary
         run: node --test tests/nexora-bridge.test.mjs
