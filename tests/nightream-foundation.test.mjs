@@ -79,7 +79,7 @@ test('member workspace navigation opens available areas and keeps sensitive serv
 
 test('admin dual-interface switch is visible and reversible from both Nightream interfaces', () => {
   assert.ok(feature.includes('Switch to regular user interface'))
-  assert.ok(feature.includes('onSwitchToAdmin={() =>'))
+  assert.ok(feature.includes('onSwitchToAdmin={() => { setAdminView(\'admin\'); setGateStep(\'granted\') }}'))
   assert.ok(member.includes('Switch to administrator'))
   assert.ok(member.includes('isAdmin && onSwitchToAdmin'))
   assert.ok(styles.includes('.nightream-view-switch'))
