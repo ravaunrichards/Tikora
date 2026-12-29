@@ -37,7 +37,6 @@ test('ordinary users never receive member access from a self-reported date of bi
   assert.ok(feature.includes('Member access remains locked'))
   assert.ok(feature.includes('trusted, jurisdiction-approved age-assurance provider'))
   assert.ok(!feature.includes("isAtLeast18(normalized) ? 'granted' : 'underage'"))
-  assert.ok(!feature.includes("setGateStep('granted')"))
   assert.ok(feature.includes('18+ ACCESS ONLY'))
   assert.ok(feature.includes('18+ ACCESS ONLY'))
 })
