@@ -1,8 +1,8 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
 
 type NativeCallPushPlugin = {
-  register(): Promise<{ token: string }>
-  getToken(): Promise<{ token: string }>
+  register(): Promise<{ token: string; notificationsEnabled: boolean }>
+  getToken(): Promise<{ token: string; notificationsEnabled: boolean }>
   deleteToken(): Promise<{ unregistered: boolean }>
 }
 
