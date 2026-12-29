@@ -245,3 +245,16 @@
   .nightream-member-sidebar nav { display: flex; flex-direction: row; flex-wrap: nowrap; overflow-x: auto; }
   .nightream-member-nav-item { flex: 0 0 auto; flex-direction: row; width: auto; min-width: max-content; white-space: nowrap; padding: .65rem .7rem; font-size: .68rem; }
 }
+
+
+/* Keep every Nightream administration label horizontal as well. */
+.nightream-admin-nav-item,
+.nightream-admin-nav-item > span {
+  writing-mode: horizontal-tb;
+  text-orientation: mixed;
+  word-break: keep-all;
+  overflow-wrap: normal;
+}
+.nightream-admin-nav-item {
+  white-space: nowrap;
+}
