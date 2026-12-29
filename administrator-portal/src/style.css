@@ -77,6 +77,7 @@
 .admin-nav-chevron{width:14px;color:#8e9dbb;font-size:16px;text-align:center;transition:transform .18s ease}
 .admin-nav-chevron.is-open{transform:rotate(180deg)}
 .admin-nav-category-items{display:grid;gap:3px;padding:2px 6px 7px}
+.admin-nav-category-items[hidden]{display:none}
 .admin-nav-category-items .nav-item{min-width:0;padding:9px 10px;border-radius:9px;font-size:11px}
 .admin-nav-category-items .nav-item span{font-size:15px;width:18px;flex:0 0 18px}
 .admin-nav-context{margin:3px 0 0;color:#8f9dbd;font-size:11px}
