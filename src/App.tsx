@@ -6566,6 +6566,15 @@ function App() {
   }
 
   function renderFeatureSignInRequired(featureName: string) {
+    // Do not mistake the short Supabase session-restoration window for a signed-out account.
+    // The shared auth bootstrap sets authReady only after the persisted session has been resolved.
+    if (!authReady) {
+      return (
+        <section className="feature-loading" role="status" aria-live="polite">
+          Restoring your TIKORA session…
+        </section>
+      );
+    }
     return (
       <section className="screen-fallback" role="status" aria-live="polite">
         <div className="screen-fallback-icon" aria-hidden="true">◎</div>
