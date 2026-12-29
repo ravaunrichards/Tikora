@@ -11,8 +11,10 @@ test('Nightream is directly visible in the owner Administrator Centre', () => {
   assert.match(admin, /Current release decision: NO-GO/)
 })
 
-test('Nightream owner panel exposes each release blocker without falsely enabling adult access', () => {
-  for (const status of ['NOT CONFIGURED','REQUIRED','NOT IMPLEMENTED','NOT APPROVED','NOT RUN','LOCKED']) assert.match(admin, new RegExp(status))
-  assert.match(admin, /Adult access[\s\S]*?Disabled/)
-  assert.match(admin, /No Nightream production migration or provider activation has been applied/)
+test('Nightream owner panel distinguishes owner bypass, member DOB check and undeployed services', () => {
+  for (const status of ['NOT CONFIGURED','REQUIRED','NOT IMPLEMENTED','NOT APPROVED','NOT RUN']) assert.match(admin, new RegExp(status))
+  assert.match(admin, /authenticated owner administrator bypasses the member age gate/)
+  assert.match(admin, /valid date of birth showing 18\+/)
+  assert.match(admin, /self-reported DOB eligibility check/)
+  assert.match(admin, /Creator, media and LIVE services are not deployed/)
 })

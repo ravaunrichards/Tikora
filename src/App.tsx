@@ -30,6 +30,7 @@ import {
   type Gift,
 } from './data'
 import { useSavedState } from './lib/storage'
+import { normalizeDateOfBirth } from './lib/age'
 import { useCanonicalProfileAvatar, invalidateCanonicalProfileAvatar } from './lib/profile-avatar'
 import { isSupabaseConfigured, supabase, signInToTikoraAccount, signUpTikoraAccount, completeTikoraPasswordRecovery, hasPendingTikoraPasswordRecovery } from './lib/supabase'
 import { tikoraApi, refreshTikoraAccessToken } from './lib/api'
@@ -1162,6 +1163,10 @@ function App() {
   const [authPasswordVisible, setAuthPasswordVisible] = useState(false)
   const [authDisplayName, setAuthDisplayName] = useState('')
   const [authUsername, setAuthUsername] = useState('')
+  const [authDateOfBirth, setAuthDateOfBirth] = useState('')
+  const [settingsDateOfBirth, setSettingsDateOfBirth] = useState('')
+  const [dateOfBirthSaving, setDateOfBirthSaving] = useState(false)
+  const [dateOfBirthError, setDateOfBirthError] = useState('')
   const [authBusy, setAuthBusy] = useState(false)
   const [authError, setAuthError] = useState('')
   const [authNotice, setAuthNotice] = useState('')
@@ -2300,6 +2305,11 @@ function App() {
       })
     return () => { cancelled = true }
   }, [session?.user.id])
+
+  useEffect(() => {
+    const metadataDate = session?.user.user_metadata?.date_of_birth
+    setSettingsDateOfBirth(typeof metadataDate === 'string' ? metadataDate : '')
+  }, [session?.user.id, session?.user.user_metadata?.date_of_birth])
   
   // Authenticated wallets and gift catalogues are sourced from Supabase, never local demo state.
   useEffect(() => {
@@ -6366,8 +6376,31 @@ function App() {
     setLiveMode('Camera')
   }
 
+  async function saveDateOfBirth() {
+    if (!supabase || !session || dateOfBirthSaving) return
+    const normalized = normalizeDateOfBirth(settingsDateOfBirth)
+    if (!normalized) { setDateOfBirthError('Enter a valid date of birth that is not in the future.'); return }
+    setDateOfBirthSaving(true)
+    setDateOfBirthError('')
+    try {
+      const { data, error } = await supabase.auth.updateUser({ data: { date_of_birth: normalized } })
+      if (error) throw error
+      if (data.user) setSession((current) => current ? { ...current, user: data.user! } : current)
+      setSettingsDateOfBirth(normalized)
+      notify('Date of birth updated on your TIKORA account.')
+    } catch (error) {
+      setDateOfBirthError(error instanceof Error ? error.message : 'Date of birth could not be saved.')
+    } finally {
+      setDateOfBirthSaving(false)
+    }
+  }
+
   async function submitAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (authMode === 'Create account' && !normalizeDateOfBirth(authDateOfBirth)) {
+      setAuthError('Enter a valid date of birth before creating your account.')
+      return
+    }
     if (!supabase) {
       setAuthError('Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to the deployment environment.')
       return
@@ -6387,6 +6420,7 @@ function App() {
           password: authPassword,
           displayName: authDisplayName.trim(),
           username: authUsername.trim(),
+          dateOfBirth: normalizeDateOfBirth(authDateOfBirth)!,
         })
         if (registeredSession) {
           setAuthOpen(false)
@@ -7640,6 +7674,15 @@ function App() {
         <PageHeading eyebrow="MORE · ACCOUNT PREFERENCES" title="Settings and Privacy" subtitle="Control how your profile, activity and Tikora notifications work." action={<button type="button" className="button button-soft" onClick={() => setScreen('more')}>← More</button>} />
         <AccountSwitcherPanel onAddAccount={switchAccount} onNotify={notify} />
         <section className="panel-card">
+          <div className="section-heading-row compact"><div><div className="eyebrow">ACCOUNT DETAILS</div><h2>Date of birth</h2></div><span className="period-chip">Private</span></div>
+          <p className="studio-muted">Your date of birth is stored in your private TIKORA authentication account metadata and is not displayed on your public profile. It is used to calculate age eligibility for age-restricted features.</p>
+          <label className="field-label" htmlFor="tikora-account-date-of-birth">Date of birth (Month / Day / Year)</label>
+          <input id="tikora-account-date-of-birth" className="text-field" type="date" autoComplete="bday" min="1900-01-01" max={new Date().toISOString().slice(0, 10)} value={settingsDateOfBirth} disabled={!session || dateOfBirthSaving} onChange={(event) => { setSettingsDateOfBirth(event.target.value); setDateOfBirthError('') }} />
+          {dateOfBirthError && <p className="auth-error" role="alert">{dateOfBirthError}</p>}
+          <button type="button" className="button button-primary" disabled={!session || dateOfBirthSaving || !normalizeDateOfBirth(settingsDateOfBirth)} onClick={() => void saveDateOfBirth()}>{dateOfBirthSaving ? 'Saving…' : 'Save date of birth'}</button>
+          <p className="studio-note">Changing this date updates your account information. It does not create independent identity or government-document verification.</p>
+        </section>
+        <section className="panel-card">
           <div className="section-heading-row compact"><div><div className="eyebrow">PRIVACY & SAFETY</div><h2>Who can see your activity</h2></div><span className="period-chip">Preferences</span></div>
           <div className="settings-toggle-list">
             <div className="settings-toggle-row"><span><strong>Private profile preference</strong><small>{profilePrivate ? 'Your private-profile preference is saved to your Tikora account.' : 'Your public-profile preference is saved to your Tikora account.'}</small></span><button type="button" className="settings-toggle" aria-label="Toggle private profile preference" aria-pressed={profilePrivate} disabled={!accountPreferencesReady || accountPreferencesSaving} onClick={() => void saveAccountPreferences({ profile_private: !profilePrivate })} /></div>
@@ -8530,7 +8573,7 @@ function App() {
           {screen === 'meetwave' && (session || demoMode)
             ? <MeetWave onClose={() => setScreen('home')} canonicalProfile={{ userId: session?.user.id ?? null, displayName: profileDisplayName, username: profileUsername, avatarUrl: profileAvatarUrl, coverUrl: profileCoverUrl, bio: profileBio }} />
             : screen === 'meetwave' ? renderFeatureSignInRequired('MeetWave') : null}
-          {screen === 'nightream' && (session ? <NightreamFeature userId={session.user.id} isAdmin={isAdmin} onClose={() => setScreen('home')} /> : renderFeatureSignInRequired('Nightream'))}
+          {screen === 'nightream' && (session ? <NightreamFeature userId={session.user.id} isAdmin={isAdmin} dateOfBirth={String(session.user.user_metadata?.date_of_birth ?? '')} onClose={() => setScreen('home')} onOpenSettings={() => setScreen('settings')} /> : renderFeatureSignInRequired('Nightream'))}
           {screen === 'gamewave' && (
             session || demoMode
               ? <TikoraGameWaveFeature
@@ -8711,6 +8754,7 @@ function App() {
         {authMode === 'Create account' && <>
           <label className="field-label" htmlFor="auth-display-name">Display name</label><input id="auth-display-name" className="text-field" value={authDisplayName} onChange={(event) => setAuthDisplayName(event.target.value)} required maxLength={40} />
           <label className="field-label" htmlFor="auth-username">Username</label><input id="auth-username" className="text-field" value={authUsername} onChange={(event) => setAuthUsername(event.target.value.replace(/[^a-zA-Z0-9_]/g, ''))} required minLength={3} maxLength={24} />
+        <label className="field-label" htmlFor="auth-date-of-birth">Date of birth (Month / Day / Year)</label><input id="auth-date-of-birth" className="text-field" type="date" autoComplete="bday" min="1900-01-01" max={new Date().toISOString().slice(0, 10)} value={authDateOfBirth} onChange={(event) => setAuthDateOfBirth(event.target.value)} required />
         </>}
         <label className="field-label" htmlFor="auth-email">Email address</label><input id="auth-email" className="text-field" type="email" autoComplete="email" value={authEmail} onChange={(event) => setAuthEmail(event.target.value)} required />
         <label className="field-label" htmlFor="auth-password">Password</label><div className="password-input-wrap"><input id="auth-password" className="text-field" type={authPasswordVisible ? 'text' : 'password'} autoComplete={authMode === 'Sign in' ? 'current-password' : 'new-password'} value={authPassword} onChange={(event) => setAuthPassword(event.target.value)} minLength={8} required /><button className="password-visibility-toggle" type="button" aria-label={authPasswordVisible ? 'Hide password' : 'Show password'} aria-pressed={authPasswordVisible} title={authPasswordVisible ? 'Hide password' : 'Show password'} onClick={() => setAuthPasswordVisible((visible) => !visible)}>{authPasswordVisible ? '🙈' : '👁️'}</button></div>

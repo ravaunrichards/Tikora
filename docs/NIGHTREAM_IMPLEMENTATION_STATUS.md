@@ -3,7 +3,7 @@
 **Product:** Nightream  
 **Host application:** TIKORA  
 **Branch:** `feature/nightream-adult-platform-foundation`  
-**Status:** Initial frontend foundation committed; production access remains fail-closed.
+**Status:** Initial frontend foundation and account DOB/owner-gate update committed; full creator/media/LIVE production services remain undeployed.
 
 ## Implemented in this branch
 
@@ -12,7 +12,10 @@
 - Reused TIKORA's existing authenticated session; no second auth client or credentials were introduced.
 - Added a premium, responsive Nightream entry screen with explicit Yes/No age declaration.
 - Selecting No exits the feature.
-- Selecting Yes does **not** grant access. It shows a locked state because a trusted age-assurance provider and server-side verification result are not yet configured.
+- Added a private date-of-birth field to account creation and an editable Date of birth section in Settings & Privacy.
+- Selecting Yes checks the saved date of birth. Member access to the Nightream entry shell is granted only when the date is valid and calculates to 18+; missing DOB and under-18 DOB remain blocked.
+- The authenticated TIKORA owner/admin role bypasses the member age gate without a member age-verification step.
+- DOB is self-reported account data and is not represented as independent identity verification. The full creator/media/LIVE services remain undeployed.
 - Added administrator-facing notice describing the required approval dependencies.
 - Added a dedicated Nightream visual stylesheet; existing TIKORA styles and services are not replaced.
 
@@ -42,7 +45,7 @@
 
 - Confirmed the Nightream route, navigation destination, immersive layout registration and central TIKORA sign-in requirement are present in `src/App.tsx`.
 - Confirmed the age screen has separate Yes and No actions.
-- Confirmed Yes transitions to an explicit unavailable/locked state rather than granting access.
+- Added regression coverage for admin bypass, DOB validation, 18th-birthday boundaries, missing/underage DOB handling, and editable account DOB.
 - Confirmed no production migration or provider configuration was changed.
 - Added static regression tests for the route and fail-closed age gate.
 
@@ -50,11 +53,11 @@
 
 This branch is **not** a complete adult platform, is not cleared for production adult access, does not contain an operational creator library, live adult rooms, dating, paid content, payment settlement, age verification or deployed Nightream database policies. These require the blockers above to be resolved and then tested against real provider services.
 
-## Owner Administrator Centre visibility follow-up — 2026-12-28
+## Owner Administrator Centre visibility and age-gate update — 2026-12-28
 
 - Added a dedicated **Nightream management** navigation entry to the private owner Administrator Centre in `administrator-portal/src/UnifiedAdminPortal.tsx`.
 - The owner-only panel lists every known release gate and its current state: age assurance, jurisdiction/legal review, performer identity and consent, moderation, database/RLS/private media, LiveKit authorization, payment-provider approval, creator payouts, privacy/retention, and end-to-end testing.
 - The panel explicitly reports the current **NO-GO / LOCKED** release decision. It is a truthful status register, not a claim that missing provider integrations or operational controls are already implemented.
 - No production migration, provider activation, credential, or adult-access setting was changed. The existing TIKORA session and infrastructure remain unchanged.
 - Added `tests/nightream-admin-visibility.test.mjs` to guard the owner navigation entry and the fail-closed status disclosures.
-- The dashboard change is pending its own CI and merge. It does not deploy or unlock Nightream adult functionality.
+- The owner administrator gate bypass and member DOB eligibility flow are now implemented in the TIKORA frontend branch. The entry shell can open, but the missing creator/media/LIVE services are still not implemented or deployed.

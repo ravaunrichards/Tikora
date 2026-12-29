@@ -280,13 +280,13 @@ export async function signInToTikoraAccount(email: string, password: string): Pr
     clearLocalAuthStorage(pending.storageKey)
   }
 }
-export async function signUpTikoraAccount(input: { email: string; password: string; displayName: string; username: string }): Promise<Session | null> {
+export async function signUpTikoraAccount(input: { email: string; password: string; displayName: string; username: string; dateOfBirth: string }): Promise<Session | null> {
   await ensureInitialized()
   const pending = temporaryClient()
   try {
     const result = await pending.client.auth.signUp({
       email: input.email.trim(), password: input.password,
-      options: { data: { display_name: input.displayName.trim(), username: input.username.trim() } },
+      options: { data: { display_name: input.displayName.trim(), username: input.username.trim(), date_of_birth: input.dateOfBirth } },
     })
     if (result.error) throw result.error
     return result.data.session ? await acceptSession(result.data.session) : null
