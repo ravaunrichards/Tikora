@@ -8,9 +8,9 @@ Nightstream uses the existing TIKORA Supabase Auth project and session. The owne
 All non-administrator users must have a current trusted 18+ age-assurance record with a jurisdiction approval, verified timestamp, and future expiry before accessing any Nightstream data. Missing, expired, rejected, pending, or unverifiable results fail closed. The age-assurance provider and signed callback are not yet integrated, so ordinary user access remains locked.
 
 ## Database source of truth
-The canonical additive Nightstream migrations are:
-- 240_Nightstream_Core.sql — Nightstream profiles, creator profiles, media metadata, LIVE rooms, participant permissions, chat, reports, audit events, RLS, and access helper functions.
-- 241_Nightstream_Private_Media.sql — private Nightstream media bucket and object-level storage policies.
+The canonical additive Nightstream migrations are sequences 245 and 246, following the five existing TIKORA PROMOTE migrations 240–244:
+- 245_Nightstream_Core.sql — Nightstream profiles, creator profiles, media metadata, LIVE rooms, participant permissions, chat, reports, audit events, RLS, and access helper functions.
+- 246_Nightstream_Private_Media.sql — private Nightstream media bucket and object-level storage policies.
 
 These migrations are part of the TIKORA migration manifest and must be materialized using the existing migration tooling. Do not run Supabase CLI migration commands directly from the Nightstream repository. Do not reset the shared database or replay prior migrations. The production project has an established migration history and history-only markers; use the canonical manifest workflow.
 
