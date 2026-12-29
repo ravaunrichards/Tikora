@@ -58,7 +58,7 @@ The canonical migration manifest has been reconciled to these exact hosted versi
 
 ## Verification state
 
-A new check:promote command and CI step assert the core frontend, migration, auth, accounting, admin and safety contracts. The GitHub Actions workflow must finish successfully before the build gate can be marked passed. Local migration replay and live production provider tests are not claimed here.
+A new check:promote command and CI step assert the core frontend, migration, auth, accounting, admin and safety contracts. Main CI run 52625117915 passed, including the Promote contract validation, typecheck, build, migration replay and migration manifest checks. Android and website delivery run 52625117957 passed. Standalone repository CI run 52625604970 passed npm install and npm run build. Production schema and privilege checks confirmed all Promote tables exist with RLS enabled and no direct anon/authenticated table mutation privileges. External payment and advertising provider workflows have not been integrated or live-tested.
 
 ## Production release boundary
 
