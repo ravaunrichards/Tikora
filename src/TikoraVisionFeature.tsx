@@ -134,6 +134,12 @@ export default function TikoraVisionFeature({ session, onClose, onOpenNetwork }:
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [lastRefresh, setLastRefresh] = useState<string | null>(null)
+  const [activeSection, setActiveSection] = useState('tv-overview')
+
+  const navigateToSection = useCallback((sectionId: string) => {
+    setActiveSection(sectionId)
+    document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [])
 
   const selectedCamera = useMemo(
     () => cameras.find((camera) => camera.id === selectedCameraId) ?? null,
@@ -409,12 +415,13 @@ export default function TikoraVisionFeature({ session, onClose, onOpenNetwork }:
         </div>
         <div className="tv-sidebar-label">CONTROL ROOM</div>
         <nav className="tv-sidebar-nav" aria-label="Vision sections">
-          <a className="active" href="#tv-overview"><span>▦</span>Overview</a>
-          <a href="#tv-camera-wall"><span>◫</span>Live camera wall</a>
-          <a href="#tv-sensors"><span>⌁</span>Sensors & automation</a>
-          <a href="#tv-events"><span>◉</span>Events & alerts</a>
-          <a href="#tv-recordings"><span>▣</span>Recording library</a>
-          <a href="#tv-device-readiness"><span>⛓</span>Device readiness</a>
+          <button type="button" className={activeSection === 'tv-overview' ? 'active' : ''} aria-current={activeSection === 'tv-overview' ? 'page' : undefined} onClick={() => navigateToSection('tv-overview')}><span>▦</span>Overview</button>
+          <button type="button" className={activeSection === 'tv-camera-wall' ? 'active' : ''} aria-current={activeSection === 'tv-camera-wall' ? 'page' : undefined} onClick={() => navigateToSection('tv-camera-wall')}><span>◫</span>Live camera wall</button>
+          <button type="button" className={activeSection === 'tv-sensors' ? 'active' : ''} aria-current={activeSection === 'tv-sensors' ? 'page' : undefined} onClick={() => navigateToSection('tv-sensors')}><span>⌁</span>Sensors & automation</button>
+          <button type="button" className={activeSection === 'tv-events' ? 'active' : ''} aria-current={activeSection === 'tv-events' ? 'page' : undefined} onClick={() => navigateToSection('tv-events')}><span>◉</span>Events & alerts</button>
+          <button type="button" className={activeSection === 'tv-recordings' ? 'active' : ''} aria-current={activeSection === 'tv-recordings' ? 'page' : undefined} onClick={() => navigateToSection('tv-recordings')}><span>▣</span>Recording library</button>
+          <button type="button" className={activeSection === 'tv-device-readiness' ? 'active' : ''} aria-current={activeSection === 'tv-device-readiness' ? 'page' : undefined} onClick={() => navigateToSection('tv-device-readiness')}><span>⛓</span>Device readiness</button>
+          <button type="button" className={activeSection === 'tv-gateways' ? 'active' : ''} aria-current={activeSection === 'tv-gateways' ? 'page' : undefined} onClick={() => navigateToSection('tv-gateways')}><span>⌘</span>Gateways</button>
         </nav>
         <div className="tv-sidebar-spacer" />
         <div className="tv-security-note">
