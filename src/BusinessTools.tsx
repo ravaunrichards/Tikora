@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useSavedState } from './lib/storage'
 import { TikoraIcon3D } from './TikoraIcon3D'
-import type { Session } from '@supabase/supabase-js'
 
 type BusinessProfileData = {
   businessName: string
