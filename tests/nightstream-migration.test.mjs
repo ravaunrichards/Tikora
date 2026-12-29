@@ -30,7 +30,7 @@ test('participant read policy avoids recursive self-table RLS',()=>{
  assert.doesNotMatch(core,/select 1 from public\.nightstream_live_participants mine/)
 })
 test('room lifecycle remains service-role controlled',()=>{
- assert.match(core,/Room lifecycle transitions are service-role only/)
+ assert.match(core,/Room lifecycle transitions are service-role only/);assert.match(core,/nightstream_one_active_room_per_host_idx/);assert.match(core,/alter publication supabase_realtime add table public\.nightstream_chat_messages/)
  assert.match(core,/grant select,insert on public\.nightstream_live_rooms to authenticated/)
 })
 test('Nightstream media storage is private and gated by age eligibility',()=>{
