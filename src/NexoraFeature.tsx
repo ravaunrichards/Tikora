@@ -47,6 +47,8 @@ export default function NexoraFeature({ session, profile, onClose, onSignOut }: 
         sendSession();
       } else if (message?.type === 'NEXORA_SIGNOUT_REQUEST') {
         onSignOut();
+      } else if (message?.type === 'NEXORA_CLOSE_REQUEST') {
+        onClose();
       }
     };
     window.addEventListener('message', handleMessage);
