@@ -72,3 +72,14 @@ Do not enable Promotion Coin checkout or external ad delivery until the correspo
 Render rejected creation of the separate `tikora-promote` static site with HTTP 400: the connected Hobby tier is limited to 25 services. The standalone repository is independently buildable and its CI passes, but it does not yet have its own public production URL. The existing TIKORA integrated route remains deployed. A Render plan with capacity or an explicitly authorized alternate hosting target is required to publish the standalone URL.
 
 The standalone app uses the same Supabase project and credentials, but it is a separate browser origin; a user may need to authenticate again on the standalone host until a shared custom-domain session strategy is configured.
+
+
+## Initial programme configuration
+
+The production schema is active, but no initial paid packages or task campaigns were seeded because the supplied references do not define a verified Promotion Coin recharge catalogue and do not specify TIKORA-native task destinations/rewards. The production configuration audit returned:
+- Active Promotion Coin packages: 0
+- Active Earn Coins tasks: 0
+- Referral reward setting: 0 coins
+- Provisioned user Promote wallets: 0 (wallets are created on first use)
+
+This is fail-closed: it avoids inventing prices, granting unapproved rewards or presenting external engagement packages as guaranteed delivery. An authorized TIKORA administrator must create the approved package catalogue, native task destinations/rewards and referral reward amount in the Promote Admin Centre before users can earn/recharge from those catalogues. No checkout can credit purchased coins until payment capture and webhook verification are connected.
