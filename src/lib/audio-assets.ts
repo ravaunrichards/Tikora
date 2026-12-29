@@ -182,6 +182,7 @@ export async function playPreferredAudio(category: TikoraAudioCategory): Promise
     player.pause()
     try { player.currentTime = 0 } catch { /* metadata may not have loaded yet */ }
     player.src = signedUrl
+    player.loop = category === 'ringtones' || category === 'video_call_ringtones'
     player.load()
     activeCategory = category
     await player.play()
@@ -201,6 +202,7 @@ export function stopPreferredAudio() {
   activeCategory = null
   if (!activeAudioPlayer) return
   activeAudioPlayer.pause()
+  activeAudioPlayer.loop = false
   try { activeAudioPlayer.currentTime = 0 } catch { /* safe before metadata */ }
   activeAudioPlayer.removeAttribute('src')
   activeAudioPlayer.load()

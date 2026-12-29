@@ -31,6 +31,7 @@ import {
   type Gift,
 } from './data'
 import { useSavedState } from './lib/storage'
+import { disableTikoraCallPush } from './lib/call-push'
 import { normalizeDateOfBirth } from './lib/age'
 import { useCanonicalProfileAvatar, invalidateCanonicalProfileAvatar } from './lib/profile-avatar'
 import { isSupabaseConfigured, supabase, signInToTikoraAccount, signUpTikoraAccount, completeTikoraPasswordRecovery, hasPendingTikoraPasswordRecovery } from './lib/supabase'
@@ -6553,6 +6554,7 @@ function App() {
 
   async function signOut() {
     if (!supabase) return
+    try { await disableTikoraCallPush(supabase) } catch (error) { console.warn('[Tikora] Could not revoke this device call-push subscription:', error) }
     // Supabase defaults to global sign-out. TIKORA services share one account, so
     // this control must end only this browser/device session.
     const { error } = await supabase.auth.signOut({ scope: 'local' })
@@ -8643,7 +8645,7 @@ function App() {
           {(screen === 'business-commerce' || screen === 'services-marketplace' || screen === 'commerce-orders') && (session ? <CommerceWorkspace kind="marketplace" activeView={screen as CommerceScreen} onNavigate={(id) => setScreen(id)} onClose={() => setScreen('home')} /> : renderFeatureSignInRequired('TIKORA Marketplace'))}
           {(screen === 'tikpoint-pos' || screen === 'pos-checkout' || screen === 'pos-inventory' || screen === 'pos-sales' || screen === 'pos-customers' || screen === 'pos-reports') && (session ? <CommerceWorkspace kind="pos" activeView={screen as CommerceScreen} onNavigate={(id) => setScreen(id)} onClose={() => setScreen('home')} /> : renderFeatureSignInRequired('TikPoint POS'))}
           {screen === 'admin' && isAdmin && <AdminCentre session={session} profileAvatarUrl={profileAvatarUrl || selectedProfilePhotoUrl || ''} onBackToTikora={() => setScreen('home')} />}
-          {screen === 'nexora' && (session ? <NexoraFeature session={session} profile={{ displayName: profileDisplayName, username: profileUsername, avatarUrl: profileAvatarUrl || selectedProfilePhotoUrl || '' }} onClose={() => setScreen('home')} onSignOut={() => { void supabase?.auth.signOut({ scope: 'local' }) }} /> : renderFeatureSignInRequired('NEXORA OS'))}
+          {screen === 'nexora' && (session ? <NexoraFeature session={session} profile={{ displayName: profileDisplayName, username: profileUsername, avatarUrl: profileAvatarUrl || selectedProfilePhotoUrl || '' }} onClose={() => setScreen('home')} onSignOut={() => { void signOut() }} /> : renderFeatureSignInRequired('NEXORA OS'))}
           {screen === 'profile-layout-studio' && <ProfileLayoutStudio savedLayout={profileLayout} selectedLayout={previewProfileLayout} onSelect={setPreviewProfileLayout} onReset={() => setPreviewProfileLayout(profileLayout)} onSave={() => { void saveProfileLayout() }} saving={profileLayoutSaving} onClose={() => setScreen('profile')} profileName={profileDisplayName || 'Your Name'} username={profileUsername || 'yourusername'} bio={profileBio} avatarUrl={selectedProfilePhotoUrl || profileAvatarUrl || defaultAvatarReference} coverUrl={selectedProfileCoverUrl || profileCoverUrl} /> }
           {screen === 'meetwave' && (session || demoMode)
             ? <MeetWave onClose={() => setScreen('home')} canonicalProfile={{ userId: session?.user.id ?? null, displayName: profileDisplayName, username: profileUsername, avatarUrl: profileAvatarUrl, coverUrl: profileCoverUrl, bio: profileBio }} />
