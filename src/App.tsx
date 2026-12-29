@@ -85,6 +85,7 @@ import TikoraGameWaveFeature from './TikoraGameWaveFeature'
 import ShortDrama from './ShortDrama'
 import StreamBayFeature from './StreamBayFeature'
 const MixWaveFeature = lazy(() => import('./MixWaveFeature'))
+const MixWaveChatFeature = lazy(() => import('../modules/MixWave/modules/MixWave_Chat/src/MixWaveChat'))
 const TikoraStudioFeature = lazy(() => import('../modules/Tikora_Studio/src/TikoraStudioFeature'))
 import LeadBroadcastFeature from './LeadBroadcastFeature'
 import TikoraAcademyFeature from './TikoraAcademyFeature'
@@ -105,21 +106,21 @@ import { TikoraIcon3D, TIKORA_ICON_LIBRARY } from './TikoraIcon3D'
 import WallpaperHomeScreen, { applyTikoraSavedAppearance } from './WallpaperHomeScreen'
 import './feature-fullscreen.css'
 
-type Screen = 'admin' | 'profile-layout-studio' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper' | 'meetwave' | 'gamewave' | 'mixwave' | 'music-studio' | 'streambay' | 'academy' | 'short-drama' | 'recharge' | 'contacts' | 'phone' | 'calendar' | 'connections' | 'modes-routines' | 'network' | 'vision' | 'themes' | 'media-player' | 'money-movement' | 'nightream' | 'lead-broadcast' | 'wallet' | 'status' | 'marketplace' | 'buyer-centre' | 'seller-centre' | 'business-commerce' | 'services-marketplace' | 'commerce-orders' | 'tikpoint-pos' | 'pos-checkout' | 'pos-inventory' | 'pos-sales' | 'pos-customers' | 'pos-reports' | 'nexora'
+type Screen = 'admin' | 'profile-layout-studio' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper' | 'meetwave' | 'gamewave' | 'mixwave' | 'mixwave-chat' | 'music-studio' | 'streambay' | 'academy' | 'short-drama' | 'recharge' | 'contacts' | 'phone' | 'calendar' | 'connections' | 'modes-routines' | 'network' | 'vision' | 'themes' | 'media-player' | 'money-movement' | 'nightream' | 'lead-broadcast' | 'wallet' | 'status' | 'marketplace' | 'buyer-centre' | 'seller-centre' | 'business-commerce' | 'services-marketplace' | 'commerce-orders' | 'tikpoint-pos' | 'pos-checkout' | 'pos-inventory' | 'pos-sales' | 'pos-customers' | 'pos-reports' | 'nexora'
 const registeredScreens: readonly Screen[] = [
   'admin', 'profile-layout-studio', 'home', 'for-you', 'discover', 'fan-club', 'live', 'gifts', 'league',
   'inbox', 'profile', 'studio', 'notifications', 'faq', 'more', 'settings',
   'screen-time', 'activity-center', 'offline-videos', 'qr-code', 'business',
-  'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper', 'meetwave', 'gamewave', 'mixwave', 'music-studio', 'streambay', 'academy', 'short-drama', 'recharge', 'contacts', 'phone', 'calendar', 'connections', 'modes-routines', 'network', 'vision', 'themes', 'media-player', 'money-movement', 'wallet', 'status', 'nightream', 'lead-broadcast', 'marketplace', 'buyer-centre', 'seller-centre', 'business-commerce', 'services-marketplace', 'commerce-orders', 'tikpoint-pos', 'pos-checkout', 'pos-inventory', 'pos-sales', 'pos-customers', 'pos-reports', 'nexora',
+  'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper', 'meetwave', 'gamewave', 'mixwave', 'mixwave-chat', 'music-studio', 'streambay', 'academy', 'short-drama', 'recharge', 'contacts', 'phone', 'calendar', 'connections', 'modes-routines', 'network', 'vision', 'themes', 'media-player', 'money-movement', 'wallet', 'status', 'nightream', 'lead-broadcast', 'marketplace', 'buyer-centre', 'seller-centre', 'business-commerce', 'services-marketplace', 'commerce-orders', 'tikpoint-pos', 'pos-checkout', 'pos-inventory', 'pos-sales', 'pos-customers', 'pos-reports', 'nexora',
 ]
 
 const immersiveScreens: ReadonlySet<Screen> = new Set([
-  'admin', 'academy', 'meetwave', 'gamewave', 'mixwave', 'music-studio', 'streambay', 'recharge', 'network', 'vision', 'themes', 'media-player', 'money-movement', 'wallet', 'nightream', 'lead-broadcast', 'marketplace', 'buyer-centre', 'seller-centre', 'business-commerce', 'services-marketplace', 'commerce-orders', 'tikpoint-pos', 'pos-checkout', 'pos-inventory', 'pos-sales', 'pos-customers', 'pos-reports', 'nexora',
+  'admin', 'academy', 'meetwave', 'gamewave', 'mixwave', 'mixwave-chat', 'music-studio', 'streambay', 'recharge', 'network', 'vision', 'themes', 'media-player', 'money-movement', 'wallet', 'nightream', 'lead-broadcast', 'marketplace', 'buyer-centre', 'seller-centre', 'business-commerce', 'services-marketplace', 'commerce-orders', 'tikpoint-pos', 'pos-checkout', 'pos-inventory', 'pos-sales', 'pos-customers', 'pos-reports', 'nexora',
 ])
 
 // Features launched inside TIKORA reuse the one authenticated TIKORA session.
 // Standalone service entry points keep their own shared-provider handoff.
-const sessionRequiredScreens = new Set<Screen>(['meetwave', 'gamewave', 'mixwave', 'music-studio', 'streambay', 'academy', 'recharge', 'network', 'vision', 'money-movement', 'wallet', 'nightream', 'lead-broadcast', 'marketplace', 'buyer-centre', 'seller-centre', 'business-commerce', 'services-marketplace', 'commerce-orders', 'tikpoint-pos', 'pos-checkout', 'pos-inventory', 'pos-sales', 'pos-customers', 'pos-reports', 'nexora'])
+const sessionRequiredScreens = new Set<Screen>(['meetwave', 'gamewave', 'mixwave', 'mixwave-chat', 'music-studio', 'streambay', 'academy', 'recharge', 'network', 'vision', 'money-movement', 'wallet', 'nightream', 'lead-broadcast', 'marketplace', 'buyer-centre', 'seller-centre', 'business-commerce', 'services-marketplace', 'commerce-orders', 'tikpoint-pos', 'pos-checkout', 'pos-inventory', 'pos-sales', 'pos-customers', 'pos-reports', 'nexora'])
 
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
 type LiveVideoQuality = TikoraVideoQuality
@@ -276,6 +277,7 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
   { id: 'gifts', icon: 'gift', label: 'Send gifts' },
   { id: 'inbox', icon: 'chat', label: 'Messages' },
   { id: 'mixwave', icon: 'microphone', label: 'MixWave' },
+  { id: 'mixwave-chat', icon: 'inbox', label: 'MixWave Chat' },
   { id: 'gamewave', icon: 'gaming', label: 'GameWave' },
   { id: 'streambay', icon: 'video', label: 'StreamBay' },
   { id: 'meetwave', icon: 'meetwave', label: 'MeetWave' },
@@ -348,7 +350,7 @@ const menuCategoryDefinitions: { id: string; title: string; icon: string; screen
   { id: 'shopping-commerce', title: 'Shopping & Commerce', icon: 'business', screenIds: ['marketplace', 'buyer-centre', 'seller-centre', 'business-commerce', 'services-marketplace', 'commerce-orders'] },
   { id: 'business-operations', title: 'Business Operations', icon: 'analytics', screenIds: ['tikpoint-pos', 'pos-checkout', 'pos-inventory', 'pos-sales', 'pos-customers', 'pos-reports'] },
   { id: 'community', title: 'Discover & Community', icon: 'friends', screenIds: ['discover', 'league', 'fan-club'] },
-  { id: 'communication', title: 'Communication', icon: 'chat', screenIds: ['inbox', 'meetwave', 'status', 'activity-center', 'contacts', 'phone'] },
+  { id: 'communication', title: 'Communication', icon: 'chat', screenIds: ['inbox', 'mixwave-chat', 'meetwave', 'status', 'activity-center', 'contacts', 'phone'] },
   { id: 'music', title: 'Music & DJ', icon: 'audio', screenIds: ['music-studio', 'mixwave', 'media-player'] },
   { id: 'live', title: 'Live & Entertainment', icon: 'gaming', screenIds: ['streambay', 'gamewave', 'live', 'short-drama', 'gifts'] },
   { id: 'adult', title: 'Nightream · Adults Only', icon: 'live', screenIds: ['nightream'] },
@@ -8650,6 +8652,18 @@ function App() {
                   />
                 </Suspense>
               : renderFeatureSignInRequired('MixWave')
+          )}
+          {screen === 'mixwave-chat' && (
+            session
+              ? <Suspense fallback={<div role="status" style={{ minHeight: '60vh', display: 'grid', placeItems: 'center' }}>Loading MixWave Chat…</div>}>
+                  <MixWaveChatFeature
+                    supabase={supabase!}
+                    userId={session.user.id}
+                    displayName={profileDisplayName || profileUsername}
+                    onClose={() => setScreen('home')}
+                  />
+                </Suspense>
+              : renderFeatureSignInRequired('MixWave Chat')
           )}
           {screen === 'gamewave' && (
             session || demoMode
