@@ -2304,20 +2304,24 @@ function App() {
       setAdminAccessUserId(userId)
       return
     }
-    void client.from('tikora_admins').select('role').eq('user_id', userId).maybeSingle()
-      .then(({ data, error }) => {
+    void (async () => {
+      try {
+        const { data, error } = await client.from('tikora_admins')
+          .select('role')
+          .eq('user_id', userId)
+          .maybeSingle()
         if (cancelled) return
         const role = typeof data?.role === 'string' ? data.role : ''
         setIsAdmin(!error && (role === 'admin' || role === 'super_admin'))
         setAdminAccessUserId(userId)
-      })
-      .catch(() => {
+      } catch {
         // Resolve to the least-privileged member path instead of leaving the
         // Nightream access screen waiting forever after a failed role lookup.
         if (cancelled) return
         setIsAdmin(false)
         setAdminAccessUserId(userId)
-      })
+      }
+    })()
     return () => { cancelled = true }
   }, [session?.user.id])
 
