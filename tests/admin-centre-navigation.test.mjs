@@ -5,16 +5,11 @@ import test from 'node:test'
 const portal = readFileSync(new URL('../administrator-portal/src/UnifiedAdminPortal.tsx', import.meta.url), 'utf8')
 const styles = readFileSync(new URL('../administrator-portal/src/style.css', import.meta.url), 'utf8')
 
-test('all Admin Centre categories expose their destinations on first load', () => {
-  assert.match(portal, /expandedNavCategories,setExpandedNavCategories\]=useState<string\[]>\(navCategories\.map\(category=>category\.id\)\)/)
-})
-
-test('Admin Centre category triggers toggle from current state and expose accessible state', () => {
-  assert.match(portal, /const toggleNavCategory=\(categoryId:string\)=>setExpandedNavCategories\(current=>current\.includes\(categoryId\)\?current\.filter\(id=>id!==categoryId\):\[\.\.\.current,categoryId\]\)/)
-  assert.match(portal, /aria-expanded=\{expanded\}/)
-  assert.match(portal, /aria-controls=\{'admin-nav-'\+category\.id\}/)
-  assert.match(portal, /\{expanded&&<div className="admin-nav-category-items" id=\{'admin-nav-'\+category\.id\}>/)
-  assert.doesNotMatch(portal, /admin-nav-category-items"[^>]*hidden=/)
+test('Admin Centre categories use native disclosure controls to reveal their submenu on tap', () => {
+  assert.match(portal, /<details className=/)
+  assert.match(portal, /<summary className="admin-nav-category-trigger">/)
+  assert.match(portal, /<div className="admin-nav-category-items" id=/)
+  assert.doesNotMatch(portal, /toggleNavCategory|expandedNavCategories/)
 })
 
 test('every Admin Centre destination remains reachable from a category and uses a real button action', () => {
@@ -33,6 +28,7 @@ test('navigation remains scrollable on desktop and touch-operable on mobile', ()
   assert.match(styles, /\.admin-nav-categories\{[^}]*flex:1 1 auto[^}]*min-height:0[^}]*overflow-y:auto/)
   assert.match(styles, /\.sidebar nav\.admin-nav-categories\{[^}]*flex:0 0 auto[^}]*overflow:visible/)
   assert.match(styles, /\.admin-nav-category-trigger\{[^}]*min-height:44px[^}]*touch-action:manipulation/)
+  assert.match(styles, /\.admin-nav-category-trigger\{[^}]*list-style:none[^}]*cursor:pointer/)
   assert.match(styles, /\.admin-nav-category-items\{display:grid/)
 })
 
