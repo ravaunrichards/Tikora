@@ -142,3 +142,156 @@ test("gateway retries cold-start GETs but never retries non-idempotent writes",a
   assert.equal(postCalls,1);
  },"api-gateway",fetchImpl);
 });
+
+
+test("multi-role community runtime dispatches only allowlisted domain roles",async()=>{
+ const anonKey="x."+Buffer.from(JSON.stringify({role:"anon"})).toString("base64url")+".x";
+ const env={
+  SERVICE_ROLE:"community-runtime",
+  SERVICE_ROLES:"social,messaging,notifications,moderation",
+  TIKORA_SHARED_SERVICE_TOKEN:"test-internal-service-token",
+  SUPABASE_URL:"https://supabase.example.test",
+  SUPABASE_ANON_KEY:anonKey
+ };
+ const calls=[];
+ const fetchImpl=async(url,init={})=>{
+  calls.push({url:String(url),init});
+  if(String(url).endsWith("/auth/v1/user"))return new Response(JSON.stringify({id:"11111111-1111-4111-8111-111111111111",email:"user@example.test"}),{status:200});
+  if(String(url).endsWith("/rest/v1/rpc/is_tikora_account_active"))return new Response("true",{status:200});
+  if(String(url).includes("/rest/v1/posts?"))return new Response("[]",{status:200});
+  return new Response("{}",{status:200});
+ };
+ await withServer(env,async base=>{
+  const response=await fetch(base+"/v1/feed",{headers:{
+   authorization:"Bearer test-user-session",
+   "x-tikora-service-token":"test-internal-service-token",
+   "x-tikora-domain-role":"social"
+  }});
+  assert.equal(response.status,200);
+  assert.deepEqual(await response.json(),[]);
+  assert.ok(calls.some(call=>call.url.includes("/rest/v1/posts?")));
+ }, "community-runtime",fetchImpl);
+});
+
+test("multi-role runtime rejects a domain role outside its explicit allowlist",async()=>{
+ let authCalls=0;
+ const env={
+  SERVICE_ROLE:"community-runtime",
+  SERVICE_ROLES:"social,messaging,notifications,moderation",
+  TIKORA_SHARED_SERVICE_TOKEN:"test-internal-service-token"
+ };
+ const fetchImpl=async()=>{authCalls++;return new Response("{}",{status:200});};
+ await withServer(env,async base=>{
+  const response=await fetch(base+"/v1/dashboard",{headers:{
+   "x-tikora-service-token":"test-internal-service-token",
+   "x-tikora-domain-role":"admin"
+  }});
+  assert.equal(response.status,403);
+  assert.equal((await response.json()).error,"domain_role_not_allowed");
+  assert.equal(authCalls,0);
+ }, "community-runtime",fetchImpl);
+});
+
+test("gateway overwrites any client-supplied domain role header",async()=>{
+ const env={
+  TIKORA_SHARED_SERVICE_TOKEN:"test-internal-service-token",
+  SOCIAL_SERVICE_URL:"https://community.example.test"
+ };
+ let forwardedRole=null,forwardedUrl=null;
+ const fetchImpl=async(url,init={})=>{
+  forwardedUrl=String(url);
+  forwardedRole=init.headers?.["x-tikora-domain-role"];
+  return new Response(JSON.stringify({ok:true}),{status:200,headers:{"content-type":"application/json"}});
+ };
+ await withServer(env,async base=>{
+  const response=await fetch(base+"/v1/social/feed",{headers:{"x-tikora-domain-role":"admin"}});
+  assert.equal(response.status,200);
+  assert.equal(forwardedUrl,"https://community.example.test/v1/feed");
+  assert.equal(forwardedRole,"social");
+ }, "api-gateway",fetchImpl);
+});
+
+test("platform status probes a shared multi-role runtime only once",async()=>{
+ const env={TIKORA_SHARED_SERVICE_TOKEN:"test-internal-service-token"};
+ for(const role of ["identity","live","media","commerce","admin"]){
+  env[role.toUpperCase()+"_SERVICE_URL"]="https://"+role+".example.test";
+ }
+ for(const role of ["social","messaging","notifications","moderation"]){
+  env[role.toUpperCase()+"_SERVICE_URL"]="https://community.example.test";
+ }
+ const calls=new Map();
+ const fetchImpl=async url=>{
+  const key=String(url);calls.set(key,(calls.get(key)||0)+1);
+  return new Response(JSON.stringify({status:"ok"}),{status:200});
+ };
+ await withServer(env,async base=>{
+  const response=await fetch(base+"/v1/platform/status");
+  assert.equal(response.status,200);
+  const payload=await response.json();
+  assert.equal(payload.healthyServices,9);
+  assert.equal(calls.size,6);
+  assert.equal(calls.get("https://community.example.test/health"),1);
+ }, "api-gateway",fetchImpl);
+});
+
+
+test("grouped runtime readiness fails closed for malformed or missing role allowlists",async()=>{
+ await withServer({
+  SERVICE_ROLE:"community-runtime",
+  SERVICE_ROLES:"social,,messaging",
+  TIKORA_SHARED_SERVICE_TOKEN:"test-internal-service-token",
+  SUPABASE_URL:"https://supabase.example.test",
+  SUPABASE_ANON_KEY:"x."+Buffer.from(JSON.stringify({role:"anon"})).toString("base64url")+".x"
+ },async base=>{
+  const response=await fetch(base+"/ready");
+  assert.equal(response.status,503);
+  const payload=await response.json();
+  assert.equal(payload.status,"not_ready");
+  assert.ok(payload.missing.includes("SERVICE_ROLES (valid, unique TIKORA role names)"));
+ });
+});
+
+
+test("multi-role capability discovery preserves the existing capabilities array",async()=>{
+ await withServer({
+  SERVICE_ROLE:"community-runtime",
+  SERVICE_ROLES:"social,messaging,notifications,moderation"
+ },async base=>{
+  const response=await fetch(base+"/v1/capabilities");
+  assert.equal(response.status,200);
+  const payload=await response.json();
+  assert.ok(Array.isArray(payload.capabilities));
+  assert.ok(payload.capabilities.includes("public-feed"));
+  assert.ok(payload.capabilitiesByRole.social.includes("public-feed"));
+  assert.deepEqual(payload.serviceRoles,["social","messaging","notifications","moderation"]);
+ }, "community-runtime");
+});
+
+
+test("grouped runtime readiness requires SERVICE_ROLES",async()=>{
+ await withServer({
+  SERVICE_ROLE:"community-runtime",
+  TIKORA_SHARED_SERVICE_TOKEN:"test-internal-service-token",
+  SUPABASE_URL:"https://supabase.example.test",
+  SUPABASE_ANON_KEY:"x."+Buffer.from(JSON.stringify({role:"anon"})).toString("base64url")+".x"
+ },async base=>{
+  const response=await fetch(base+"/ready");
+  assert.equal(response.status,503);
+  const payload=await response.json();
+  assert.ok(payload.missing.includes("SERVICE_ROLES (valid, unique TIKORA role names)"));
+ });
+});
+
+
+test("non-domain release runner roles are not forced to configure SERVICE_ROLES",async()=>{
+ await withServer({
+  SERVICE_ROLE:"backend",
+  TIKORA_SHARED_SERVICE_TOKEN:"test-internal-service-token",
+  SUPABASE_URL:"https://supabase.example.test",
+  SUPABASE_ANON_KEY:"x."+Buffer.from(JSON.stringify({role:"anon"})).toString("base64url")+".x"
+ },async base=>{
+  const response=await fetch(base+"/ready");
+  assert.equal(response.status,200);
+  assert.equal((await response.json()).status,"ready");
+ }, "backend");
+});

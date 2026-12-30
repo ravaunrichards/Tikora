@@ -1,6 +1,6 @@
 # TIKORA Hybrid Render Architecture
 
-**Status:** Proposed; inventory completed read-only on 2026-12-30.  
+**Status:** Implementation branch in progress; production routing remains unchanged.  
 **Branch:** `architecture/hybrid-render-consolidation`  
 **Production changes:** None made by this ADR.
 
@@ -55,20 +55,21 @@ Keep these security and operational boundaries:
 3. **Admin** — privileged administration routes kept isolated.
 4. **Commerce** — payment and wallet-related routes kept isolated.
 5. **Community Runtime** — social, messaging, notifications, and moderation roles, with per-role route dispatch and authorization preserved.
-6. **Live/Media Runtime** — live token and licensed-media routes, with provider credentials restricted to this runtime.
-7. **Backend Release Runner** — guarded Supabase migration/function release workflow; not exposed as a user-facing domain service.
+6. **Live Runtime** — LiveKit token and webhook routes, with LiveKit credentials restricted to this runtime.
+7. **Media Runtime** — licensed-media routes, with licensed-provider credentials restricted to this runtime.
+8. **Backend Release Runner** — guarded Supabase migration/function release workflow; not exposed as a user-facing domain service.
 
-This is a candidate reduction from 11 Render services for the V2 backend/release stack to 7. It is not permission to remove any current service. The existing Render services can be retained while code and configuration are prepared and validated. No other standalone product service is included in this consolidation proposal.
+This is a candidate reduction from 11 Render services for the V2 backend/release stack to 8 by grouping only Social, Messaging, Notifications, and Moderation into one allowlisted Community Runtime. Live and Media remain separate because they have different provider credentials and operational risk. It is not permission to remove any current service. The existing Render services can be retained while code and configuration are prepared and validated. No other standalone product service is included in this consolidation proposal.
 
 ## Required implementation work before any cutover
 
-1. Add explicit multi-role dispatch to the runtime, using a trusted gateway-supplied role header or equivalent allowlisted routing contract. Never trust a client-supplied role header.
+1. Add explicit multi-role dispatch to the runtime, using a gateway-overwritten role header and a per-runtime `SERVICE_ROLES` allowlist. Never trust a client-supplied role header.
 2. Preserve the current per-role route surface and capability responses.
 3. Preserve Supabase JWT validation, account-active checks, RLS, trusted gateway token validation, request IDs, rate/size limits, and fail-closed behavior.
 4. Keep service secrets and provider credentials scoped to the smallest required runtime. Do not copy secrets into Git or expose them in logs.
 5. Add unit/integration tests for every role and every existing route, including negative authorization tests.
 6. Add a configuration validator that fails closed when a gateway target or role mapping is missing.
-7. Test the grouped runtimes on a non-production branch/preview without changing production service configuration.
+7. Test the grouped runtime on the architecture branch and in CI without changing production service configuration.
 8. Compare the current and grouped runtime responses and verify authenticated browser-to-gateway workflows.
 9. Prepare an explicit rollback procedure that restores the current per-role URLs/configuration.
 10. Only after all gates pass, present the exact proposed Render configuration changes for review before applying them.

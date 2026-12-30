@@ -1,6 +1,6 @@
 # Tikora unified backend V2
 
-Ten Render backend web services share one versioned runtime: one API gateway and nine domain services. The React/Vite website remains a separate Render Static Site.
+Ten Render backend web services share one versioned runtime: one API gateway and nine domain services. A separate backend release runner also uses the same versioned directory for guarded releases. The React/Vite website remains a separate Render Static Site.
 
 Request flow: browser -> API Gateway -> Identity / Social / Live / Messaging / Media / Commerce / Notifications / Moderation / Admin -> Supabase using the caller's JWT and RLS. Privileged provider operations continue through the existing Supabase Edge Functions.
 
@@ -34,7 +34,7 @@ Implemented Admin Centre routes:
 
 Media upload and delivery continue to use the existing Supabase Storage buckets and Storage RLS policies; this service does not proxy private media or introduce a second storage provider.
 
-Every backend service requires SERVICE_ROLE, SERVICE_NAME, TIKORA_SERVICE_TOKEN, SUPABASE_URL and SUPABASE_ANON_KEY. The gateway additionally requires IDENTITY_SERVICE_URL, SOCIAL_SERVICE_URL, LIVE_SERVICE_URL, MESSAGING_SERVICE_URL, MEDIA_SERVICE_URL, COMMERCE_SERVICE_URL, NOTIFICATIONS_SERVICE_URL, MODERATION_SERVICE_URL and ADMIN_SERVICE_URL.
+Every user-facing backend service requires SERVICE_ROLE, SERVICE_NAME, TIKORA_SERVICE_TOKEN, SUPABASE_URL and SUPABASE_ANON_KEY. A normal domain service defaults to its single SERVICE_ROLE. A deliberately grouped runtime may set SERVICE_ROLES to a comma-separated allowlist drawn from identity, social, live, messaging, media, commerce, notifications, moderation and admin; the runtime rejects invalid, duplicate, or unlisted roles. The gateway overwrites the x-tikora-domain-role header with the route selected from the URL, and the grouped runtime dispatches only when that role is in SERVICE_ROLES. Never accept a client-provided role header as authoritative. The gateway additionally requires IDENTITY_SERVICE_URL, SOCIAL_SERVICE_URL, LIVE_SERVICE_URL, MESSAGING_SERVICE_URL, MEDIA_SERVICE_URL, COMMERCE_SERVICE_URL, NOTIFICATIONS_SERVICE_URL, MODERATION_SERVICE_URL and ADMIN_SERVICE_URL. Multiple role URLs may point to the same grouped runtime; gateway platform health checks probe each unique target once while reporting health for each logical role.
 
 Operational endpoints: /health, /ready, /v1/service-info, /v1/capabilities. Run npm test for the built-in test suite.
 
@@ -75,3 +75,12 @@ Set the non-secret `TIKORA_GAMEWAVE_MIGRATION_RELEASE_VERSION` to the latest req
 ### Nightstream release scope
 
 Nightstream migrations 246–249 and five Edge Functions are additive to the shared TIKORA Supabase project. The release hook applies every missing canonical manifest migration in sequence and deploys the allowlisted Nightstream functions. Production migration history now ends at 244; PROMOTE migrations 240–244 are already applied. A Nightstream release applies migrations 246–249 only. Nightstream reuses the existing TIKORA Auth session and LiveKit project. The owner super_admin bypasses the Nightstream 18+ gate at all times; every other user remains locked until a current trusted Yoti result and approved global jurisdiction policy are recorded. The provider credentials and legal approval are not configured, and no Nightstream production service is currently deployed.
+
+
+## Hybrid runtime grouping (implementation in progress)
+
+The runtime now supports an explicit `SERVICE_ROLES` allowlist for a grouped domain process. The first intended grouping is Community Runtime with `SERVICE_ROLE=community-runtime` and `SERVICE_ROLES=social,messaging,notifications,moderation`. In Render, the gateway's four corresponding role URL variables would point to the same existing Community Runtime URL. Do not apply those Render URL changes until the branch passes CI and authenticated preview tests.
+
+The gateway overwrites `x-tikora-domain-role` for every forwarded request. The grouped process checks the role against its configured allowlist before entering any domain handler. The gateway health endpoint probes unique target URLs once but still reports each logical role separately.
+
+This code change does not itself consolidate Render services. Keep all existing services running until a reviewed cutover and rollback plan are approved. Live, Media, Identity, Commerce, Admin, API Gateway, and the backend release runner remain separate in the initial target, for eight total V2 backend/release services.
