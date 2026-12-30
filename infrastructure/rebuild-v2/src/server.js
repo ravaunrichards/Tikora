@@ -226,7 +226,7 @@ function makeServer(options={}){
    }
    if(req.method==="GET"&&url.pathname==="/v1/audit-log"){result=await rpc("admin_list_audit_log",auth.authorization);return send(res,result.status,parse(result.body),id);}
   }
-  return send(res,404,{error:"route_not_found",service:role,requestId:id},id);
+  return send(res,404,{error:"route_not_found",service:domainRole,requestId:id},id);
  }
  async function gateway(req,res,url,id){
   if(req.method==="GET"&&url.pathname==="/v1/platform/status"){
