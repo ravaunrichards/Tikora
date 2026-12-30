@@ -400,6 +400,11 @@ jobs:
           supabase/functions/audio-catalog-api/index.ts
           supabase/functions/phase8-evidence-review/index.ts
           supabase/functions/meetwave-api/index.ts
+          supabase/functions/nightstream-access/index.ts
+          supabase/functions/nightstream-admin-control/index.ts
+          supabase/functions/nightstream-age-assurance/index.ts
+          supabase/functions/nightstream-livekit-token/index.ts
+          supabase/functions/nightstream-room-control/index.ts
           supabase/functions/admin-authorize-payout/index.ts
           supabase/functions/paypal-money-in-capture/index.ts
           supabase/functions/paypal-money-in-create/index.ts
