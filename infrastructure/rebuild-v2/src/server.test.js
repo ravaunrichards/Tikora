@@ -250,3 +250,19 @@ test("grouped runtime readiness fails closed for malformed or missing role allow
   assert.ok(payload.missing.includes("SERVICE_ROLES (valid, unique TIKORA role names)"));
  });
 });
+
+
+test("multi-role capability discovery preserves the existing capabilities array",async()=>{
+ await withServer({
+  SERVICE_ROLE:"community-runtime",
+  SERVICE_ROLES:"social,messaging,notifications,moderation"
+ },async base=>{
+  const response=await fetch(base+"/v1/capabilities");
+  assert.equal(response.status,200);
+  const payload=await response.json();
+  assert.ok(Array.isArray(payload.capabilities));
+  assert.ok(payload.capabilities.includes("public-feed"));
+  assert.ok(payload.capabilitiesByRole.social.includes("public-feed"));
+  assert.deepEqual(payload.serviceRoles,["social","messaging","notifications","moderation"]);
+ }, "community-runtime");
+});
