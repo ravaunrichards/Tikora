@@ -55,10 +55,11 @@ Keep these security and operational boundaries:
 3. **Admin** — privileged administration routes kept isolated.
 4. **Commerce** — payment and wallet-related routes kept isolated.
 5. **Community Runtime** — social, messaging, notifications, and moderation roles, with per-role route dispatch and authorization preserved.
-6. **Live/Media Runtime** — live token and licensed-media routes, with provider credentials restricted to this runtime.
-7. **Backend Release Runner** — guarded Supabase migration/function release workflow; not exposed as a user-facing domain service.
+6. **Live Runtime** — LiveKit token and webhook routes, with LiveKit credentials restricted to this runtime.
+7. **Media Runtime** — licensed-media routes, with licensed-provider credentials restricted to this runtime.
+8. **Backend Release Runner** — guarded Supabase migration/function release workflow; not exposed as a user-facing domain service.
 
-This is a candidate reduction from 11 Render services for the V2 backend/release stack to 7. It is not permission to remove any current service. The existing Render services can be retained while code and configuration are prepared and validated. No other standalone product service is included in this consolidation proposal.
+This is a candidate reduction from 11 Render services for the V2 backend/release stack to 8 by grouping only Social, Messaging, Notifications, and Moderation into one allowlisted Community Runtime. Live and Media remain separate because they have different provider credentials and operational risk. It is not permission to remove any current service. The existing Render services can be retained while code and configuration are prepared and validated. No other standalone product service is included in this consolidation proposal.
 
 ## Required implementation work before any cutover
 
