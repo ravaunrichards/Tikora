@@ -266,3 +266,18 @@ test("multi-role capability discovery preserves the existing capabilities array"
   assert.deepEqual(payload.serviceRoles,["social","messaging","notifications","moderation"]);
  }, "community-runtime");
 });
+
+
+test("grouped runtime readiness requires SERVICE_ROLES",async()=>{
+ await withServer({
+  SERVICE_ROLE:"community-runtime",
+  TIKORA_SHARED_SERVICE_TOKEN:"test-internal-service-token",
+  SUPABASE_URL:"https://supabase.example.test",
+  SUPABASE_ANON_KEY:"x."+Buffer.from(JSON.stringify({role:"anon"})).toString("base64url")+".x"
+ },async base=>{
+  const response=await fetch(base+"/ready");
+  assert.equal(response.status,503);
+  const payload=await response.json();
+  assert.ok(payload.missing.includes("SERVICE_ROLES (valid, unique TIKORA role names)"));
+ });
+});
