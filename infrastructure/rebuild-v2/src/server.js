@@ -35,9 +35,10 @@ function resolvePublicSupabaseApiKey(env){const candidates=[env.SUPABASE_PUBLISH
 function makeServer(options={}){
  const env=options.env||process.env, fetcher=options.fetchImpl||fetch;
  const role=options.role||env.SERVICE_ROLE||"api-gateway", name=options.serviceName||env.SERVICE_NAME||"tikora-"+role;
- const configuredRoles=String(env.SERVICE_ROLES||"").split(",").map(value=>value.trim()).filter(Boolean);
+ const rawConfiguredRoles=String(env.SERVICE_ROLES||"");
+ const configuredRoles=rawConfiguredRoles?rawConfiguredRoles.split(",").map(value=>value.trim()):[];
  const serviceRoles=role==="api-gateway"?[]:(configuredRoles.length?configuredRoles:(ROLES.includes(role)?[role]:[]));
- const invalidServiceRoles=configuredRoles.some(value=>!ROLES.includes(value))||new Set(configuredRoles).size!==configuredRoles.length;
+ const invalidServiceRoles=configuredRoles.some(value=>!value||!ROLES.includes(value))||new Set(configuredRoles).size!==configuredRoles.length||(role!=="api-gateway"&&!ROLES.includes(role)&&configuredRoles.length===0);
  const started=Date.now(), registry=serviceRegistry(env), base=String(env.TIKORA_SHARED_SUPABASE_URL||env.SUPABASE_URL||"").replace(/\/+$/,""), anon=resolvePublicSupabaseApiKey(env), secret=env.TIKORA_SHARED_SERVICE_TOKEN||env.TIKORA_SERVICE_TOKEN||"";
  async function userFor(req){const authorization=req.headers.authorization||"";if(!authorization.startsWith("Bearer ")||!base||!anon)return {error:"Authentication required",status:401};const r=await fetcher(base+"/auth/v1/user",{headers:{apikey:anon,authorization},signal:AbortSignal.timeout(8000)});if(!r.ok)return {error:"Invalid or expired session",status:401};const user=await r.json();if(!user||typeof user.id!=="string")return {error:"Invalid session",status:401};const active=await fetcher(base+"/rest/v1/rpc/is_tikora_account_active",{method:"POST",headers:{apikey:anon,authorization,"content-type":"application/json"},body:JSON.stringify({p_user_id:user.id}),signal:AbortSignal.timeout(8000)});if(!active.ok)return {error:"Account status could not be verified",status:503};if(await active.json()!==true)return {error:"This Tikora account is not active",status:403};return {user,authorization};}
  async function rest(path,authorization,init={}){const headers={apikey:anon,authorization,"content-type":"application/json",...(init.headers||{})};const r=await fetcher(base+"/rest/v1/"+path,{...init,headers,signal:AbortSignal.timeout(10000)});return {status:r.status,body:await r.text()};}
