@@ -171,7 +171,7 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 .suggested-info strong, .suggested-info span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .suggested-info strong { font-size: 10px; }
 .suggested-info span { margin-top: 3px; color: #77819d; font-size: 9px; }
-.follow-small { display: grid; place-items: center; width: 27px; height: 27px; border: 1px solid rgba(255,77,134,.28); border-radius: 9px; color: #ff87ac; background: rgba(255,77,134,.10); font-size: 16px; font-weight: 700; }
+.follow-small { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 27px; width: 27px; height: 27px; min-width: 27px; padding: 0; border: 1px solid rgba(255,77,134,.28); border-radius: 9px; color: #ff87ac; background: rgba(255,77,134,.10); font-size: 18px; font-weight: 700; line-height: 1; text-align: center; vertical-align: middle; }
 .follow-small.following { color: var(--cyan); border-color: rgba(74,213,223,.2); background: rgba(74,213,223,.07); }
 .full-link { margin-top: 10px; }
 .progress-card { position: relative; overflow: hidden; background: radial-gradient(circle at 96% 0%, rgba(157,117,255,.17), transparent 40%), linear-gradient(145deg,#191b39,#11162b); }
