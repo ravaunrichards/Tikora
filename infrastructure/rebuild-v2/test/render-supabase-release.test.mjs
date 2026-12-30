@@ -103,3 +103,18 @@ test('the production release requires all GameWave security and gifting migratio
     /must equal the reviewed latest GameWave migration version/,
   )
 })
+
+test('Nightstream production functions are allowlisted for the canonical Supabase release', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const manifest = JSON.parse(await readFile(new URL('../../../supabase/functions/deploy-manifest.json', import.meta.url), 'utf8'))
+  for (const name of ['nightstream-access', 'nightstream-age-assurance', 'nightstream-livekit-token', 'nightstream-room-control']) assert.ok(manifest.includes(name), name + ' must be allowlisted')
+  assert.deepEqual(manifest, [...manifest].sort())
+})
+
+
+test('Nightstream owner admin moderation function is allowlisted for the canonical Supabase release', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const manifest = JSON.parse(await readFile(new URL('../../../supabase/functions/deploy-manifest.json', import.meta.url), 'utf8'))
+  assert.ok(manifest.includes('nightstream-admin-control'))
+  assert.deepEqual(manifest, [...manifest].sort())
+})
