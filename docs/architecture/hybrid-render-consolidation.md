@@ -62,7 +62,7 @@ This is a candidate reduction from 11 Render services for the V2 backend/release
 
 ## Required implementation work before any cutover
 
-1. Add explicit multi-role dispatch to the runtime, using a trusted gateway-supplied role header or equivalent allowlisted routing contract. Never trust a client-supplied role header.
+1. Add explicit multi-role dispatch to the runtime, using a gateway-overwritten role header and a per-runtime `SERVICE_ROLES` allowlist. Never trust a client-supplied role header.
 2. Preserve the current per-role route surface and capability responses.
 3. Preserve Supabase JWT validation, account-active checks, RLS, trusted gateway token validation, request IDs, rate/size limits, and fail-closed behavior.
 4. Keep service secrets and provider credentials scoped to the smallest required runtime. Do not copy secrets into Git or expose them in logs.
