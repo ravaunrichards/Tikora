@@ -1,6 +1,6 @@
 # TIKORA Hybrid Render Architecture
 
-**Status:** Proposed; inventory completed read-only on 2026-12-30.  
+**Status:** Implementation branch in progress; production routing remains unchanged.  
 **Branch:** `architecture/hybrid-render-consolidation`  
 **Production changes:** None made by this ADR.
 
@@ -69,7 +69,7 @@ This is a candidate reduction from 11 Render services for the V2 backend/release
 4. Keep service secrets and provider credentials scoped to the smallest required runtime. Do not copy secrets into Git or expose them in logs.
 5. Add unit/integration tests for every role and every existing route, including negative authorization tests.
 6. Add a configuration validator that fails closed when a gateway target or role mapping is missing.
-7. Test the grouped runtimes on a non-production branch/preview without changing production service configuration.
+7. Test the grouped runtime on the architecture branch and in CI without changing production service configuration.
 8. Compare the current and grouped runtime responses and verify authenticated browser-to-gateway workflows.
 9. Prepare an explicit rollback procedure that restores the current per-role URLs/configuration.
 10. Only after all gates pass, present the exact proposed Render configuration changes for review before applying them.
