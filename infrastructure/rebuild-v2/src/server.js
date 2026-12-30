@@ -35,45 +35,48 @@ function resolvePublicSupabaseApiKey(env){const candidates=[env.SUPABASE_PUBLISH
 function makeServer(options={}){
  const env=options.env||process.env, fetcher=options.fetchImpl||fetch;
  const role=options.role||env.SERVICE_ROLE||"api-gateway", name=options.serviceName||env.SERVICE_NAME||"tikora-"+role;
+ const configuredRoles=String(env.SERVICE_ROLES||"").split(",").map(value=>value.trim()).filter(Boolean);
+ const serviceRoles=role==="api-gateway"?[]:(configuredRoles.length?configuredRoles:(ROLES.includes(role)?[role]:[]));
+ const invalidServiceRoles=configuredRoles.some(value=>!ROLES.includes(value))||new Set(configuredRoles).size!==configuredRoles.length;
  const started=Date.now(), registry=serviceRegistry(env), base=String(env.TIKORA_SHARED_SUPABASE_URL||env.SUPABASE_URL||"").replace(/\/+$/,""), anon=resolvePublicSupabaseApiKey(env), secret=env.TIKORA_SHARED_SERVICE_TOKEN||env.TIKORA_SERVICE_TOKEN||"";
  async function userFor(req){const authorization=req.headers.authorization||"";if(!authorization.startsWith("Bearer ")||!base||!anon)return {error:"Authentication required",status:401};const r=await fetcher(base+"/auth/v1/user",{headers:{apikey:anon,authorization},signal:AbortSignal.timeout(8000)});if(!r.ok)return {error:"Invalid or expired session",status:401};const user=await r.json();if(!user||typeof user.id!=="string")return {error:"Invalid session",status:401};const active=await fetcher(base+"/rest/v1/rpc/is_tikora_account_active",{method:"POST",headers:{apikey:anon,authorization,"content-type":"application/json"},body:JSON.stringify({p_user_id:user.id}),signal:AbortSignal.timeout(8000)});if(!active.ok)return {error:"Account status could not be verified",status:503};if(await active.json()!==true)return {error:"This Tikora account is not active",status:403};return {user,authorization};}
  async function rest(path,authorization,init={}){const headers={apikey:anon,authorization,"content-type":"application/json",...(init.headers||{})};const r=await fetcher(base+"/rest/v1/"+path,{...init,headers,signal:AbortSignal.timeout(10000)});return {status:r.status,body:await r.text()};}
  async function rpc(fn,authorization,payload={}){return rest("rpc/"+fn,authorization,{method:"POST",headers:{"prefer":"return=representation"},body:JSON.stringify(payload)});}
  async function edge(fn,authorization,payload){const r=await fetcher(base+"/functions/v1/"+fn,{method:"POST",headers:{apikey:anon,authorization,"content-type":"application/json"},body:JSON.stringify(payload),signal:AbortSignal.timeout(15000)});return {status:r.status,body:await r.text()};}
- async function domain(req,res,url,id){
+ async function domain(req,res,url,id,domainRole=role){
   const auth=await userFor(req);if(auth.error)return send(res,auth.status,{error:auth.error,requestId:id},id);
   let result;
-  if(role==="identity"&&req.method==="GET"&&url.pathname==="/v1/me"){
+  if(domainRole==="identity"&&req.method==="GET"&&url.pathname==="/v1/me"){
    const p=await rest("profiles?select=id,username,display_name,bio,avatar_url,creator_level,created_at&id=eq."+encodeURIComponent(auth.user.id),auth.authorization);
    if(p.status>=400)return send(res,p.status,{error:"Profile lookup failed",requestId:id},id);
    const w=await rest("wallets?select=coins&user_id=eq."+encodeURIComponent(auth.user.id),auth.authorization);
    return send(res,200,{user:{id:auth.user.id,email:auth.user.email||null},profile:parse(p.body)[0]||null,wallet:w.status<400?(parse(w.body)[0]||null):null},id);
   }
-  if(role==="social"&&req.method==="GET"&&url.pathname==="/v1/feed"){
+  if(domainRole==="social"&&req.method==="GET"&&url.pathname==="/v1/feed"){
    const limit=Math.min(50,Math.max(1,Number(url.searchParams.get("limit")||20)));
    result=await rest("posts?select=id,author_id,body,media_url,media_type,topic,visibility,created_at&visibility=eq.public&order=created_at.desc&limit="+limit,auth.authorization);
    return send(res,result.status,parse(result.body),id);
   }
-  if(role==="notifications"&&req.method==="GET"&&url.pathname==="/v1/notifications"){
+  if(domainRole==="notifications"&&req.method==="GET"&&url.pathname==="/v1/notifications"){
    const limit=Math.min(100,Math.max(1,Number(url.searchParams.get("limit")||30)));
    result=await rest("user_notifications?select=id,notification_type,title,body,reference_id,read_at,created_at&order=created_at.desc&limit="+limit,auth.authorization);
    return send(res,result.status,parse(result.body),id);
   }
-  if(role==="commerce"&&req.method==="GET"&&url.pathname==="/v1/coin-packages"){
+  if(domainRole==="commerce"&&req.method==="GET"&&url.pathname==="/v1/coin-packages"){
    result=await rest("wallet_topup_packages?select=id,label,coins,amount,currency_code,active&active=eq.true&order=amount.asc",auth.authorization);
    return send(res,result.status,parse(result.body),id);
   }
-  if(role==="commerce"&&req.method==="POST"){
+  if(domainRole==="commerce"&&req.method==="POST"){
    const edgeRoutes={"/v1/checkout/orders":"paypal-create-order","/v1/checkout/capture":"paypal-capture-order","/v1/paypal/public-config":"paypal-public-config","/v1/paypal/sandbox-wallet":"paypal-sandbox-wallet"};
    const functionName=edgeRoutes[url.pathname];
    if(functionName){let payload;try{payload=JSON.parse((await bodyOf(req)).toString("utf8"));}catch{return send(res,400,{error:"Invalid JSON body"},id);}
     result=await edge(functionName,auth.authorization,payload);return send(res,result.status,parse(result.body),id);}
   }
-  if(role==="live"&&req.method==="POST"&&url.pathname==="/v1/token"){
+  if(domainRole==="live"&&req.method==="POST"&&url.pathname==="/v1/token"){
    let payload;try{payload=JSON.parse((await bodyOf(req)).toString("utf8"));}catch{return send(res,400,{error:"Invalid JSON body"},id);}
    result=await edge("livekit-token",auth.authorization,payload);return send(res,result.status,parse(result.body),id);
   }
-  if(role==="media"&&req.method==="GET"&&url.pathname==="/v1/music/search"){
+  if(domainRole==="media"&&req.method==="GET"&&url.pathname==="/v1/music/search"){
    const apiKey=env.EPIDEMIC_SOUND_API_KEY||"";
    if(!apiKey)return send(res,503,{error:"licensed_music_provider_not_configured"},id);
    const term=String(url.searchParams.get("term")||"").slice(0,500);
@@ -84,7 +87,7 @@ function makeServer(options={}){
    const payload=await upstream.text();
    return send(res,upstream.status,parse(payload),id);
   }
-  if(role==="media"&&req.method==="GET"&&url.pathname==="/v1/music/collections"){
+  if(domainRole==="media"&&req.method==="GET"&&url.pathname==="/v1/music/collections"){
    const apiKey=env.EPIDEMIC_SOUND_API_KEY||"";
    if(!apiKey)return send(res,503,{error:"licensed_music_provider_not_configured"},id);
    const limit=Math.min(20,Math.max(1,Number(url.searchParams.get("limit")||20)));
@@ -93,7 +96,7 @@ function makeServer(options={}){
    return send(res,upstream.status,parse(await upstream.text()),id);
   }
   const musicDownload=url.pathname.match(/^\/v1\/music\/tracks\/([A-Za-z0-9_-]{1,64})\/download$/);
-  if(role==="media"&&req.method==="GET"&&musicDownload){
+  if(domainRole==="media"&&req.method==="GET"&&musicDownload){
    const apiKey=env.EPIDEMIC_SOUND_API_KEY||"";
    if(!apiKey)return send(res,503,{error:"licensed_music_provider_not_configured"},id);
    const quality=url.searchParams.get("quality")==="normal"?"normal":"high";
@@ -109,7 +112,7 @@ function makeServer(options={}){
    res.writeHead(200,{"content-type":"audio/mpeg","content-length":bytes.length,"cache-control":"private, no-store","x-content-type-options":"nosniff","x-request-id":id});
    return res.end(bytes);
   }
-  if(role==="media"&&req.method==="POST"&&url.pathname==="/v1/music/usage"){
+  if(domainRole==="media"&&req.method==="POST"&&url.pathname==="/v1/music/usage"){
    const apiKey=env.EPIDEMIC_SOUND_API_KEY||"";
    if(!apiKey)return send(res,503,{error:"licensed_music_provider_not_configured"},id);
    let payload;try{payload=JSON.parse((await bodyOf(req)).toString("utf8"));}catch{return send(res,400,{error:"Invalid JSON body"},id);}
@@ -123,7 +126,7 @@ function makeServer(options={}){
   }
   const jsonBody=async()=>{try{const raw=await bodyOf(req);return raw.length?JSON.parse(raw.toString("utf8")):{};}catch{return null;}};
   const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-  if(role==="messaging"){
+  if(domainRole==="messaging"){
    if(req.method==="GET"&&url.pathname==="/v1/conversations"){
     const limit=Math.min(200,Math.max(1,Number(url.searchParams.get("limit")||100)));
     result=await rest("dm_messages?select=id,sender_id,recipient_id,body,media_path,media_type,created_at,read_at&or=(sender_id.eq."+auth.user.id+",recipient_id.eq."+auth.user.id+")&order=created_at.desc&limit="+limit,auth.authorization);
@@ -189,7 +192,7 @@ function makeServer(options={}){
     return send(res,result.status,parse(result.body),id);
    }
   }
-  if(role==="moderation"){
+  if(domainRole==="moderation"){
    if(req.method==="POST"&&url.pathname==="/v1/reports"){
     const payload=await jsonBody();if(!payload)return send(res,400,{error:"Invalid JSON body"},id);
     if(!uuidPattern.test(String(payload.reported_user_id||"")))return send(res,400,{error:"A valid reported_user_id is required"},id);
@@ -201,7 +204,7 @@ function makeServer(options={}){
     return send(res,result.status,parse(result.body),id);
    }
   }
-  if(role==="admin"){
+  if(domainRole==="admin"){
    if(req.method==="GET"&&url.pathname==="/v1/dashboard"){result=await rpc("admin_get_dashboard",auth.authorization);return send(res,result.status,parse(result.body),id);}
    if(req.method==="GET"&&url.pathname==="/v1/reports"){result=await rpc("admin_list_reports",auth.authorization);return send(res,result.status,parse(result.body),id);}
    const reportMatch=url.pathname.match(/^\/v1\/reports\/([0-9a-f-]{36})$/i);
@@ -226,7 +229,9 @@ function makeServer(options={}){
  }
  async function gateway(req,res,url,id){
   if(req.method==="GET"&&url.pathname==="/v1/platform/status"){
-   const checks=await Promise.all(ROLES.map(async r=>{if(!registry[r])return {service:r,status:"not_configured"};try{const h=await fetchWithRetry(fetcher,registry[r]+"/health",{}, {timeoutMs:15000,retries:1});return {service:r,status:h.ok?"healthy":"unhealthy",httpStatus:h.status};}catch{return {service:r,status:"unreachable"};}}));
+   const targets=[...new Set(Object.values(registry).filter(Boolean))];
+   const healthByTarget=Object.fromEntries(await Promise.all(targets.map(async target=>{try{const h=await fetchWithRetry(fetcher,target+"/health",{}, {timeoutMs:15000,retries:1});return [target,{status:h.ok?"healthy":"unhealthy",httpStatus:h.status}];}catch{return [target,{status:"unreachable"}];}})));
+   const checks=ROLES.map(r=>!registry[r]?{service:r,status:"not_configured"}:{service:r,...healthByTarget[registry[r]]});
    const healthy=checks.filter(x=>x.status==="healthy").length, configured=checks.every(x=>x.status!=="not_configured");
    return send(res,configured&&healthy===ROLES.length?200:503,{platform:"Tikora",architecture:"unified-api-gateway",services:checks,healthyServices:healthy,totalServices:ROLES.length,status:configured&&healthy===ROLES.length?"healthy":"degraded"},id);
   }
@@ -234,7 +239,7 @@ function makeServer(options={}){
   if(!match)return send(res,404,{error:"route_not_found",requestId:id},id);
   if(!["GET","POST","PATCH","DELETE"].includes(req.method))return send(res,405,{error:"method_not_allowed",requestId:id},id);
   const target=registry[match[1]];if(!target)return send(res,503,{error:"service_not_configured",service:match[1],requestId:id},id);
-  const headers={"x-tikora-service-token":secret,"x-request-id":id};
+  const headers={"x-tikora-service-token":secret,"x-request-id":id,"x-tikora-domain-role":match[1]};
   if(req.headers.authorization)headers.authorization=req.headers.authorization;
   if(req.headers["content-type"])headers["content-type"]=req.headers["content-type"];
   const body=["GET","HEAD"].includes(req.method)?undefined:await bodyOf(req);
@@ -279,17 +284,21 @@ function makeServer(options={}){
      const notReady=missingServices.length>0||missingConfiguration.length>0;
      return send(res,notReady?503:200,{status:notReady?"not_ready":"ready",missingServices,missingConfiguration},id);
     }
-    const missing=[!secret&&"TIKORA_SHARED_SERVICE_TOKEN",!base&&"TIKORA_SHARED_SUPABASE_URL",!anon&&"SUPABASE_PUBLISHABLE_API_KEY (or SUPABASE_PUBLIC_ANON_API_KEY)"].filter(Boolean);
-    return send(res,missing.length?503:200,{status:missing.length?"not_ready":"ready",missing},id);
+    const missing=[!secret&&"TIKORA_SHARED_SERVICE_TOKEN",!base&&"TIKORA_SHARED_SUPABASE_URL",!anon&&"SUPABASE_PUBLISHABLE_API_KEY (or SUPABASE_PUBLIC_ANON_API_KEY)",invalidServiceRoles&&"SERVICE_ROLES (valid, unique TIKORA role names)"].filter(Boolean);
+    return send(res,missing.length?503:200,{status:missing.length?"not_ready":"ready",missing,serviceRoles},id);
    }
-   if(req.method==="GET"&&url.pathname==="/v1/service-info")return send(res,200,{service:name,role,version:env.RELEASE_VERSION||"2.0.0",implementationStatus:"unified-routing",gateway:role==="api-gateway"},id);
+   if(req.method==="GET"&&url.pathname==="/v1/service-info")return send(res,200,{service:name,role,serviceRoles:role==="api-gateway"?ROLES:serviceRoles,version:env.RELEASE_VERSION||"2.0.0",implementationStatus:"hybrid-multi-role-routing",gateway:role==="api-gateway"},id);
    if(req.method==="GET"&&url.pathname==="/v1/capabilities"){
     const map={"api-gateway":["service-discovery","authenticated-routing","platform-health"],identity:["supabase-session-verification","profile","wallet-summary"],social:["public-feed"],live:["livekit-token-via-supabase-edge-function"],commerce:["coin-packages","paypal-checkout-via-supabase-edge-function","paypal-capture-via-supabase-edge-function","paypal-public-config","sandbox-wallet"],notifications:["user-notifications"],messaging:["direct-messages","conversation-list","read-receipts","inbox-preferences","user-block-controls"],moderation:["user-reports","report-history"],admin:["moderation-queue","account-status-controls","admin-audit-log","admin-dashboard"],media:["licensed-music-catalogue","licensed-track-download","licensed-export-reporting"]};
-    return send(res,200,{service:role,capabilities:map[role]||["authenticated-service-boundary"]},id);
+    const selectedRoles=role==="api-gateway"?ROLES:serviceRoles;
+    const capabilities=Object.fromEntries(selectedRoles.map(serviceRole=>[serviceRole,map[serviceRole]||["authenticated-service-boundary"]]));
+    return send(res,200,{service:role,serviceRoles:selectedRoles,capabilities:role==="api-gateway"?(map[role]||["service-discovery","authenticated-routing","platform-health"]):capabilities},id);
    }
    if(role==="api-gateway"){if(!secret)return send(res,503,{error:"gateway_service_token_not_configured",requestId:id},id);return await gateway(req,res,url,id);}
    if(!equalSecret(req.headers["x-tikora-service-token"],secret))return send(res,401,{error:"trusted_gateway_required",requestId:id},id);
-   return await domain(req,res,url,id);
+   const requestedRole=String(req.headers["x-tikora-domain-role"]||role);
+   if(invalidServiceRoles||!serviceRoles.includes(requestedRole))return send(res,403,{error:"domain_role_not_allowed",requestId:id},id);
+   return await domain(req,res,url,id,requestedRole);
   }catch(error){const status=Number.isInteger(error.statusCode)?error.statusCode:502;console.error(JSON.stringify({event:"request_failed",service:name,requestId:id,message:error.message||"unknown_error"}));return send(res,status,{error:status===413?"payload_too_large":"upstream_unavailable",requestId:id},id);}
  });
  return server;
