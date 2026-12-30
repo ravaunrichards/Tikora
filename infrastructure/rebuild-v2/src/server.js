@@ -288,12 +288,13 @@ function makeServer(options={}){
     const missing=[!secret&&"TIKORA_SHARED_SERVICE_TOKEN",!base&&"TIKORA_SHARED_SUPABASE_URL",!anon&&"SUPABASE_PUBLISHABLE_API_KEY (or SUPABASE_PUBLIC_ANON_API_KEY)",invalidServiceRoles&&"SERVICE_ROLES (valid, unique TIKORA role names)"].filter(Boolean);
     return send(res,missing.length?503:200,{status:missing.length?"not_ready":"ready",missing,serviceRoles},id);
    }
-   if(req.method==="GET"&&url.pathname==="/v1/service-info")return send(res,200,{service:name,role,serviceRoles:role==="api-gateway"?ROLES:serviceRoles,version:env.RELEASE_VERSION||"2.0.0",implementationStatus:"hybrid-multi-role-routing",gateway:role==="api-gateway"},id);
+   if(req.method==="GET"&&url.pathname==="/v1/service-info")return send(res,200,{service:name,role,serviceRoles:role==="api-gateway"?ROLES:serviceRoles,version:env.RELEASE_VERSION||"2.0.0",implementationStatus:"unified-routing",gateway:role==="api-gateway"},id);
    if(req.method==="GET"&&url.pathname==="/v1/capabilities"){
     const map={"api-gateway":["service-discovery","authenticated-routing","platform-health"],identity:["supabase-session-verification","profile","wallet-summary"],social:["public-feed"],live:["livekit-token-via-supabase-edge-function"],commerce:["coin-packages","paypal-checkout-via-supabase-edge-function","paypal-capture-via-supabase-edge-function","paypal-public-config","sandbox-wallet"],notifications:["user-notifications"],messaging:["direct-messages","conversation-list","read-receipts","inbox-preferences","user-block-controls"],moderation:["user-reports","report-history"],admin:["moderation-queue","account-status-controls","admin-audit-log","admin-dashboard"],media:["licensed-music-catalogue","licensed-track-download","licensed-export-reporting"]};
     const selectedRoles=role==="api-gateway"?ROLES:serviceRoles;
-    const capabilities=Object.fromEntries(selectedRoles.map(serviceRole=>[serviceRole,map[serviceRole]||["authenticated-service-boundary"]]));
-    return send(res,200,{service:role,serviceRoles:selectedRoles,capabilities:role==="api-gateway"?(map[role]||["service-discovery","authenticated-routing","platform-health"]):capabilities},id);
+    const capabilitiesByRole=Object.fromEntries(selectedRoles.map(serviceRole=>[serviceRole,map[serviceRole]||["authenticated-service-boundary"]]));
+    const capabilities=role==="api-gateway"?(map[role]||["service-discovery","authenticated-routing","platform-health"]):[...new Set(Object.values(capabilitiesByRole).flat())];
+    return send(res,200,{service:role,serviceRoles:selectedRoles,capabilities,capabilitiesByRole},id);
    }
    if(role==="api-gateway"){if(!secret)return send(res,503,{error:"gateway_service_token_not_configured",requestId:id},id);return await gateway(req,res,url,id);}
    if(!equalSecret(req.headers["x-tikora-service-token"],secret))return send(res,401,{error:"trusted_gateway_required",requestId:id},id);
