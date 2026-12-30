@@ -281,3 +281,17 @@ test("grouped runtime readiness requires SERVICE_ROLES",async()=>{
   assert.ok(payload.missing.includes("SERVICE_ROLES (valid, unique TIKORA role names)"));
  });
 });
+
+
+test("non-domain release runner roles are not forced to configure SERVICE_ROLES",async()=>{
+ await withServer({
+  SERVICE_ROLE:"backend",
+  TIKORA_SHARED_SERVICE_TOKEN:"test-internal-service-token",
+  SUPABASE_URL:"https://supabase.example.test",
+  SUPABASE_ANON_KEY:"x."+Buffer.from(JSON.stringify({role:"anon"})).toString("base64url")+".x"
+ },async base=>{
+  const response=await fetch(base+"/ready");
+  assert.equal(response.status,200);
+  assert.equal((await response.json()).status,"ready");
+ }, "backend");
+});
