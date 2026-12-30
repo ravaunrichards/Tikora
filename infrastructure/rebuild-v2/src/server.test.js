@@ -233,3 +233,20 @@ test("platform status probes a shared multi-role runtime only once",async()=>{
   assert.equal(calls.get("https://community.example.test/health"),1);
  }, "api-gateway",fetchImpl);
 });
+
+
+test("grouped runtime readiness fails closed for malformed or missing role allowlists",async()=>{
+ await withServer({
+  SERVICE_ROLE:"community-runtime",
+  SERVICE_ROLES:"social,,messaging",
+  TIKORA_SHARED_SERVICE_TOKEN:"test-internal-service-token",
+  SUPABASE_URL:"https://supabase.example.test",
+  SUPABASE_ANON_KEY:"x."+Buffer.from(JSON.stringify({role:"anon"})).toString("base64url")+".x"
+ },async base=>{
+  const response=await fetch(base+"/ready");
+  assert.equal(response.status,503);
+  const payload=await response.json();
+  assert.equal(payload.status,"not_ready");
+  assert.ok(payload.missing.includes("SERVICE_ROLES (valid, unique TIKORA role names)"));
+ });
+});
