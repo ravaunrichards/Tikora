@@ -553,7 +553,7 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 .stage-caption .pulse-dot { width: 5px; height: 5px; flex-basis: 5px; }
 .room-control-bar { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 0 3px; }
 .room-control { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 61px; min-height: 55px; border: 1px solid rgba(190,203,255,.12); border-radius: 11px; color: #bdc6dc; background: rgba(255,255,255,.04); }
-.room-control > span { font-size: 17px; }
+.room-control > span { display: grid; place-items: center; font-size: 17px; line-height: 1; }
 .room-control small { color: #8995b2; font-size: 8px; }
 .room-control.active { color: #ffd5e2; border-color: rgba(255,77,134,.32); background: rgba(255,77,134,.13); }
 .room-control.muted { color: #ff829c; border-color: rgba(255,77,134,.3); background: rgba(255,77,134,.10); }
