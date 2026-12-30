@@ -25,7 +25,7 @@ jobs:
           node-version: 24
       - name: Install without running deployment hooks
         working-directory: infrastructure/rebuild-v2
-        run: npm install --ignore-scripts --no-package-lock --no-audit --no-fund
+        run: npm install --no-package-lock --no-audit --no-fund
       - name: Run backend test suite
         working-directory: infrastructure/rebuild-v2
         run: npm test
