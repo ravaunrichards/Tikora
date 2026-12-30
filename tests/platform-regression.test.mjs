@@ -174,9 +174,13 @@ test('direct-message creation derives sender identity from the authenticated ses
 
 test('direct-message reads and read receipts remain scoped to the two participants', () => {
   const source = read('infrastructure/rebuild-v2/src/server.js');
-  const messagingStart = source.indexOf('if(role==="messaging")');
-  const moderationStart = source.indexOf('if(role==="moderation")', messagingStart);
-  assert.ok(messagingStart >= 0 && moderationStart > messagingStart);
+  const messagingStart = source.indexOf('if(domainRole==="messaging")') >= 0
+    ? source.indexOf('if(domainRole==="messaging")')
+    : source.indexOf('if(role==="messaging")');
+  const moderationStart = source.indexOf('if(domainRole==="moderation")', messagingStart) >= 0
+    ? source.indexOf('if(domainRole==="moderation")', messagingStart)
+    : source.indexOf('if(role==="moderation")', messagingStart);
+  assert.ok(messagingStart >= 0 && moderationStart > messagingStart, 'messaging and moderation route blocks must remain ordered in single-role and hybrid runtimes.');
   const routes = source.slice(messagingStart, moderationStart);
   assert.match(routes, /sender_id\.eq\.\s*"?\+auth\.user\.id/);
   assert.match(routes, /recipient_id\.eq\.\s*"?\+auth\.user\.id/);
