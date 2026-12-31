@@ -283,18 +283,28 @@ export function giftArtworkFallback(giftId: string, coinCost: number) {
   )
 }
 
+const tikoraGiftPrototypeIds = [
+  'gift-abyssal-sovereign',
+  'gift-veloce-aether-gt',
+  'gift-embermane-crown',
+  'gift-astral-meridian',
+  'gift-tempest-regent',
+] as const
+
+function tikoraGiftPrototypeForId(giftId: string) {
+  return tikoraGiftPrototypeIds[stableHash(giftId) % tikoraGiftPrototypeIds.length]
+}
+
 export function giftArtworkAsset(giftId: string, coinCost: number) {
   void coinCost
-  const hash = stableHash(giftId)
-  const prototypeAssets = [
-    'gift-abyssal-sovereign',
-    'gift-veloce-aether-gt',
-    'gift-embermane-crown',
-    'gift-astral-meridian',
-    'gift-tempest-regent',
-  ]
-  const prototype = prototypeAssets[hash % prototypeAssets.length]
+  const prototype = tikoraGiftPrototypeForId(giftId)
   return 'https://raw.githubusercontent.com/ravaunrichards/Tikora_Original_Assets/main/assets/live-gifts/' + prototype + '/prototype/preview.png'
+}
+
+/** Interactive GLB concept model for the deterministic prototype preview shown with a gift. */
+export function giftModelAsset(giftId: string) {
+  const prototype = tikoraGiftPrototypeForId(giftId)
+  return 'https://raw.githubusercontent.com/ravaunrichards/Tikora_Original_Assets/main/assets/live-gifts/' + prototype + '/prototype/model.glb'
 }
 
 const progressionLabels = ['Spark', 'Ember', 'Crest', 'Aegis', 'Luminary', 'Sovereign', 'Mythic', 'Eternal', 'Ascendant', 'Apex']
