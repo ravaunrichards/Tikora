@@ -302,7 +302,6 @@ export const gifterRewardsReference = dataSvg(
   [5, 15, 25, 35, 50].map((level, index) => '<g transform="translate(' + (25 + index * 98) + ' 16)"><path d="M44 0 79 14 79 57 44 86 9 57 9 14z" fill="' + badgePalettes[Math.floor((level - 1) / 5)][0] + '" stroke="' + badgePalettes[Math.floor((level - 1) / 5)][2] + '" stroke-width="3"/><path d="M44 12 62 41 44 63 26 41z" fill="' + badgePalettes[Math.floor((level - 1) / 5)][2] + '"/><text x="44" y="78" text-anchor="middle" font-family="Arial" font-size="12" font-weight="900" fill="#fff">' + level + '</text><text x="44" y="112" text-anchor="middle" font-family="Arial" font-size="9" fill="#fff">LV ' + level + '</text></g>').join('') +
   '</svg>',
 )
-export const defaultAvatarReference = '/assets/reference-selected/avatars/default-profile-avatar-3d.svg'
 export const audioOnlyReference = 'https://raw.githubusercontent.com/ravaunrichards/Tikora-Live-Streaming-References/main/references/audio%20only%20live/audio-only%20mode.jpeg'
 
 export const leagueFragments = [
