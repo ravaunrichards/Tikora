@@ -52,7 +52,7 @@ export const creators: Creator[] = []
 
 export const initialPosts: FeedPost[] = []
 
-const tikoraGiftNameById = new Map(
+const tikoraGiftNameById = new Map<string, string>(
   tikoraGiftCatalogue.map((gift) => [gift.id, gift.name] as const),
 )
 
