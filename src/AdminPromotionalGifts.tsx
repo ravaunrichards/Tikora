@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { giftArtworkAsset, giftArtworkFallback } from './data'
 import { supabase } from './lib/supabase'
 import './admin-promotional-gifts.css'
 
@@ -7,7 +8,7 @@ type Recipient = {
   user_id: string; username: string | null; display_name: string | null; avatar_url: string | null
   account_status: string; admin_role: string | null; created_at: string; wallet_coins: number
 }
-type Gift = { id: string; name: string; emoji: string; coin_cost: number; tier: string; category: string; image_url: string | null }
+type Gift = { id: string; name: string; emoji: string; coin_cost: number; tier: string; category: string }
 const RESERVE_LIMIT = 1_000_000_000_000_000
 
 function coins(value: number) {
@@ -39,7 +40,7 @@ export default function AdminPromotionalGifts() {
     if (!supabase) return
     const [walletResult, giftResult] = await Promise.all([
       supabase.from('wallets').select('coins,promotional_coins,purchased_coins').maybeSingle(),
-      supabase.from('gifts').select('id,name,emoji,coin_cost,tier,category,image_url').eq('active', true).order('coin_cost', { ascending: true }).limit(300),
+      supabase.from('gifts').select('id,name,emoji,coin_cost,tier,category').eq('active', true).order('coin_cost', { ascending: true }).limit(300),
     ])
     if (walletResult.error) throw walletResult.error
     if (giftResult.error) throw giftResult.error
@@ -220,7 +221,7 @@ export default function AdminPromotionalGifts() {
         </div>
         <div className="apg-gift-grid">
           {filteredGifts.map(gift => <button type="button" key={gift.id} className={selectedGift?.id === gift.id ? 'apg-gift selected' : 'apg-gift'} onClick={() => setSelectedGift(gift)}>
-            <span className="apg-gift-art">{gift.image_url ? <img src={gift.image_url} alt="" loading="lazy" /> : gift.emoji || '🎁'}</span>
+            <span className="apg-gift-art"><img src={giftArtworkAsset(gift.id, gift.coin_cost)} alt="" loading="lazy" decoding="async" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = giftArtworkFallback(gift.id, gift.coin_cost) }} /></span>
             <strong>{gift.name}</strong><small>{coins(gift.coin_cost)} coins</small>
           </button>)}
           {!filteredGifts.length && <div className="apg-empty">No gifts match your search.</div>}
