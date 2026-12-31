@@ -2267,14 +2267,17 @@ function App() {
       setDailyCreatorRankingPosition(null)
       return () => { active = false }
     }
-    void supabase.rpc('get_tikora_daily_creator_rankings', { p_limit: 100 }).then(({ data, error }) => {
-      if (!active) return
-      const row = error ? undefined : (data ?? []).find((item: { creator_id: string }) => item.creator_id === userId)
-      const position = row ? Number((row as { ranking_position: number }).ranking_position) : 0
-      setDailyCreatorRankingPosition(position > 0 ? position : null)
-    }).catch(() => {
-      if (active) setDailyCreatorRankingPosition(null)
-    })
+    void (async () => {
+      try {
+        const { data, error } = await supabase.rpc('get_tikora_daily_creator_rankings', { p_limit: 100 })
+        if (!active) return
+        const row = error ? undefined : (data ?? []).find((item: { creator_id: string }) => item.creator_id === userId)
+        const position = row ? Number((row as { ranking_position: number }).ranking_position) : 0
+        setDailyCreatorRankingPosition(position > 0 ? position : null)
+      } catch {
+        if (active) setDailyCreatorRankingPosition(null)
+      }
+    })()
     return () => { active = false }
   }, [session?.user.id])
 
