@@ -20,7 +20,7 @@ test('ranking learns from the signed-in viewer own meaningful interactions', () 
   }
   assert.match(migration, /interval '30 days'/)
   assert.match(migration, /interval '90 days'/)
-  assert.match(migration, /viewer_signal_tokens/)
+  assert.match(migration, /viewer_signal_tokens/)\n  assert.equal((migration.match(/where \\(select personalized from viewer\\) and/g) ?? []).length, 5, 'opt-out must prevent reading every history signal source')
 })
 
 test('interest matching covers post topic, body and hashtags and supports content-vibe choices', () => {
