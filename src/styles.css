@@ -4947,16 +4947,16 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 
 
 /* Original TIKORA gift animation presets. */
-.live-gift-effect-media.live-gift-effect-media.gift-animation-tikora-spark {
+.live-gift-effect-media.gift-animation-tikora-spark {
   animation: tikoraGiftSpark 1.8s ease-in-out infinite;
 }
-.live-gift-effect-media.live-gift-effect-media.gift-animation-tikora-burst {
+.live-gift-effect-media.gift-animation-tikora-burst {
   animation: tikoraGiftBurst 1.35s cubic-bezier(.2,.8,.25,1) infinite;
 }
-.live-gift-effect-media.live-gift-effect-media.gift-animation-tikora-arrival {
+.live-gift-effect-media.gift-animation-tikora-arrival {
   animation: tikoraGiftArrival 2.1s ease-in-out infinite;
 }
-.live-gift-effect-media.live-gift-effect-media.gift-animation-tikora-cinematic {
+.live-gift-effect-media.gift-animation-tikora-cinematic {
   animation: tikoraGiftCinematic 2.8s ease-in-out infinite;
 }
 @keyframes tikoraGiftSpark {
