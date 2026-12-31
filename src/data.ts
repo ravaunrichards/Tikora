@@ -1,4 +1,4 @@
-import { referenceGiftCatalogue } from './gift-catalog'
+import { tikoraGiftCatalogue } from './gift-catalog'
 
 export type Creator = {
   id: string
@@ -52,37 +52,16 @@ export const creators: Creator[] = []
 
 export const initialPosts: FeedPost[] = []
 
-const tikoraGiftAdjectives = [
-  'Aether','Aurora','Velvet','Radiant','Celestial','Ember','Crystal','Golden','Lunar','Solar','Mystic','Ethereal','Opal','Sapphire','Ruby','Emerald','Silver','Diamond','Regal','Majestic','Brilliant','Enchanted','Infinite','Starlit','Cosmic','Oceanic','Whispering','Glimmering','Dazzling','Noble','Eternal','Serene','Vivid','Dreaming','Luminous','Prismatic','Astral','Arcane','Royal','Phoenix','Ivory','Obsidian','Jade','Amber','Satin','Twilight','Dawnlit','Moonlit','Sunlit','Frosted','Mirrored','Sculpted','Velour','Crowned','Gilded','Hallowed','Tranquil','Wildfire','Skybound','Starborn','Horizon','Opaline','Radiant','Infinite',
-] as const
-const tikoraGiftNouns = [
-  'Bloom','Crown','Heart','Comet','Lantern','Feather','Star','Rose','Pearl','Phoenix','Prism','Voyage','Halo','Chalice','Scepter','Orchid','Dream','Echo','Petal','Emblem','Aurora','Wings','Beacon','Serenade','Treasure','Garden','Constellation','Compass','Flame','Dove','Cascade','Mirage','Melody','Crystal','Jewel','Medallion','Talisman','Vortex','Orbit','Symphony','Sanctuary','Monarch','Dragon','Leviathan','Voyager','Eclipse','Radiance','Gleam','Enigma','Oasis','Swan','Panther','Stallion','Tiger','Falcon','Lotus','Iris','Trophy','Crescent','Stardust','Sundial','Tempest','Meridian','Legacy',
-] as const
-
 const tikoraGiftNameById = new Map(
-  [...referenceGiftCatalogue]
-    .sort((left, right) => left.id.localeCompare(right.id))
-    .map((gift, index) => [
-      gift.id,
-      tikoraGiftAdjectives[Math.floor(index / tikoraGiftNouns.length) % tikoraGiftAdjectives.length] +
-        ' ' + tikoraGiftNouns[index % tikoraGiftNouns.length],
-    ] as const),
+  tikoraGiftCatalogue.map((gift) => [gift.id, gift.name] as const),
 )
 
 export function tikoraGiftDisplayName(giftId: string, fallbackName: string) {
   return tikoraGiftNameById.get(giftId) ?? fallbackName
 }
 
-/** Runtime fallback uses original TIKORA names/art; source snapshot remains research-only. */
-export const gifts: Gift[] = referenceGiftCatalogue.map((gift) => {
-  const originalFreeGift: Gift = { ...gift }
-  delete originalFreeGift.imageUrl
-  delete originalFreeGift.sourceUrl
-  return {
-    ...originalFreeGift,
-    name: tikoraGiftDisplayName(gift.id, gift.name),
-  }
-})
+/** Runtime catalogue contains only original TIKORA names, price tiers and animation presets. */
+export const gifts: Gift[] = tikoraGiftCatalogue.map((gift) => ({ ...gift }))
 
 export const coHostReferenceAssets = [
   { name: "Co-host overview · Nov 16 · 19:17", image: "https://raw.githubusercontent.com/ravaunrichards/Tikora-CoHost-References/main/references/Crop%20References/co%20host%20reference/Screenshot_20261116_191741_TikTok.jpg", source: "https://github.com/ravaunrichards/Tikora-CoHost-References/blob/main/references/Crop%20References/co%20host%20reference/Screenshot_20261116_191741_TikTok.jpg" },
