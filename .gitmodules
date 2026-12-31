@@ -17,3 +17,7 @@
 [submodule "modules/Tikora_Studio"]
 	path = modules/Tikora_Studio
 	url = https://github.com/ravaunrichards/Tikora_Studio.git
+
+[submodule "modules/LenseWave"]
+	path = modules/LenseWave
+	url = https://github.com/ravaunrichards/LenseWave.git
