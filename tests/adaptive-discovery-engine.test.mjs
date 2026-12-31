@@ -28,7 +28,7 @@ test('interest matching covers post topic, body and hashtags and supports conten
   assert.match(migration, /private\.tikora_recommendation_text_matches/i)
   assert.match(migration, /coalesce\(array_to_string\(hashtags, ' '\), ''\)/)
   for (const vibe of ['funny', 'uplifting', 'calm', 'learning', 'energetic', 'creative']) assert.ok(migration.includes("'" + vibe + "'"))
-  assert.match(hub, /What kind of content would you like more of right now\?/)
+  assert.match(hub, /What kinds of content would you like more of\?/)
   assert.match(hub, /set_tikora_adaptive_feed_preferences/)
   assert.match(hub, /content_vibes/)
 })
