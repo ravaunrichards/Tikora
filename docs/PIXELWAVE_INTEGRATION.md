@@ -18,7 +18,7 @@
 
 ## Current feature boundary
 
-The first integrated editor supports custom-size blank canvas creation, local raster image import, layered canvas composition, brush/eraser, line/rectangle/ellipse/text tools, layer rename/reorder/visibility/opacity, 16 canvas blend modes, brush/eraser and geometric/text tools, per-layer undo/redo, six original creative looks, brightness/contrast/saturation/hue/warmth/monochrome adjustments, layered `.pxw` project save/open, and PNG/JPEG/WebP export. The editor is client-side and stores `.pxw` projects as local files. It does not yet persist projects to TIKORA Storage or sync them across devices. The authenticated TIKORA display name, username and avatar are passed from the host profile contract and shown in the embedded editor header. The standalone editor remains usable without TIKORA credentials.
+The integrated editor supports custom-size blank canvas creation, local raster image import, five original brush presets (Hard Round, Soft Airbrush, Ink Pen, Pencil and Dry Media), eraser, canvas eyedropper, precise hexadecimal colour entry, line/rectangle/ellipse/text tools, editable and reorderable layers, visibility/opacity, 16 canvas blend modes, per-layer undo/redo, six original creative looks, brightness/contrast/saturation/hue/warmth/monochrome adjustments, layered `.pxw` project save/open, and PNG/JPEG/WebP export. The editor is client-side and stores `.pxw` projects as local files. It does not yet persist projects to TIKORA Storage or sync them across devices. The authenticated TIKORA display name, username and avatar are passed from the host profile contract and shown in the embedded editor header. The standalone editor remains usable without TIKORA credentials.
 
 Advanced selection and masks, retouching/healing, vector paths, RAW and colour-managed workflows, PSD/PSB compatibility, motion/video, AI-assisted generation, collaboration, and server-backed project storage are not implemented yet. They must remain explicitly unavailable until their full workflows, permissions, tests and operational dependencies are delivered.
 
@@ -28,6 +28,6 @@ A standalone Render static site was requested against the PixelWave repository w
 
 ## Build and verification
 
-- PixelWave CI: TypeScript type check, Vite production build, and Chromium smoke coverage for canvas creation, drawing, layers, creative looks, JPEG/WebP export, and layered project save/open.
+- PixelWave CI: TypeScript type check, Vite production build, and Chromium smoke coverage for custom canvas creation, Pencil brush, eyedropper sampling, layers, creative looks, JPEG/WebP export, and layered project save/open.
 - TIKORA CI: initializes the PixelWave submodule during prebuild, then runs the existing application checks and production build.
 - Android delivery: TIKORA's existing Android workflow includes the integrated feature in the web bundle. A successful Android package build must be confirmed from the workflow run before claiming an installable artifact.
