@@ -295,7 +295,7 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
   { id: 'academy', icon: 'academy', label: 'Academy' },
   { id: 'media-player', icon: 'audio', label: 'Media Player' },
   { id: 'lensewave', icon: 'image', label: 'LenseWave' },
-  { id: 'pixelwave', icon: 'image', label: 'PixelWave' }, 
+  { id: 'pixelwave', icon: 'pixelwave', label: 'PixelWave' }, 
   { id: 'nexora', icon: 'settings', label: 'NEXORA OS' },
 
   { id: 'network', icon: 'analytics', label: 'Tikora Network' },
