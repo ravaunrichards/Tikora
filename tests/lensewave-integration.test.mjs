@@ -22,7 +22,7 @@ test('LenseWave is registered, immersive and requires the TIKORA session', () =>
   assert.match(app, /'lensewave'/)
   assert.match(app, /const immersiveScreens[\s\S]*?'lensewave'/)
   assert.match(app, /const sessionRequiredScreens[\s\S]*?'lensewave'/)
-  assert.match(app, /id: 'lensewave', icon: 'camera', label: 'LenseWave'/)
+  assert.match(app, /id: 'lensewave', icon: 'image', label: 'LenseWave'/)
 })
 
 test('TIKORA passes the canonical profile and close action to the shared module', () => {
