@@ -80,6 +80,16 @@ test('Render production migrations require this project\'s IPv4 Session Pooler U
   )
 })
 
+test('Render migration commands use the validated pooler while Edge Function deployment uses the project ref', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const source = await readFile(new URL('../scripts/render-supabase-release.mjs', import.meta.url), 'utf8')
+  assert.match(source, /const databaseTarget = '--remote=' \+ databasePoolerUrl/)
+  assert.match(source, /'migration', 'list', databaseTarget/)
+  assert.match(source, /'db', 'push', '--dry-run', '--include-all', databaseTarget/)
+  assert.match(source, /'functions', 'deploy', functionName,[\\s\\S]*'--remote=' \+ PRODUCTION_SUPABASE_PROJECT_REF/)
+  assert.doesNotMatch(source, /'migration', 'list', '--remote=' \+ PRODUCTION_SUPABASE_PROJECT_REF/)
+})
+
 test('the GameWave release version safely defaults to the reviewed latest migration', () => {
   assert.equal(resolveGameWaveMigrationReleaseVersion({}), REQUIRED_GAMEWAVE_MIGRATION_RELEASE_VERSION)
   assert.equal(resolveGameWaveMigrationReleaseVersion({
