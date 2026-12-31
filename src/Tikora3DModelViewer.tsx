@@ -130,7 +130,7 @@ export default function Tikora3DModelViewer({
       role="group"
       aria-label={alt + ' interactive 3D preview'}
     >
-      <div ref={mountRef} className="tikora-3d-viewer-canvas" aria-hidden="true" />
+      <div ref={mountRef} className="tikora-3d-viewer-canvas" />
       {poster && state !== 'ready' && (
         <img className="tikora-3d-viewer-poster" src={poster} alt="" aria-hidden="true" loading="lazy" />
       )}
