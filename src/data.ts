@@ -226,6 +226,23 @@ export const gifterLevelBadgeAsset = (level: number) => {
   )
 }
 
+/** Original numbered TIKORA profile ranking ribbon artwork. */
+export function tikoraRankingRibbonAsset(position: number) {
+  const safePosition = Math.max(1, Math.floor(position))
+  const metal = safePosition === 1 ? '#e9c879' : safePosition === 2 ? '#d9e4ef' : safePosition === 3 ? '#c78b63' : '#7da9d5'
+  const shadow = safePosition === 1 ? '#8b5d20' : safePosition === 2 ? '#60758d' : safePosition === 3 ? '#70452e' : '#294c78'
+  const id = 'rank-' + safePosition
+  return dataSvg(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 82">' +
+    '<defs><linearGradient id="' + id + '-metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".42" stop-color="' + metal + '"/><stop offset="1" stop-color="' + shadow + '"/></linearGradient></defs>' +
+    '<path d="M10 5h52v19L51 39 36 31 21 39 10 24z" fill="url(#' + id + '-metal)" stroke="' + shadow + '" stroke-width="2"/>' +
+    '<path d="M14 27 24 35 19 74 34 64 36 31 21 39z" fill="' + shadow + '"/><path d="M58 27 48 35 53 74 38 64 36 31 51 39z" fill="' + metal + '" stroke="' + shadow + '" stroke-width="1.5"/>' +
+    '<path d="M36 8 59 17 59 44 36 61 13 44 13 17z" fill="' + shadow + '" stroke="' + metal + '" stroke-width="3"/>' +
+    '<path d="M36 13 53 20 53 41 36 54 19 41 19 20z" fill="url(#' + id + '-metal)" stroke="#fff" stroke-opacity=".55"/>' +
+    '<text x="36" y="39" text-anchor="middle" font-family="Arial,sans-serif" font-size="' + (safePosition > 99 ? 15 : safePosition > 9 ? 18 : 22) + '" font-weight="900" fill="' + shadow + '">' + safePosition + '</text></svg>',
+  )
+}
+
 /** Original, deterministic TIKORA gift art fallback while approved 3D packages are being integrated. */
 export function giftArtworkAsset(giftId: string, coinCost: number) {
   const hash = stableHash(giftId)
