@@ -90,7 +90,7 @@ test('Render production migrations accept this project\'s direct URL and IPv4 Se
     () => resolveSupabaseDatabasePoolerUrl({
       [SUPABASE_DB_POOLER_URL_ENV]: 'postgresql://postgres.wqakxkumflxptmhwktoz:password@aws-0-us-east-1.pooler.supabase.com:6543/postgres',
     }),
-    /failed safe preflight checks: session_port/,
+    /failed safe preflight checks: database_port/,
   )
   assert.throws(
     () => resolveSupabaseDatabasePoolerUrl({
