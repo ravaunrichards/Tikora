@@ -8266,7 +8266,7 @@ function App() {
               {gifterLevel > 0
                 ? <Tikora3DModelViewer
                     src={gifterLevelBadgeModelAsset(gifterLevel) ?? ''}
-                    posterUrl={gifterLevelBadgeAsset(gifterLevel)}
+                    posterUrl={gifterLevelBadgeFallback(gifterLevel)}
                     alt={'Gifter level ' + gifterLevel + ' · ' + gifterLevelDisplayName(gifterLevel) + ' badge'}
                     className="level-emblem-model"
                     autoRotate={false}
@@ -8278,7 +8278,7 @@ function App() {
               {tikoraRankingRibbonModelAsset(dailyCreatorRankingPosition)
                 ? <Tikora3DModelViewer
                     src={tikoraRankingRibbonModelAsset(dailyCreatorRankingPosition) ?? ''}
-                    posterUrl={tikoraRankingRibbonAsset(dailyCreatorRankingPosition)}
+                    posterUrl={tikoraRankingRibbonFallback(dailyCreatorRankingPosition)}
                     alt={'TIKORA daily ranking position ' + dailyCreatorRankingPosition}
                     className="profile-ranking-ribbon-model"
                     autoRotate={false}
