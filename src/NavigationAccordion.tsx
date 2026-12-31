@@ -32,7 +32,7 @@ export default function NavigationAccordion({
   defaultOpen = false,
 }: NavigationAccordionProps) {
   const hasActiveItem = category.items.some((item) => item.id === activeScreen)
-  const [expanded, setExpanded] = useState(defaultOpen || hasActiveItem || category.id === 'music')
+  const [expanded, setExpanded] = useState(defaultOpen || hasActiveItem || category.id === 'music' || category.id === 'creator')
   const contentId = 'tikora-navigation-' + variant + '-' + category.id
 
   useEffect(() => {
