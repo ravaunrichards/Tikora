@@ -17,7 +17,7 @@ export const TIKORA_ICON_LIBRARY = [
   { name: 'bookmark', label: 'Bookmark', category: 'Engagement' }, { name: 'audio', label: 'Audio', category: 'Creation' },
   { name: 'calendar', label: 'Calendar', category: 'Tools' }, { name: 'flag', label: 'Report', category: 'Safety' },
   { name: 'qr', label: 'QR Code', category: 'Tools' }, { name: 'analytics', label: 'Analytics', category: 'Creator' },
-  { name: 'image', label: 'Image', category: 'Creation' }, { name: 'notifications', label: 'Notifications', category: 'Communication' },
+  { name: 'image', label: 'Image', category: 'Creation' }, { name: 'pixelwave', label: 'PixelWave', category: 'Creation' }, { name: 'notifications', label: 'Notifications', category: 'Communication' },
   { name: 'help', label: 'Help', category: 'Support' }, { name: 'coin', label: 'Tikora Coin', category: 'Monetization' }, { name: 'wallet', label: 'Wallet', category: 'Monetization' }, { name: 'payment-gateway', label: 'Payment Gateway', category: 'Business' },
   { name: 'studio', label: 'Creator Studio', category: 'Creator' }, { name: 'create', label: 'Create', category: 'Creation' },
   { name: 'business', label: 'Business', category: 'Business' }, { name: 'star', label: 'Achievement', category: 'Creator' },
@@ -30,7 +30,7 @@ export type TikoraIconName =
   | 'inbox' | 'profile' | 'more' | 'admin' | 'camera' | 'microphone'
   | 'gaming' | 'search' | 'settings' | 'shield' | 'video' | 'meetwave' | 'academy' | 'short-drama' | 'sparkles'
   | 'phone' | 'chat' | 'share' | 'repost' | 'bookmark' | 'audio' | 'calendar'
-  | 'flag' | 'qr' | 'analytics' | 'image' | 'notifications' | 'help'
+  | 'flag' | 'qr' | 'analytics' | 'image' | 'pixelwave' | 'notifications' | 'help'
   | 'coin' | 'wallet' | 'payment-gateway' | 'studio' | 'create' | 'business' | 'star'
   | 'pin' | 'mute' | 'emoji' | 'check' | 'palette'
 
@@ -71,6 +71,7 @@ const paths: Record<string, ReactNode> = {
   qr: <><rect x="5" y="5" width="12" height="12" rx="2" fill="var(--icon-front)"/><rect x="8" y="8" width="6" height="6" rx="1" fill="#090909"/><rect x="23" y="5" width="12" height="12" rx="2" fill="var(--icon-shine)"/><rect x="26" y="8" width="6" height="6" rx="1" fill="#090909"/><rect x="5" y="23" width="12" height="12" rx="2" fill="var(--icon-gold)"/><rect x="8" y="26" width="6" height="6" rx="1" fill="#090909"/><path d="M23 23h5v5h-5zm7 0h5v5h-5zm-7 7h5v5h-5zm8 0h4v5h-4z" fill="#e7c36b"/></>,
   analytics: <><path d="M6 34V20h7v14zm11 0V12h7v22zm11 0V5h7v29z" fill="var(--icon-front)"/><path d="m7 16 8-6 7 3 10-8" fill="none" stroke="var(--icon-gold)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/><path d="M27 5h5v5" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></>,
   image: <><rect x="4" y="7" width="32" height="26" rx="4" fill="var(--icon-front)"/><rect x="7" y="10" width="26" height="20" rx="2" fill="#101010"/><circle cx="25" cy="16" r="3.2" fill="var(--icon-gold)"/><path d="m8 28 8-9 6 6 4-4 7 7v2H8z" fill="var(--icon-shine)"/><path d="M8 11h12" stroke="#fff" strokeOpacity=".75" strokeWidth="1.5" strokeLinecap="round"/></>,
+  pixelwave: <><rect x="4" y="7" width="32" height="26" rx="5" fill="var(--icon-front)"/><rect x="7" y="10" width="26" height="20" rx="3" fill="#11131d"/><path d="M9 25c4-8 7 6 11-2s7 5 11-3" fill="none" stroke="var(--icon-shine)" strokeWidth="3" strokeLinecap="round"/><path d="M11 14h8m-8 4h5" stroke="#fff" strokeOpacity=".82" strokeWidth="1.7" strokeLinecap="round"/><path d="m29 4 1.6 3.8L34 9l-3.4 1.2L29 14l-1.3-3.8L24 9l3.7-1.2z" fill="var(--icon-gold)"/></>,
   notifications: <><path d="M10 28V17a10 10 0 0 1 20 0v11l4 4H6z" fill="var(--icon-gold)"/><path d="M14 14c1.5-3 4-4 7-4" stroke="#fff8d9" strokeWidth="2" strokeLinecap="round" fill="none"/><path d="M16 33c1 4 7 4 8 0" fill="none" stroke="#f3c16a" strokeWidth="3" strokeLinecap="round"/><circle cx="30" cy="9" r="4" fill="#c28a24" stroke="#fff0b8" strokeWidth="1.2"/></>,
   help: <><circle cx="20" cy="20" r="16" fill="var(--icon-shine)"/><circle cx="20" cy="20" r="12" fill="#101010" stroke="#e7c36b" strokeWidth="1.5"/><text x="20" y="27" fill="#fff" fontSize="21" fontWeight="800" textAnchor="middle">?</text><circle cx="31" cy="9" r="3" fill="var(--icon-gold)"/></>,
   coin: <><ellipse cx="20" cy="36" rx="12.5" ry="2.1" fill="#000" opacity=".32"/><circle cx="20" cy="19" r="15.6" fill="#8f5b12" stroke="#fff0be" strokeWidth="1.2"/><circle cx="20" cy="18" r="13.1" fill="var(--icon-gold)" stroke="#b67c20" strokeWidth="1.2"/><circle cx="20" cy="18" r="10.7" fill="#5d3c0c" stroke="#fff0b8" strokeWidth="1.05"/><circle cx="20" cy="18" r="8.7" fill="#241a0b" stroke="#d9a849" strokeWidth=".65"/><image href="/assets/brand/tikora-symbol.png" x="12.7" y="10.7" width="14.6" height="14.6" preserveAspectRatio="xMidYMid meet"/><path d="M11.5 8.1c2.4-2.3 5.2-3.4 8.6-3.4" fill="none" stroke="#fff" strokeOpacity=".7" strokeWidth="1.2" strokeLinecap="round"/><path d="M28.2 27.2c-2.3 2-5.3 3.1-8.2 3.1" fill="none" stroke="#8a5714" strokeWidth="1.1" strokeLinecap="round"/></>,
