@@ -30,9 +30,14 @@ if (backendPackage.dependencies?.supabase ||
     backendPackage.scripts?.postinstall !== 'node scripts/render-supabase-release.mjs' ||
     !renderRelease.includes("SUPABASE_CLI_VERSION = '3.6.0'") ||
     !renderRelease.includes("'supabase@' + SUPABASE_CLI_VERSION") ||
-    !renderRelease.includes('const installEnv = { ...process.env }') ||
-    !renderRelease.includes('delete installEnv[key]')) {
-  throw new Error('The backend must pin Supabase CLI 3.6.0 inside the isolated release script and run the guarded Render release hook without adding the CLI to shared microservice dependencies or exposing service secrets to npm install scripts.')
+    !renderRelease.includes('export function sanitizeInstallEnvironment(env = process.env)') ||
+    !renderRelease.includes('const installEnv = sanitizeInstallEnvironment(process.env)') ||
+    !renderRelease.includes('DATABASE_URL|DB_URL|POOLER') ||
+    !renderRelease.includes('SUPABASE_DB_POOLER_URL') ||
+    !renderRelease.includes("const databaseTarget = '--remote=' + databasePoolerUrl") ||
+    !renderRelease.includes("'migration', 'list', databaseTarget") ||
+    !renderRelease.includes("'db', 'push', '--dry-run', '--include-all', databaseTarget")) {
+  throw new Error('The backend must pin Supabase CLI 3.6.0, require the IPv4 Session Pooler for migrations, and exclude all deployment credentials from npm install scripts.')
 }
 if (!renderRelease.includes('srv-dckcf13l550s73958iu0') ||
     !renderRelease.includes('SUPABASE_ACCESS_TOKEN') ||
