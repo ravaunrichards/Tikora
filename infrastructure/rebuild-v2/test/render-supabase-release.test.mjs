@@ -83,7 +83,19 @@ test('Render production migrations require this project\'s IPv4 Session Pooler U
     () => resolveSupabaseDatabasePoolerUrl({
       [SUPABASE_DB_POOLER_URL_ENV]: 'postgresql://postgres.wqakxkumflxptmhwktoz:password@aws-0-us-east-1.pooler.supabase.com:6543/postgres',
     }),
-    /Session Pooler on port 5432/,
+    /failed safe preflight checks: session_port/,
+  )
+  assert.throws(
+    () => resolveSupabaseDatabasePoolerUrl({
+      [SUPABASE_DB_POOLER_URL_ENV]: 'postgresql://postgres.wrong-project:password@aws-0-us-east-1.pooler.supabase.com:5432/postgres',
+    }),
+    /failed safe preflight checks: project_username/,
+  )
+  assert.throws(
+    () => resolveSupabaseDatabasePoolerUrl({
+      [SUPABASE_DB_POOLER_URL_ENV]: 'postgresql://postgres.wqakxkumflxptmhwktoz@aws-0-us-east-1.pooler.supabase.com:5432/postgres',
+    }),
+    /failed safe preflight checks: password_missing/,
   )
 })
 
