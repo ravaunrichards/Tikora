@@ -218,7 +218,7 @@ function stableHash(value: string) {
 }
 
 /** Original TIKORA crest artwork; level IDs and server-side thresholds remain unchanged. */
-export const gifterLevelBadgeAsset = (level: number) => {
+export function gifterLevelBadgeFallback(level: number) {
   const safeLevel = Math.min(50, Math.max(1, Math.floor(level)))
   const family = Math.floor((safeLevel - 1) / 5)
   const step = ((safeLevel - 1) % 5) + 1
@@ -246,8 +246,13 @@ export const gifterLevelBadgeAsset = (level: number) => {
   )
 }
 
+export const gifterLevelBadgeAsset = (level: number) => {
+  const safeLevel = Math.min(50, Math.max(1, Math.floor(level)))
+  return 'https://raw.githubusercontent.com/ravaunrichards/Tikora_Original_Assets/main/assets/badges-achievements/generated/gifter-level-' + String(safeLevel).padStart(2, '0') + '/preview.png'
+}
+
 /** Original numbered TIKORA profile ranking ribbon artwork. */
-export function tikoraRankingRibbonAsset(position: number) {
+export function tikoraRankingRibbonFallback(position: number) {
   const safePosition = Math.max(1, Math.floor(position))
   const metal = safePosition === 1 ? '#e9c879' : safePosition === 2 ? '#d9e4ef' : safePosition === 3 ? '#c78b63' : '#7da9d5'
   const shadow = safePosition === 1 ? '#8b5d20' : safePosition === 2 ? '#60758d' : safePosition === 3 ? '#70452e' : '#294c78'
@@ -263,8 +268,14 @@ export function tikoraRankingRibbonAsset(position: number) {
   )
 }
 
-/** Original, deterministic TIKORA gift art fallback while approved 3D packages are being integrated. */
-export function giftArtworkAsset(giftId: string, coinCost: number) {
+export function tikoraRankingRibbonAsset(position: number) {
+  const safePosition = Math.max(1, Math.floor(position))
+  if (safePosition > 100) return tikoraRankingRibbonFallback(safePosition)
+  return 'https://raw.githubusercontent.com/ravaunrichards/Tikora_Original_Assets/main/assets/badges-achievements/generated/rank-ribbon-' + String(safePosition).padStart(3, '0') + '/preview.png'
+}
+
+/** Original TIKORA vector fallback while the 3D gift library is loading or unavailable. */
+export function giftArtworkFallback(giftId: string, coinCost: number) {
   const hash = stableHash(giftId)
   const priceBand = Math.floor(Math.log10(Math.max(1, coinCost)))
   const palette = giftPalettes[(hash + priceBand) % giftPalettes.length]
@@ -289,6 +300,14 @@ export function giftArtworkAsset(giftId: string, coinCost: number) {
     '<path d="M20 22 28 17M80 22 72 17" stroke="#fff" stroke-opacity=".65" stroke-width="2" stroke-linecap="round"/>' +
     '</svg>',
   )
+}
+
+export function giftArtworkAsset(giftId: string, coinCost: number) {
+  void coinCost
+  const hash = stableHash(giftId)
+  const family = String(hash % 8 + 1).padStart(2, '0')
+  const variant = String(hash % 64).padStart(2, '0')
+  return 'https://raw.githubusercontent.com/ravaunrichards/Tikora_Original_Assets/main/assets/live-gifts/generated/gift-family-' + family + '/variants/variant-' + variant + '.png'
 }
 
 const progressionLabels = ['Spark', 'Ember', 'Crest', 'Aegis', 'Luminary', 'Sovereign', 'Mythic', 'Eternal', 'Ascendant', 'Apex']
