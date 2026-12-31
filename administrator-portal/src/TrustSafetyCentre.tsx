@@ -18,7 +18,7 @@ type FinancialCase = {
   payment_environment: string
   case_type: string
   status: string
-  amount: number | null
+  amount: number | string | null
   currency_code: string | null
   coins_affected: number
   reason: string | null
@@ -27,12 +27,13 @@ type FinancialCase = {
 }
 
 const date = (value: string) => new Date(value).toLocaleString()
-const amount = (value: number | null, currency: string | null) => {
-  if (value == null) return 'Amount not supplied'
+const amount = (value: number | string | null, currency: string | null) => {
+  const numericValue = value == null ? null : Number(value)
+  if (numericValue == null || !Number.isFinite(numericValue)) return 'Amount not supplied'
   const currencyCode = currency && /^[A-Z]{3}$/.test(currency) ? currency : 'USD'
   return new Intl.NumberFormat(undefined, {
     style: 'currency', currency: currencyCode, maximumFractionDigits: 2,
-  }).format(value)
+  }).format(numericValue)
 }
 
 export default function TrustSafetyCentre({
@@ -76,11 +77,12 @@ export default function TrustSafetyCentre({
     setError('')
     setNotice('')
     try {
-      const { error: actionError } = await db.rpc('admin_update_report', {
+      const { data, error: actionError } = await db.rpc('admin_update_report', {
         p_report_id: report.report_id,
         p_status: status,
       })
       if (actionError) throw actionError
+      if (data !== true) throw new Error('The report was not found or could not be updated.')
       setNotice('Report status updated and recorded by the existing administrator audit workflow.')
       await load()
     } catch (cause) {
@@ -98,12 +100,13 @@ export default function TrustSafetyCentre({
     setError('')
     setNotice('')
     try {
-      const { error: actionError } = await db.rpc('admin_set_account_status', {
+      const { data, error: actionError } = await db.rpc('admin_set_account_status', {
         p_user_id: report.reported_user_id,
         p_status: 'banned',
         p_reason: reason,
       })
       if (actionError) throw actionError
+      if (data !== true) throw new Error('The account restriction was not applied.')
       setNotice('Account restriction applied through the existing audited account-moderation workflow.')
       await load()
     } catch (cause) {
