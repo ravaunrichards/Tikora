@@ -4944,3 +4944,37 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
   height: 42px;
   object-fit: contain;
 }
+
+
+/* Original TIKORA gift animation presets. */
+.gift-animation-tikora-spark {
+  animation: tikoraGiftSpark 1.8s ease-in-out infinite;
+}
+.gift-animation-tikora-burst {
+  animation: tikoraGiftBurst 1.35s cubic-bezier(.2,.8,.25,1) infinite;
+}
+.gift-animation-tikora-arrival {
+  animation: tikoraGiftArrival 2.1s ease-in-out infinite;
+}
+.gift-animation-tikora-cinematic {
+  animation: tikoraGiftCinematic 2.8s ease-in-out infinite;
+}
+@keyframes tikoraGiftSpark {
+  0%,100% { transform: translateY(0) scale(1); filter: drop-shadow(0 0 2px rgba(255,255,255,.16)); }
+  50% { transform: translateY(-3px) scale(1.055); filter: drop-shadow(0 0 8px rgba(255,231,176,.5)); }
+}
+@keyframes tikoraGiftBurst {
+  0%,100% { transform: scale(1) rotate(0); }
+  32% { transform: scale(1.13) rotate(-3deg); }
+  58% { transform: scale(.97) rotate(2deg); }
+}
+@keyframes tikoraGiftArrival {
+  0%,100% { transform: translateY(0) rotate(0) scale(1); }
+  45% { transform: translateY(-7px) rotate(-4deg) scale(1.08); }
+  70% { transform: translateY(1px) rotate(2deg) scale(.99); }
+}
+@keyframes tikoraGiftCinematic {
+  0%,100% { transform: translateY(0) scale(1); filter: drop-shadow(0 0 3px rgba(255,255,255,.18)); }
+  42% { transform: translateY(-8px) scale(1.12); filter: drop-shadow(0 0 13px rgba(255,224,158,.68)); }
+  72% { transform: translateY(-2px) scale(1.04); filter: drop-shadow(0 0 7px rgba(255,224,158,.42)); }
+}
