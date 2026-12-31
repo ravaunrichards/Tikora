@@ -51,7 +51,7 @@ const nounBlock = migration.match(/nouns as \(\s*select ARRAY\[([\s\S]*?)\]::tex
 assert.ok(adjectiveBlock && nounBlock, 'Migration must contain the deterministic TIKORA naming word lists')
 const adjectives = extractWords(adjectiveBlock[1])
 const nouns = extractWords(nounBlock[1])
-const orderedGifts = [...gifts].sort((left, right) => left.id.localeCompare(right.id))
+const orderedGifts = [...gifts].sort((left, right) => left.id < right.id ? -1 : left.id > right.id ? 1 : 0)
 for (const [index, gift] of orderedGifts.entries()) {
   const expectedName = adjectives[Math.floor(index / nouns.length) % adjectives.length] + ' ' + nouns[index % nouns.length]
   assert.equal(gift.name, expectedName, 'Runtime and migration names must match for gift ID ' + gift.id)
