@@ -225,10 +225,7 @@ export function gifterLevelBadgeFallback(level: number) {
   )
 }
 
-export const gifterLevelBadgeAsset = (level: number) => {
-  const safeLevel = Math.min(50, Math.max(1, Math.floor(level)))
-  return 'https://raw.githubusercontent.com/ravaunrichards/Tikora_Original_Assets/main/assets/badges-achievements/generated/gifter-level-' + String(safeLevel).padStart(2, '0') + '/preview.png'
-}
+export const gifterLevelBadgeAsset = (level: number) => gifterLevelBadgeFallback(level)
 
 /** Original numbered TIKORA profile ranking ribbon artwork. */
 export function tikoraRankingRibbonFallback(position: number) {
@@ -248,9 +245,7 @@ export function tikoraRankingRibbonFallback(position: number) {
 }
 
 export function tikoraRankingRibbonAsset(position: number) {
-  const safePosition = Math.max(1, Math.floor(position))
-  if (safePosition > 100) return tikoraRankingRibbonFallback(safePosition)
-  return 'https://raw.githubusercontent.com/ravaunrichards/Tikora_Original_Assets/main/assets/badges-achievements/generated/rank-ribbon-' + String(safePosition).padStart(3, '0') + '/preview.png'
+  return tikoraRankingRibbonFallback(position)
 }
 
 export function tikoraGiftAnimationKey(coinCost: number) {
@@ -291,9 +286,15 @@ export function giftArtworkFallback(giftId: string, coinCost: number) {
 export function giftArtworkAsset(giftId: string, coinCost: number) {
   void coinCost
   const hash = stableHash(giftId)
-  const family = String(hash % 8 + 1).padStart(2, '0')
-  const variant = String(hash % 64).padStart(2, '0')
-  return 'https://raw.githubusercontent.com/ravaunrichards/Tikora_Original_Assets/main/assets/live-gifts/generated/gift-family-' + family + '/variants/variant-' + variant + '.png'
+  const prototypeAssets = [
+    'gift-abyssal-sovereign',
+    'gift-veloce-aether-gt',
+    'gift-embermane-crown',
+    'gift-astral-meridian',
+    'gift-tempest-regent',
+  ]
+  const prototype = prototypeAssets[hash % prototypeAssets.length]
+  return 'https://raw.githubusercontent.com/ravaunrichards/Tikora_Original_Assets/main/assets/live-gifts/' + prototype + '/prototype/preview.png'
 }
 
 const progressionLabels = ['Spark', 'Ember', 'Crest', 'Aegis', 'Luminary', 'Sovereign', 'Mythic', 'Eternal', 'Ascendant', 'Apex']
