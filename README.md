@@ -26,6 +26,13 @@ Permanent Tikora reference repositories are internal-only development inputs. Th
 - TIKORA PROMOTE: dedicated creator-growth workspace with campaign orders, isolated Promotion Coins, TIKORA-native earn tasks, coupon redemption, optional signup referrals, qualified-referral analytics and top-100 leaderboard. Production rollout is gated by `VITE_TIKORA_PROMOTE_ENABLED` until the Promote migrations are safely reconciled and applied; dedicated Promotion Coin checkout and external ad-provider delivery are not activated. See [Promote implementation status](docs/TIKORA_PROMOTE_STATUS.md).
 - Settings and Privacy device preferences for profile visibility, activity status, content personalization, direct messages and notifications, plus server-backed LIVE gift receipt controls for account-level opt-out and Everyone/Followers-only sender policy.
 
+## Trust & Safety and release compliance
+
+- [Trust & Safety implementation audit](docs/TRUST_AND_SAFETY_AUDIT.md) — existing platform controls, owner operations centre, production evidence and explicit gaps.
+- [Google Play and Jamaica compliance register](docs/PLAY_STORE_AND_JAMAICA_COMPLIANCE.md) — UGC moderation, child-safety, account deletion, billing and Jamaica Data Protection Act release requirements.
+
+These registers distinguish implemented controls from external approvals and unverified release gates.
+
 ## Nightream
 
 Nightream is integrated as an 18+ feature route and reuses the authenticated TIKORA session. Its initial entry screen is fail-closed: a Yes age declaration does not grant access while trusted age assurance is unavailable. No Nightream adult media, creator galleries, live rooms, dating discovery or paid features are enabled by this foundation. See [the product and engineering specification](docs/NIGHTREAM_PRODUCT_SPEC.md) and [implementation status and blockers](docs/NIGHTREAM_IMPLEMENTATION_STATUS.md). Production enablement requires approved age assurance, regional legal review, performer verification and consent, moderation operations, server-side LiveKit authorization, private storage/RLS and written payment-provider approval. No paid in-person sexual-service marketplace is included.
