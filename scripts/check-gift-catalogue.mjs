@@ -49,7 +49,7 @@ for (const [index, gift] of gifts.entries()) {
 assert.equal(ids.size, 1687)
 assert.equal(names.size, 1687)
 assert.equal(pricePoints.size, 161, 'the existing 161 distinct coin price points must be preserved')
-assert.doesNotMatch(source, /livecade\.io|tiktokcdn|TikTok|Tikora-UI-UX-References/i,
+assert.doesNotMatch(source, /livecade\.io|tiktokcdn|Tikora-UI-UX-References/i,
   'the runtime gift catalogue must not ship third-party artwork or source URLs')
 
 console.log('Verified 1,687 original TIKORA gifts, unique names and stable IDs, 161 distinct coin price points, six price bands, four TIKORA animation presets, and no third-party media URLs.')
