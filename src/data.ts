@@ -335,7 +335,24 @@ export const leaderboard: { name: string; handle: string; points: string; initia
 
 export const chats: { id: string; name: string; initials: string; color: string; message: string; time: string; unread: number }[] = []
 
-/** Cumulative gift-coin thresholds for the 50 gifter levels in the supplied reference. */
+export const gifterLevelNames = [
+  'First Spark','Kindled Flame','Bright Ember','Steady Glow','Rising Fire',
+  'Warm Welcome','Golden Flicker','Flamekeeper','Radiant Heart','Blazing Crest',
+  'Silver Laurel','Gilded Laurel','Crestbearer','Crownward','High Crest',
+  'Azure Guard','Sapphire Sentinel','Prism Aegis','Aegis Keeper','Aegis Prime',
+  'Starforged','Nova Herald','Luminous Path','Solar Beacon','Luminary Prime',
+  'Violet Regent','Amethyst Crown','Royal Constellation','Sovereign Guard','Sovereign Prime',
+  'Arcane Signal','Mythic Herald','Celestial Sigil','Mythic Crown','Mythic Prime',
+  'Everlight','Eternal Beacon','Eternal Crest','Eternal Crown','Eternal Prime',
+  'Skyward Oath','Aurora Ascendant','Ascendant Crest','Ascendant Crown','Ascendant Prime',
+  'Diamond Vanguard','Apex Radiance','Apex Sovereign','Apex Crown','Apex Eternal',
+] as const
+
+export function gifterLevelDisplayName(level: number) {
+  return gifterLevelNames[Math.max(0, Math.min(49, Math.floor(level) - 1))] ?? 'Supporter'
+}
+
+/** Cumulative gift-coin thresholds for TIKORA's original 50-level gifter progression. */
 export const gifterLevelThresholds = [
   1, 8, 18, 34, 56, 90, 140, 220, 340, 530, 820, 1260, 1920, 2840, 4340, 6420, 9280, 13500, 19400, 27600, 39600, 54600, 75800, 105000, 144000, 196000, 265000, 357000, 478000, 637000, 845000, 1120000, 1470000, 1920000, 2500000, 3230000, 4180000, 5380000, 6890000, 8780000, 11200000, 14100000, 17800000, 22300000, 30000000, 37500000, 47500000, 60000000, 75000000, 97500000,
 ] as const
