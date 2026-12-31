@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { leagueTiers } from './data'
+import { leagueTiers, tikoraRankingRibbonAsset, tikoraRankingRibbonFallback } from './data'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import './rankings.css'
 import { TikoraIcon3D } from './TikoraIcon3D'
@@ -73,21 +73,10 @@ const LEAGUE_PROMOTION_PATHS = [
 const numberFormat = new Intl.NumberFormat('en-US')
 
 function RankingRibbon({ position }: { position: number }) {
-  const finish = position === 1 ? '#e9c879' : position === 2 ? '#d9e4ef' : position === 3 ? '#c78b63' : '#7da9d5'
-  const shadow = position === 1 ? '#8b5d20' : position === 2 ? '#60758d' : position === 3 ? '#70452e' : '#294c78'
   return <span className="tikora-ranking-ribbon" role="img" aria-label={'TIKORA rank number ' + position}>
-    <svg viewBox="0 0 72 82" aria-hidden="true" focusable="false">
-      <path d="M10 5h52v19L51 39 36 31 21 39 10 24z" fill={finish} stroke={shadow} strokeWidth="2"/>
-      <path d="M14 27 24 35 19 74 34 64 36 31 21 39z" fill={shadow}/>
-      <path d="M58 27 48 35 53 74 38 64 36 31 51 39z" fill={finish} stroke={shadow} strokeWidth="1.5"/>
-      <path d="M36 8 59 17 59 44 36 61 13 44 13 17z" fill={shadow} stroke={finish} strokeWidth="3"/>
-      <path d="M36 13 53 20 53 41 36 54 19 41 19 20z" fill={finish} stroke="#fff" strokeOpacity=".55" strokeWidth="1"/>
-      <path d="M23 21 36 15 49 21" fill="none" stroke="#fff" strokeOpacity=".65" strokeWidth="2"/>
-      <text x="36" y="39" textAnchor="middle" fontFamily="Arial,sans-serif" fontSize={position > 9 ? 17 : 22} fontWeight="900" fill={shadow}>{position}</text>
-    </svg>
+    <img src={tikoraRankingRibbonAsset(position)} alt="" loading="lazy" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = tikoraRankingRibbonFallback(position) }} />
   </span>
 }
-
 function number(value: number | null | undefined) {
   return numberFormat.format(Number(value ?? 0))
 }
