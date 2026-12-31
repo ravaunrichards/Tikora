@@ -1,0 +1,59 @@
+.tikora-3d-viewer {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 140px;
+  overflow: hidden;
+  border-radius: 12px;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 50% 36%, rgba(105, 125, 175, .16), transparent 70%), rgba(8, 12, 27, .42);
+}
+.tikora-3d-viewer-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.tikora-3d-viewer-model {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: inherit;
+  background: transparent;
+  --poster-color: transparent;
+  --progress-bar-color: #d9bd82;
+  --progress-bar-height: 2px;
+}
+.tikora-3d-viewer-poster {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  transition: opacity .24s ease;
+}
+.tikora-3d-viewer-status,
+.tikora-3d-viewer-hint {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: 7px;
+  max-width: calc(100% - 16px);
+  padding: 4px 7px;
+  transform: translateX(-50%);
+  border: 1px solid rgba(205, 217, 244, .12);
+  border-radius: 20px;
+  color: #c3cde1;
+  background: rgba(8, 12, 25, .78);
+  font-size: 8px;
+  line-height: 1.3;
+  text-align: center;
+  white-space: nowrap;
+}
+.tikora-3d-viewer-hint { color: #e6d4a9; }
+@media (prefers-reduced-motion: reduce) {
+  .tikora-3d-viewer-poster { transition: none; }
+}
