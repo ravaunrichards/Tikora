@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { leagueTiers, tikoraRankingRibbonAsset, tikoraRankingRibbonFallback } from './data'
+import { leagueTiers, tikoraRankingRibbonAsset, tikoraRankingRibbonFallback, tikoraRankingRibbonModelAsset } from './data'
+import Tikora3DModelViewer from './Tikora3DModelViewer'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import './rankings.css'
 import { TikoraIcon3D } from './TikoraIcon3D'
@@ -73,8 +74,12 @@ const LEAGUE_PROMOTION_PATHS = [
 const numberFormat = new Intl.NumberFormat('en-US')
 
 function RankingRibbon({ position }: { position: number }) {
+  const modelUrl = tikoraRankingRibbonModelAsset(position)
+  const previewUrl = tikoraRankingRibbonAsset(position)
   return <span className="tikora-ranking-ribbon" role="img" aria-label={'TIKORA rank number ' + position}>
-    <img src={tikoraRankingRibbonAsset(position)} alt="" loading="lazy" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = tikoraRankingRibbonFallback(position) }} />
+    {modelUrl
+      ? <Tikora3DModelViewer src={modelUrl} posterUrl={previewUrl} alt={'TIKORA ranking ribbon number ' + position} autoRotate={false} className="tikora-ranking-ribbon-model" />
+      : <img src={previewUrl} alt="" loading="lazy" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = tikoraRankingRibbonFallback(position) }} />}
   </span>
 }
 function number(value: number | null | undefined) {
