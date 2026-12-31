@@ -16,6 +16,7 @@ type Props = {
   detail?: string
   artworkUrl?: string | null
   fallbackArtworkUrl?: string | null
+  animationKey?: string
 }
 
 function safeHttps(value: string | null | undefined): string | null {
@@ -43,7 +44,7 @@ function mediaKind(value: string | null): 'video' | 'image' | 'unsupported' {
   return 'unsupported'
 }
 
-export default function LiveGiftEffect({ giftName, emoji, asset, durationMs, detail, artworkUrl, fallbackArtworkUrl }: Props) {
+export default function LiveGiftEffect({ giftName, emoji, asset, durationMs, detail, artworkUrl, fallbackArtworkUrl, animationKey }: Props) {
   const [mediaFailed, setMediaFailed] = useState(false)
   const [artworkFailed, setArtworkFailed] = useState(false)
   const assetUrl = safeHttps(asset?.assetUrl)
@@ -65,12 +66,13 @@ export default function LiveGiftEffect({ giftName, emoji, asset, durationMs, det
     : !mediaFailed && previewUrl && previewKind !== 'unsupported'
       ? previewKind
       : displayUrl ? 'image' : 'unsupported'
+  const safeAnimationKey = ['tikora-spark', 'tikora-burst', 'tikora-arrival', 'tikora-cinematic'].includes(animationKey ?? '') ? animationKey : 'tikora-spark'
   const boundedDuration = Math.max(1200, Math.min(10000, Number.isFinite(durationMs) ? durationMs : 4600))
 
   return (
     <div className={'live-gift-effect live-gift-effect-' + type} style={{ animationDuration: boundedDuration + 'ms' }} aria-label={giftName + ' gift animation'}>
       <div className="live-gift-effect-glow" />
-      <div className="live-gift-effect-media">
+      <div className={"live-gift-effect-media gift-animation-" + safeAnimationKey}>
         {displayUrl && displayKind === 'video' ? (
           <video key={displayUrl} src={displayUrl} autoPlay muted playsInline preload="auto" onError={() => setMediaFailed(true)} />
         ) : displayUrl && displayKind === 'image' ? (
