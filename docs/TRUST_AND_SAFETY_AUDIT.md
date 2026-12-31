@@ -62,14 +62,17 @@ Read-only checks against the connected production Supabase project on 2026-12-31
 
 The production migration history now includes `250_Account_Deletion_Preflight.sql` at version `20261231061645`. Older maintenance documents that describe 82 migrations and 17 Edge Functions are historical snapshots and must not be used as the current production inventory.
 
-The security advisor still returns four warning categories:
+The Supabase Security Advisor snapshot at 2026-12-31 06:31 UTC reports zero critical findings and these remaining items:
 
-1. 13 anonymous-executable SECURITY DEFINER functions.
-2. 284 authenticated-executable SECURITY DEFINER functions.
-3. Leaked-password protection disabled.
-4. `pg_net` installed in the `public` schema.
+- 107 tables with RLS enabled and no policies (INFO). These are inaccessible to anon/authenticated through PostgREST and appear to be backend/service-role-only tables; confirm intended access before adding policies.
+- 1 extension in the `public` schema (`pg_net`) (WARN).
+- 13 anon-executable SECURITY DEFINER functions (WARN).
+- 284 authenticated-executable SECURITY DEFINER functions (WARN).
+- Leaked-password protection disabled (WARN).
 
-These are not automatically equivalent to exploitable vulnerabilities. Review function-by-function authorization and grants before changing them. The Supabase project control available in this session does not expose the Auth password-protection setting, so it has not been changed. No secrets, financial records or user rows were modified. One additive service-role-only function migration (migration 250) was applied through the Supabase management connection; it created no tables and changed no existing data.
+The 13 anon-executable functions were reviewed. Four are LIVE trigger-only functions and one is an admin-status helper; this branch adds migration 251 to remove anonymous execution from those five while preserving authenticated/service-role access. It also filters inactive/private accounts out of the public division leaderboard. The remaining eight anon-executable functions are public live/leaderboard/fan-club/gifter-badge read surfaces and still require a privacy review. The 284 authenticated-executable SECURITY DEFINER functions require a function-by-function authorization review; their count alone does not prove exploitability. The Supabase project controls available in this session do not expose the Auth leaked-password setting, so it has not been changed.
+
+No secrets, financial records or user rows were modified. Migration 250 was applied through the Supabase management connection; migration 251 is additive and awaits CI/production verification.
 
 ## Administrator deployment topology
 
