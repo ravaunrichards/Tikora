@@ -8,7 +8,7 @@ The Adaptive Discovery Engine improves the existing For You and Explore ranking 
 
 The server-side ranking combines:
 - Explicit user-selected interests, including broad categories and custom terms.
-- Explicit content-vibe preferences selected by the user (Funny, Uplifting, Calm, Learning, Energetic, Creative).
+- Explicit content-style preferences selected by the user (Funny, Uplifting, Calm, Learning, Energetic, Creative).
 - The signed-in user's own recent meaningful post views, likes, bookmarks, reposts, and comments.
 - Recency, aggregate engagement quality, creator-follow relationships, and conservative suspicious-engagement down-ranking.
 
