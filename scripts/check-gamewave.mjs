@@ -6,6 +6,7 @@ const gameWaveFeature = fs.readFileSync('src/TikoraGameWaveFeature.tsx', 'utf8')
 const stage = fs.readFileSync('src/TikoraLiveVideoStage.tsx', 'utf8')
 const dock = fs.readFileSync('src/GameWaveDock.tsx', 'utf8')
 const styles = fs.readFileSync('src/gamewave.css', 'utf8')
+const fullscreenStyles = fs.readFileSync('src/feature-fullscreen.css', 'utf8')
 const appStyles = fs.readFileSync('src/styles.css', 'utf8')
 const livekit = fs.readFileSync('src/lib/livekit.ts', 'utf8')
 const livekitToken = fs.readFileSync('supabase/functions/livekit-token/index.ts', 'utf8')
@@ -17,6 +18,11 @@ const gameWaveAccess = fs.readFileSync('supabase/functions/_shared/gamewave-acce
 
 assert.match(gameWaveFeature, /TIKORA_PROFILE_SYNC_V1/);
 assert.match(gameWaveFeature, /GAMEWAVE_PROFILE_SYNC_ACK_V1/);
+assert.match(gameWaveFeature, /GAMEWAVE_READY_V1/, 'GameWave iframe must announce readiness so the parent can restore profile and session state after reload')
+assert.match(gameWaveFeature, /setProfileSyncAttempt\(\(attempt\) => attempt \+ 1\)/, 'The parent must resend the current TIKORA session on every child readiness handshake')
+assert.match(fullscreenStyles, /\.tikora-gamewave-feature > iframe\s*\{[^}]*flex:\s*1 1 0;[^}]*height:\s*0;/s, 'The GameWave iframe must use a zero-basis flex layout so the host header is subtracted exactly once')
+assert.match(fullscreenStyles, /\.app-frame\.tikora-feature-fullscreen-gamewave > \.app-main > \.main-content\s*\{[^}]*overflow:\s*hidden;/s, 'Only the outer GameWave shell may clip; the iframe owns its document scroll')
+
 assert.match(gameWaveFeature, /event\.origin !== GAMEWAVE_ORIGIN/);
 assert.match(gameWaveFeature, /event\.source !== frameRef\.current\?\.contentWindow/);
 assert.match(gameWaveFeature, /postMessage\([\s\S]*GAMEWAVE_ORIGIN/);
