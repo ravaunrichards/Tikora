@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 
 import {
   isProductionBackendRenderBuild,
+  assertDirectDatabaseIpv4Available,
   PRODUCTION_BACKEND_SERVICE_ID,
   SUPABASE_CLI_VERSION,
   validateFunctionManifest,
@@ -49,6 +50,18 @@ test('the Edge Function manifest rejects empty, duplicate and unsafe entries', (
 
 test('the Supabase CLI is pinned for the isolated backend release workspace', () => {
   assert.equal(SUPABASE_CLI_VERSION, '3.6.0')
+})
+
+test('direct Supabase URLs are allowed only when an IPv4 address is available to Render', async () => {
+  const host = 'db.wqakxkumflxptmhwktoz.supabase.co'
+  assert.equal(await assertDirectDatabaseIpv4Available(host, async () => ['192.0.2.10']), true)
+  assert.equal(await assertDirectDatabaseIpv4Available('aws-0-ca-central-1.pooler.supabase.com', async () => {
+    throw new Error('lookup should not be called for pooler hosts')
+  }), false)
+  await assert.rejects(
+    () => assertDirectDatabaseIpv4Available(host, async () => { throw new Error('ENODATA') }),
+    /Render supports IPv4-only outbound connections; enable the Supabase IPv4 add-on/,
+  )
 })
 
 test('Render production migrations accept this project\'s direct URL and IPv4 Session Pooler URL', () => {
