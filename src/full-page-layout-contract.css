@@ -150,14 +150,14 @@ body,
   }
 
   .app-frame:not(.tikora-feature-fullscreen) > .mobile-nav-backdrop {
-    display: none;
+    display: none !important;
   }
 
   .app-frame:not(.tikora-feature-fullscreen).mobile-nav-open > .mobile-nav-backdrop {
     position: fixed;
     inset: 0;
     z-index: 1200;
-    display: block;
+    display: block !important;
     width: 100vw;
     height: 100dvh;
     border: 0;
