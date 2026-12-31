@@ -5,7 +5,7 @@
 **Source repository:** `ravaunrichards/Tikora`  
 **Merged implementation:** `5716436668dfe2de20348b68ecce62ee62dd96c8`  
 **Merged release-fix:** PR #743, commit `52eb7c87f187697554da5869ebcbb175733f3be3`  
-**Current security-hardening branch:** `fix/anon-security-definer-grants`
+**Merged security-hardening:** PR #744, commit `3ed25013d43bb2fd5d5507f2c86878b0d3c39b05`
 
 ## Repository authority and reference inventory
 
@@ -56,24 +56,24 @@ Read-only checks against the connected production Supabase project on 2026-12-31
 | Public tables | 371 |
 | Public tables with RLS enabled | 371 |
 | Public RLS policies | 467 |
-| Migration history rows | 275 |
-| Latest migration version | `20261231061645` |
+| Migration history rows | 276 |
+| Latest migration version | `20261231063756` |
 | Deployed Edge Functions | 47 / 47 `ACTIVE` |
 | Critical Supabase security findings | 0 |
 
-The production migration history now includes `250_Account_Deletion_Preflight.sql` at version `20261231061645`. Older maintenance documents that describe 82 migrations and 17 Edge Functions are historical snapshots and must not be used as the current production inventory.
+The production migration history now includes `250_Account_Deletion_Preflight.sql` at version `20261231061645` and `251_Harden_Anon_Security_Definer_Grants.sql` at version `20261231063756`. Older maintenance documents that describe 82 migrations and 17 Edge Functions are historical snapshots and must not be used as the current production inventory.
 
-The Supabase Security Advisor snapshot at 2026-12-31 06:31 UTC reports zero critical findings and these remaining items:
+The post-migration Supabase Security Advisor snapshot reports zero critical findings and these remaining items:
 
 - 107 tables with RLS enabled and no policies (INFO). These are inaccessible to anon/authenticated through PostgREST and appear to be backend/service-role-only tables; confirm intended access before adding policies.
 - 1 extension in the `public` schema (`pg_net`) (WARN).
-- 13 anon-executable SECURITY DEFINER functions (WARN).
+- 8 anon-executable SECURITY DEFINER functions (WARN).
 - 284 authenticated-executable SECURITY DEFINER functions (WARN).
 - Leaked-password protection disabled (WARN).
 
-The 13 anon-executable functions were reviewed. Four are LIVE trigger-only functions and one is an admin-status helper; this branch adds migration 251 to remove anonymous execution from those five while preserving authenticated/service-role access. It also filters inactive/private accounts out of the public division leaderboard. The remaining eight anon-executable functions are public live/leaderboard/fan-club/gifter-badge read surfaces and still require a privacy review. The 284 authenticated-executable SECURITY DEFINER functions require a function-by-function authorization review; their count alone does not prove exploitability. The Supabase project controls available in this session do not expose the Auth leaked-password setting, so it has not been changed.
+Migration 251 is now applied in production. It removes anonymous execution from four LIVE trigger-only functions and the admin-status helper while preserving authenticated/service-role execution. It also filters private and inactive accounts from the public division leaderboard. The remaining eight anon-executable functions are public live/leaderboard/fan-club/gifter-badge read surfaces and still require a privacy review. The 284 authenticated-executable SECURITY DEFINER functions require a function-by-function authorization review; their count alone does not prove exploitability. The Supabase project controls available in this session do not expose the Auth leaked-password setting, so it has not been changed.
 
-No secrets, financial records or user rows were modified. Migration 250 was applied through the Supabase management connection; migration 251 is additive and awaits CI/production verification.
+No secrets, financial records or user rows were modified. Migrations 250 and 251 were applied through the Supabase management connection; only function definitions and grants changed.
 
 ## Administrator deployment topology
 
