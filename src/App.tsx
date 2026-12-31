@@ -24,6 +24,7 @@ import {
   gifterLevelThresholds as defaultGifterLevelThresholds,
   gifterLevelBadgeAsset,
   giftArtworkAsset,
+  tikoraGiftDisplayName,
   gifterProgressionReference,
   defaultAvatarReference,
   type Creator,
@@ -2479,7 +2480,7 @@ function App() {
       } else {
         const mapped: Gift[] = (catalogueResult.data ?? []).map((item) => ({
           id: item.id,
-          name: item.name,
+          name: tikoraGiftDisplayName(item.id, item.name),
           emoji: item.emoji,
           coins: Number(item.coin_cost),
           tier: item.tier,
