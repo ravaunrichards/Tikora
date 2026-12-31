@@ -110,7 +110,7 @@ export function resolveSupabaseDatabasePoolerUrl(env = process.env) {
     )
   }
 
-  return raw.trim()
+  return candidate
 }
 
 const scriptDirectory = dirname(fileURLToPath(import.meta.url))
