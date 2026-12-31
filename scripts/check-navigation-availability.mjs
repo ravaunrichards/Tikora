@@ -58,7 +58,7 @@ const accordion = readFileSync('src/NavigationAccordion.tsx', 'utf8')
 if (!/aria-expanded=\{expanded\}/.test(accordion) || !/setExpanded\(\(current\) => !current\)/.test(accordion)) {
   fail('Feature categories must expose accessible expand/collapse controls.')
 }
-if (!/useState\(defaultOpen \|\| hasActiveItem \|\| category\.id === 'music'\)/.test(accordion)) {
+if (!/useState\(defaultOpen \|\| hasActiveItem \|\| category\.id === 'music'(?: \|\| category\.id === 'creator')?\)/.test(accordion)) {
   fail('Music & DJ must open by default in the sidebar and feature directory so MixWave is immediately discoverable.')
 }
 if (!/activeScreen/.test(accordion) || !/aria-current=\{active \? 'page' : undefined\}/.test(accordion)) {
