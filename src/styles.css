@@ -4922,3 +4922,28 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
     gap: 2px;
   }
 }
+
+/* Keep the Co-Host / Multi-Guest invite glyph centered inside its button. */
+.cohost-invite-button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  line-height: 1;
+  vertical-align: middle;
+}
+.cohost-invite-button > .cohost-invite-plus {
+  display: inline-flex;
+  flex: 0 0 1em;
+  align-items: center;
+  justify-content: center;
+  width: 1em;
+  height: 1em;
+  margin: 0;
+  padding: 0;
+  font-size: 1.15em;
+  line-height: 1;
+  text-align: center;
+}
