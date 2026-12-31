@@ -5,7 +5,6 @@ import android.content.Intent
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.DocumentsContract
-import android.database.Cursor
 import androidx.activity.result.ActivityResult
 import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
@@ -14,7 +13,6 @@ import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.ActivityCallback
 import com.getcapacitor.annotation.CapacitorPlugin
-import org.json.JSONException
 import java.util.UUID
 
 @CapacitorPlugin(name = "TikoraMusicLibrary")
@@ -38,13 +36,18 @@ class TikoraMusicLibraryPlugin : Plugin() {
     @ActivityCallback
     private fun onMusicFolderPicked(call: PluginCall?, result: ActivityResult?) {
         if (call == null) return
-        val uri = result?.data?.data
-        if (result?.resultCode != android.app.Activity.RESULT_OK || uri == null) {
+        val data = result?.data
+        val uri = data?.data
+        if (result?.resultCode != android.app.Activity.RESULT_OK || data == null || uri == null) {
             call.reject("Folder selection was cancelled.")
             return
         }
         try {
-            val flags = (result.data?.flags ?: 0) and Intent.FLAG_GRANT_READ_URI_PERMISSION
+            val flags = data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
+            if (flags == 0) {
+                call.reject("Android did not grant read access to the selected folder.")
+                return
+            }
             getContext().contentResolver.takePersistableUriPermission(uri, flags)
             val folderId = UUID.randomUUID().toString()
             val folderName = queryDisplayName(uri) ?: "Music folder"
@@ -168,7 +171,7 @@ class TikoraMusicLibraryPlugin : Plugin() {
                         val size = if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) cursor.getLong(sizeIndex) else 0L
                         val modified = if (modifiedIndex >= 0 && !cursor.isNull(modifiedIndex)) cursor.getLong(modifiedIndex) else 0L
                         val contentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, childId)
-                        val metadata = readMetadata(contentUri)
+                        val metadata = runCatching { readMetadata(contentUri) }.getOrDefault(Triple(0.0, "", ""))
                         val track = JSObject()
                         track.put("id", "$folderId::$path")
                         track.put("folderId", folderId)
@@ -211,8 +214,10 @@ class TikoraMusicLibraryPlugin : Plugin() {
     }
 
     private fun queryDisplayName(uri: Uri): String? {
+        val rootId = runCatching { DocumentsContract.getTreeDocumentId(uri) }.getOrNull() ?: return null
+        val documentUri = DocumentsContract.buildDocumentUriUsingTree(uri, rootId)
         val projection = arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
-        return getContext().contentResolver.query(uri, projection, null, null, null)?.use { cursor ->
+        return getContext().contentResolver.query(documentUri, projection, null, null, null)?.use { cursor ->
             if (cursor.moveToFirst()) cursor.getString(0) else null
         }
     }
