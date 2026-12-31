@@ -8,6 +8,23 @@ const app = read('src/App.tsx')
 const gallery = read('src/GiftGallery.tsx')
 const rankings = read('src/Rankings.tsx')
 const rankingCss = read('src/rankings.css')
+const giftSnapshotSource = read('src/gift-catalog.ts')
+const giftSnapshotEncoded = giftSnapshotSource.match(/const referenceGiftCatalogueJson = ("(?:\\.|[^"\\])*")/s)
+assert.ok(giftSnapshotEncoded, 'The original source snapshot must remain available for audit only')
+const referenceGifts = JSON.parse(JSON.parse(giftSnapshotEncoded[1]))
+const extractWords = (source) => [...source.matchAll(/'([^']+)'/g)].map((match) => match[1])
+const adjectives = extractWords(data.match(/tikoraGiftAdjectives\s*=\s*\[([\s\S]*?)\]\s*as const/)[1])
+const nouns = extractWords(data.match(/tikoraGiftNouns\s*=\s*\[([\s\S]*?)\]\s*as const/)[1])
+const sqlAdjectives = extractWords(migration.match(/adjectives as \(\s*select ARRAY\[([\s\S]*?)\]::text\[\] as words/s)[1])
+const sqlNouns = extractWords(migration.match(/nouns as \(\s*select ARRAY\[([\s\S]*?)\]::text\[\] as words/s)[1])
+assert.deepEqual(adjectives, sqlAdjectives, 'Runtime and database gift-name adjective sets must match exactly')
+assert.deepEqual(nouns, sqlNouns, 'Runtime and database gift-name noun sets must match exactly')
+const orderedReferenceGifts = [...referenceGifts].sort((left, right) => left.id.localeCompare(right.id))
+const generatedNames = orderedReferenceGifts.map((gift, index) =>
+  adjectives[Math.floor(index / nouns.length) % adjectives.length] + ' ' + nouns[index % nouns.length],
+)
+assert.equal(orderedReferenceGifts.length, 1687, 'The active catalogue source snapshot must remain complete')
+assert.equal(new Set(generatedNames).size, 1687, 'Every active gift must receive a unique original TIKORA name')
 
 for (const fragment of [
   'tikora_gift_catalogue_branding_backup',
