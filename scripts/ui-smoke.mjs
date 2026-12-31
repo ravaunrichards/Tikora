@@ -250,22 +250,13 @@ try {
     return node.id
   })
   await page.evaluate(async ({ rootId, modelUrl, posterUrl }) => {
-    const [ReactModule, ReactDomModule, ViewerModule] = await Promise.all([
-      import('react'),
-      import('react-dom/client'),
-      import('/src/Tikora3DModelViewer.tsx'),
-    ])
-    const React = ReactModule.default
-    const createRoot = ReactDomModule.createRoot
-    const Viewer = ViewerModule.default
-    const root = createRoot(document.getElementById(rootId))
-    root.render(React.createElement(Viewer, {
+    const { mountTikora3DViewer } = await import('/src/test-support/Tikora3DViewerSmokeMount.tsx')
+    window.__tikora3dSmokeUnmount = mountTikora3DViewer(document.getElementById(rootId), {
       src: modelUrl,
       posterUrl,
       alt: 'TIKORA original gift GLB smoke test',
       autoRotate: false,
-    }))
-    window.__tikora3dSmokeRoot = root
+    })
   }, {
     rootId: modelPreviewRoot,
     modelUrl: 'https://raw.githubusercontent.com/ravaunrichards/Tikora_Original_Assets/main/assets/live-gifts/gift-abyssal-sovereign/prototype/model.glb',
@@ -280,15 +271,12 @@ try {
     const root = document.createElement('div')
     root.id = 'tikora-3d-invalid-smoke'
     document.body.append(root)
-    const [ReactModule, ReactDomModule, ViewerModule] = await Promise.all([
-      import('react'),
-      import('react-dom/client'),
-      import('/src/Tikora3DModelViewer.tsx'),
-    ])
-    ReactDomModule.createRoot(root).render(ReactModule.default.createElement(ViewerModule.default, {
+    window.__tikora3dSmokeUnmount?.()
+    const { mountTikora3DViewer } = await import('/src/test-support/Tikora3DViewerSmokeMount.tsx')
+    mountTikora3DViewer(root, {
       src: 'http://example.invalid/not-a-model.glb',
       alt: 'Invalid URL fallback test',
-    }))
+    })
   })
   await page.locator('#tikora-3d-invalid-smoke .tikora-3d-viewer[data-state="failed"]').waitFor({ state: 'visible' })
   await page.locator('#tikora-3d-invalid-smoke').getByText('3D preview unavailable').waitFor({ state: 'visible' })
