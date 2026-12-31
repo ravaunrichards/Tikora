@@ -462,7 +462,7 @@ order by
   id
 limit greatest(1, least(coalesce(p_limit, 20), 50))
 offset greatest(0, least(coalesce(p_offset, 0), 5000));
-$$;;
+$;
 
 comment on column public.user_recommendation_preferences.content_vibes is
 'Explicit user-selected content styles they want to discover; never an inferred emotional or mental-health state.';
