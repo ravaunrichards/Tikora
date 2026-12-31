@@ -81,7 +81,7 @@ export default function LiveGiftEffect({ giftName, emoji, asset, durationMs, det
           <span className="live-gift-effect-fallback" aria-hidden="true">{emoji || '🎁'}</span>
         )}
       </div>
-      <div className="live-gift-effect-caption"><strong>{giftName}</strong>{detail && <span>{detail}</span>}<span>{type === '3d' ? '3D gift effect' : type === 'cinematic' ? 'Cinematic gift' : type === 'fullscreen' ? 'Special gift' : 'LIVE gift'}</span></div>
+      <div className="live-gift-effect-caption"><strong>{giftName}</strong>{detail && <span>{detail}</span>}<span>{type === '3d' ? displayKind === 'image' ? '3D artwork preview' : '3D gift effect' : type === 'cinematic' ? 'Cinematic gift' : type === 'fullscreen' ? 'Special gift' : 'LIVE gift'}</span></div>
     </div>
   )
 }
