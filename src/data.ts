@@ -202,7 +202,8 @@ export const gifterLevelBadgeAsset = (level: number) => {
 /** Original, deterministic TIKORA gift art fallback while approved 3D packages are being integrated. */
 export function giftArtworkAsset(giftId: string, coinCost: number) {
   const hash = stableHash(giftId)
-  const palette = giftPalettes[hash % giftPalettes.length]
+  const priceBand = Math.floor(Math.log10(Math.max(1, coinCost)))
+  const palette = giftPalettes[(hash + priceBand) % giftPalettes.length]
   const variant = hash % 8
   const id = 'gift-' + hash.toString(16)
   const symbols = [
