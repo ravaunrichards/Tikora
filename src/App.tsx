@@ -1803,6 +1803,7 @@ function App() {
   const [publicCreatorSocialContentError, setPublicCreatorSocialContentError] = useState('')
   const [publicProfileTab, setPublicProfileTab] = useState<'Posts' | 'Videos' | 'Photos' | 'Reposts' | 'Likes'>('Posts')
   const [publicCreatorCounts, setPublicCreatorCounts] = useState<PublicProfileCounts>({ friends: null, followers: null, following: null, subscribers: null, posts: null, likes: null })
+  const [dailyCreatorRankingPosition, setDailyCreatorRankingPosition] = useState<number | null>(null)
   const [publicCreatorLoading, setPublicCreatorLoading] = useState(false)
   const [publicCreatorFollowBusy, setPublicCreatorFollowBusy] = useState(false)
   const [publicProfileReportOpen, setPublicProfileReportOpen] = useState(false)
@@ -2258,6 +2259,24 @@ function App() {
     ? 100
     : Math.min(100, Math.round(((gifterXp - previousLevelThreshold) / Math.max(1, nextLevelThreshold - previousLevelThreshold)) * 100))
   const nextLevelRemaining = nextLevelThreshold === null ? 0 : Math.max(0, nextLevelThreshold - gifterXp)
+
+  useEffect(() => {
+    let active = true
+    const userId = session?.user.id
+    if (!supabase || !userId) {
+      setDailyCreatorRankingPosition(null)
+      return () => { active = false }
+    }
+    void supabase.rpc('get_tikora_daily_creator_rankings', { p_limit: 100 }).then(({ data, error }) => {
+      if (!active) return
+      const row = error ? undefined : (data ?? []).find((item: { creator_id: string }) => item.creator_id === userId)
+      const position = row ? Number((row as { ranking_position: number }).ranking_position) : 0
+      setDailyCreatorRankingPosition(position > 0 ? position : null)
+    }).catch(() => {
+      if (active) setDailyCreatorRankingPosition(null)
+    })
+    return () => { active = false }
+  }, [session?.user.id])
 
   useEffect(() => {
     const client = supabase
@@ -8240,6 +8259,7 @@ function App() {
                 : <span className="level-emblem-placeholder">✧</span>}
               <span>LV {gifterLevel}</span>
             </div>
+            {dailyCreatorRankingPosition !== null && <div className="profile-daily-ranking-ribbon"><img src={tikoraRankingRibbonAsset(dailyCreatorRankingPosition)} alt={'TIKORA daily ranking position ' + dailyCreatorRankingPosition} /><span>DAILY RANK · NO. {dailyCreatorRankingPosition}</span></div>}
             <h2>{gifterLevel > 0 ? 'Gifter level ' + gifterLevel : 'Earn your first gifter badge'}</h2>
             <p>{!session ? 'Sign in to view and manage your Gifter Level Up Program.' : !gifterProgramReady ? 'Gifter progression is unavailable until the server program is configured.' : gifterProgramEnrolled ? 'Your gift-coin support advances your level.' : 'Your previous progress is preserved while opted out.'}</p>
             <div className="progress-track"><span style={{ width: nextLevelProgress + '%' }} /></div>
