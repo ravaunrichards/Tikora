@@ -65,14 +65,20 @@ export function resolveSupabaseDatabasePoolerUrl(env = process.env) {
     )
   }
   const validProtocol = parsed.protocol === 'postgres:' || parsed.protocol === 'postgresql:'
-  const validHost = parsed.hostname.endsWith('.pooler.supabase.com')
+  const validDirectHost = parsed.hostname === 'db.' + PRODUCTION_SUPABASE_PROJECT_REF + '.supabase.co'
+  const validPoolerHost = parsed.hostname.endsWith('.pooler.supabase.com')
+  const validHost = validDirectHost || validPoolerHost
   const validSessionPort = parsed.port === '5432'
   const validDatabase = parsed.pathname === '/postgres'
-  const validProject = username === 'postgres.' + PRODUCTION_SUPABASE_PROJECT_REF
+  const validDirectProjectUser = username === 'postgres'
+  const validPoolerProjectUser = username === 'postgres.' + PRODUCTION_SUPABASE_PROJECT_REF
+  const validProject = validDirectHost
+    ? validDirectProjectUser
+    : validPoolerHost && validPoolerProjectUser
   const failedChecks = [
     !validProtocol && 'protocol',
-    !validHost && 'pooler_host',
-    !validSessionPort && 'session_port',
+    !validHost && 'database_host',
+    !validSessionPort && 'database_port',
     !validDatabase && 'database_name',
     !validProject && 'project_username',
     !parsed.password && 'password_missing',
@@ -83,7 +89,7 @@ export function resolveSupabaseDatabasePoolerUrl(env = process.env) {
     throw new Error(
       SUPABASE_DB_POOLER_URL_ENV +
       ' failed safe preflight checks: ' + failedChecks.join(', ') +
-      '. Expected this TIKORA project on the Supabase shared Session Pooler (port 5432, database postgres). ' +
+      '. Expected this TIKORA project direct database endpoint or its shared Session Pooler (port 5432, database postgres). ' +
       'No connection-string values were logged; no database or function deployment was attempted.',
     )
   }
@@ -214,7 +220,7 @@ async function main() {
   const databasePooler = new URL(databasePoolerUrl)
   console.log(JSON.stringify({
     event: 'tikora_supabase_database_transport_selected',
-    transport: 'session_pooler',
+    transport: databasePooler.hostname === 'db.' + PRODUCTION_SUPABASE_PROJECT_REF + '.supabase.co' ? 'direct' : 'session_pooler',
     host: databasePooler.hostname,
     port: databasePooler.port,
   }))
