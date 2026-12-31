@@ -61,17 +61,6 @@ type RankingsProps = {
   onOpenLiveRoom: (roomId: string) => void
 }
 
-const DAILY_BADGES = [
-  'Screenshot_20261112_021224_TikTok(1).png',
-  'Screenshot_20261112_021224_TikTok(2).png',
-  'Screenshot_20261112_021309_TikTok(1).png',
-  'Screenshot_20261112_021309_TikTok(2).png',
-  'Screenshot_20261112_021333_TikTok(1).png',
-  'Screenshot_20261112_021343_TikTok(1).png',
-  'Screenshot_20261112_021355_TikTok(1).png',
-  'Screenshot_20261112_021407_TikTok(1).png',
-]
-
 const LEAGUE_DIVISIONS = ['D5', 'D4', 'D3', 'D2', 'D1', 'C5', 'C4', 'C3', 'C2', 'C1', 'B5', 'B4', 'B3', 'B2', 'B1', 'A3', 'A2', 'A1'] as const
 
 const LEAGUE_PROMOTION_PATHS = [
@@ -82,6 +71,22 @@ const LEAGUE_PROMOTION_PATHS = [
 ]
 
 const numberFormat = new Intl.NumberFormat('en-US')
+
+function RankingRibbon({ position }: { position: number }) {
+  const finish = position === 1 ? '#e9c879' : position === 2 ? '#d9e4ef' : position === 3 ? '#c78b63' : '#7da9d5'
+  const shadow = position === 1 ? '#8b5d20' : position === 2 ? '#60758d' : position === 3 ? '#70452e' : '#294c78'
+  return <span className="tikora-ranking-ribbon" role="img" aria-label={'TIKORA rank number ' + position}>
+    <svg viewBox="0 0 72 82" aria-hidden="true" focusable="false">
+      <path d="M10 5h52v19L51 39 36 31 21 39 10 24z" fill={finish} stroke={shadow} strokeWidth="2"/>
+      <path d="M14 27 24 35 19 74 34 64 36 31 21 39z" fill={shadow}/>
+      <path d="M58 27 48 35 53 74 38 64 36 31 51 39z" fill={finish} stroke={shadow} strokeWidth="1.5"/>
+      <path d="M36 8 59 17 59 44 36 61 13 44 13 17z" fill={shadow} stroke={finish} strokeWidth="3"/>
+      <path d="M36 13 53 20 53 41 36 54 19 41 19 20z" fill={finish} stroke="#fff" strokeOpacity=".55" strokeWidth="1"/>
+      <path d="M23 21 36 15 49 21" fill="none" stroke="#fff" strokeOpacity=".65" strokeWidth="2"/>
+      <text x="36" y="39" textAnchor="middle" fontFamily="Arial,sans-serif" fontSize={position > 9 ? 17 : 22} fontWeight="900" fill={shadow}>{position}</text>
+    </svg>
+  </span>
+}
 
 function number(value: number | null | undefined) {
   return numberFormat.format(Number(value ?? 0))
@@ -148,7 +153,7 @@ function RankingRow({
   const positionStyle = position <= 3 ? 'ranking-position-' + position : 'ranking-position-other'
   return (
     <div className={'ranking-row' + (position <= 3 ? ' ranking-row-top' : '')}>
-      <span className={'ranking-position ' + positionStyle}>{position <= 3 ? 'No. ' + position : position}</span>
+      <span className={'ranking-position ' + positionStyle}><RankingRibbon position={position} /></span>
       <CreatorAvatar name={name} url={avatarUrl} userId={userId} />
       <span className="ranking-creator-copy">
         <strong>{name}</strong>
@@ -294,7 +299,7 @@ export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery, onOpe
               <div className="ranking-podium" aria-label="Daily top three creators">
                 {dailyRows.slice(0, 3).map((row) => (
                   <article className={'ranking-podium-card ranking-podium-' + row.ranking_position} key={row.creator_id}>
-                    <span className="ranking-podium-place">No. {row.ranking_position}</span>
+                    <span className="ranking-podium-place"><RankingRibbon position={Number(row.ranking_position)} /> <span>No. {row.ranking_position}</span></span>
                     <CreatorAvatar name={row.display_name} url={row.avatar_url} userId={row.creator_id} />
                     <strong>{row.display_name}</strong>
                     <small>@{row.username.replace(/^@/, '')}</small>
@@ -310,9 +315,9 @@ export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery, onOpe
             </>
           ) : <p className="ranking-empty">No gifts have been recorded for today’s ranking yet.</p>}
           <div className="ranking-badge-reference">
-            <div><strong>Daily ranking badges</strong><span>Badge artwork from the permanent Tikora UI/UX reference collection.</span></div>
+            <div><strong>TIKORA ranking ribbons</strong><span>Original TIKORA rank emblems with readable position numbers.</span></div>
             <div className="ranking-badge-strip">
-              {DAILY_BADGES.map((name) => <img key={name} src={'https://raw.githubusercontent.com/ravaunrichards/Tikora-UI-UX-References/main/references/Crop%20References/Daily%20Ranking%20Badge/png/' + encodeURIComponent(name)} alt="Daily ranking badge reference" loading="lazy" />)}
+              {Array.from({ length: 8 }, (_, index) => index + 1).map((position) => <RankingRibbon key={position} position={position} />)}
             </div>
           </div>
         </section>
