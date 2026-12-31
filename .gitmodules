@@ -21,3 +21,7 @@
 [submodule "modules/LenseWave"]
 	path = modules/LenseWave
 	url = https://github.com/ravaunrichards/LenseWave.git
+
+[submodule "modules/PixelWave"]
+	path = modules/PixelWave
+	url = https://github.com/ravaunrichards/PixelWave.git
