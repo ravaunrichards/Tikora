@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { giftArtworkAsset, type Gift } from './data'
+import { giftArtworkAsset, giftArtworkFallback, type Gift } from './data'
 import './gift-gallery.css'
 import { TikoraIcon3D } from './TikoraIcon3D'
 
@@ -116,7 +116,7 @@ export default function GiftGallery({
         </div>
         <div className="gift-gallery-signature-grid">
           {signatureGifts.map((gift) => <button type="button" className="gift-gallery-signature-card" key={gift.id} onClick={() => openGift(gift)}>
-            <div className="gift-gallery-signature-art"><img src={giftArtworkAsset(gift.id, gift.coins)} alt="" loading="lazy" decoding="async" /></div>
+            <div className="gift-gallery-signature-art"><img src={giftArtworkAsset(gift.id, gift.coins)} alt="" loading="lazy" decoding="async" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = giftArtworkFallback(gift.id, gift.coins) }} /></div>
             <span><strong>{gift.name}</strong><small>{formatCoins(gift.coins)} coins · {gift.tier}</small></span>
             <i>View gift →</i>
           </button>)}
@@ -205,7 +205,7 @@ export default function GiftGallery({
           <section className="gift-gallery-detail" role="dialog" aria-modal="true" aria-labelledby="gift-gallery-detail-title">
             <button type="button" className="gift-gallery-detail-close" onClick={() => setSelectedGift(null)} aria-label="Close gift details">×</button>
             <div className="gift-gallery-detail-art">
-              <img src={giftArtworkAsset(selectedGift.id, selectedGift.coins)} alt={selectedGift.name} />
+              <img src={giftArtworkAsset(selectedGift.id, selectedGift.coins)} alt={selectedGift.name} onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = giftArtworkFallback(selectedGift.id, selectedGift.coins) }} />
             </div>
             <span className="gift-gallery-eyebrow">GIFT DETAILS</span>
             <h2 id="gift-gallery-detail-title">{selectedGift.name}</h2>
