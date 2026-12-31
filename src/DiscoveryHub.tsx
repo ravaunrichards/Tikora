@@ -468,7 +468,7 @@ export default function DiscoveryHub({ session, followedCreatorIds, onToggleFoll
     const { error: rpcError } = await supabase.rpc('set_tikora_adaptive_feed_preferences', {
       p_interest_topics: topics.split(',').map((value) => value.trim().toLowerCase()).filter(Boolean),
       p_content_vibes: contentVibes,
-      p_region_code: region.trim() || null,
+      p_region_code: region.trim(),
       p_regional_rankings_opt_in: regionalOptIn,
       p_personalized_content: personalized,
     } as never)
