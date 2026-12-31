@@ -92,6 +92,14 @@ export default function TikoraGameWaveFeature({
       const message = event.data as Record<string, unknown> | null;
       if (!message || typeof message !== 'object') return;
 
+      // The child sends this after installing its message listener. Re-send the
+      // current TIKORA identity and access token on every iframe document load,
+      // including reloads where React's existing loaded=true state cannot change.
+      if (message.type === 'GAMEWAVE_READY_V1' && message.version === 1) {
+        setProfileSyncAttempt((attempt) => attempt + 1);
+        return;
+      }
+
       if (message.type === 'GAMEWAVE_GAMEPLAY_STATE_V1' && message.version === 1 && typeof message.active === 'boolean') {
         setGameplayActive(message.active);
         return;
