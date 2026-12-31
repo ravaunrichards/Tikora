@@ -4922,3 +4922,25 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
     gap: 2px;
   }
 }
+
+
+.profile-daily-ranking-ribbon {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 5px 0 8px;
+  padding: 6px 10px 6px 6px;
+  border: 1px solid rgba(226, 190, 116, .26);
+  border-radius: 12px;
+  color: #f4dfb4;
+  background: linear-gradient(110deg, rgba(110, 77, 35, .2), rgba(35, 45, 66, .5));
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: .65px;
+}
+.profile-daily-ranking-ribbon img {
+  display: block;
+  width: 36px;
+  height: 42px;
+  object-fit: contain;
+}
