@@ -10,7 +10,7 @@ const workflow = read('.github/workflows/ci.yml')
 
 const expected = [
   ['dashboard', ['overview', 'profile-views', 'system']],
-  ['members', ['accounts', 'verification', 'livepro', 'appeals']],
+  ['members', ['accounts', 'verification', 'livepro', 'appeals', 'trust-safety']],
   ['community', ['nightream', 'gifters', 'gifts']],
   ['payments', ['payharbor', 'merchants', 'finance', 'recharge']],
   ['administration', ['workforce', 'approvals', 'notifications', 'audit', 'hybrid']],
@@ -21,7 +21,7 @@ assert.ok(navMatch, 'Admin Centre destination registry must exist.')
 const destinations = new Set(
   [...navMatch[1].matchAll(/\['([^']+)','([^']+)','([^']+)'\]/g)].map((match) => match[1]),
 )
-assert.equal(destinations.size, 19, 'All 19 Admin Centre destinations must remain registered.')
+assert.equal(destinations.size, 20, 'All 20 Admin Centre destinations must remain registered.')
 
 const categoriesMatch = portal.match(/const navCategories=\[([\s\S]*?)\] as const/)
 assert.ok(categoriesMatch, 'Admin Centre category registry must exist.')
@@ -29,7 +29,7 @@ const categories = new Map(
   [...categoriesMatch[1].matchAll(/\{id:'([^']+)',label:'([^']+)',icon:'([^']+)',items:\[([^\]]+)\]\}/g)]
     .map((match) => [match[1], [...match[4].matchAll(/'([^']+)'/g)].map((item) => item[1])]),
 )
-assert.equal(categories.size, expected.length, 'All six Admin Centre categories must be registered.')
+assert.equal(categories.size, expected.length, 'All five Admin Centre categories must be registered.')
 for (const [categoryId, itemIds] of expected) {
   assert.deepEqual(categories.get(categoryId), itemIds, 'Category ' + categoryId + ' must preserve its exact destinations and order.')
   for (const itemId of itemIds) {
@@ -62,4 +62,4 @@ assert.match(portalStyles, /\.app-shell\.admin-portal-embedded > \.main-area\s*\
 
 assert.match(portalStyles, /\.app-frame \.app-shell\.admin-portal-embedded > \.sidebar\s*\{[\s\S]*?max-height:\s*none !important[\s\S]*?overflow:\s*visible !important/, 'Embedded mobile sidebar must explicitly override the earlier 48vh max-height and nested scroll rule with matching selector specificity.')
 
-console.log('Verified all six Admin Centre categories, all 19 destination mappings, accessible expansion state, owner embedding, and embedded desktop/mobile CSS isolation.')
+console.log('Verified all five Admin Centre categories, all 20 destination mappings, accessible expansion state, owner embedding, and embedded desktop/mobile CSS isolation.')
