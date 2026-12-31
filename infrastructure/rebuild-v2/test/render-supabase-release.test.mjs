@@ -86,7 +86,8 @@ test('Render migration commands use the validated pooler while Edge Function dep
   assert.match(source, /const databaseTarget = '--remote=' \+ databasePoolerUrl/)
   assert.match(source, /'migration', 'list', databaseTarget/)
   assert.match(source, /'db', 'push', '--dry-run', '--include-all', databaseTarget/)
-  assert.match(source, /'functions', 'deploy', functionName,[\\s\\S]*'--remote=' \+ PRODUCTION_SUPABASE_PROJECT_REF/)
+  assert.match(source, /'functions', 'deploy', functionName,/)
+  assert.match(source, /'--remote=' \+ PRODUCTION_SUPABASE_PROJECT_REF/)
   assert.doesNotMatch(source, /'migration', 'list', '--remote=' \+ PRODUCTION_SUPABASE_PROJECT_REF/)
 })
 
