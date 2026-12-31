@@ -225,7 +225,30 @@ export function gifterLevelBadgeFallback(level: number) {
   )
 }
 
-export const gifterLevelBadgeAsset = (level: number) => gifterLevelBadgeFallback(level)
+const TIKORA_RECOGNITION_ASSET_ROOT = 'https://raw.githubusercontent.com/ravaunrichards/Tikora_Original_Assets/main/assets'
+
+function recognitionAssetNumber(value: number, maximum: number): string | null {
+  const safe = Math.floor(value)
+  return Number.isInteger(safe) && safe >= 1 && safe <= maximum ? String(safe).padStart(2, '0') : null
+}
+
+/** Static preview fallback generated from the corresponding original 3D badge concept. */
+export function gifterLevelBadgePreviewAsset(level: number) {
+  const number = recognitionAssetNumber(level, 50)
+  return number
+    ? TIKORA_RECOGNITION_ASSET_ROOT + '/badges-achievements/gifter-badge-level-' + number + '/prototype/preview.png'
+    : gifterLevelBadgeFallback(level)
+}
+
+/** Direct GLB model for the corresponding numbered original TIKORA gifter badge concept. */
+export function gifterLevelBadgeModelAsset(level: number) {
+  const number = recognitionAssetNumber(level, 50)
+  return number
+    ? TIKORA_RECOGNITION_ASSET_ROOT + '/badges-achievements/gifter-badge-level-' + number + '/prototype/model.glb'
+    : null
+}
+
+export const gifterLevelBadgeAsset = (level: number) => gifterLevelBadgePreviewAsset(level)
 
 /** Original numbered TIKORA profile ranking ribbon artwork. */
 export function tikoraRankingRibbonFallback(position: number) {
@@ -244,8 +267,24 @@ export function tikoraRankingRibbonFallback(position: number) {
   )
 }
 
+/** Static preview for the first ten original 3D numbered ranking ribbon concepts. */
+export function tikoraRankingRibbonPreviewAsset(position: number) {
+  const number = recognitionAssetNumber(position, 10)
+  return number
+    ? TIKORA_RECOGNITION_ASSET_ROOT + '/ranking-ribbons/ranking-ribbon-position-' + number + '/prototype/preview.png'
+    : tikoraRankingRibbonFallback(position)
+}
+
+/** Interactive GLB model for ranking positions 1–10; higher positions keep the SVG fallback. */
+export function tikoraRankingRibbonModelAsset(position: number) {
+  const number = recognitionAssetNumber(position, 10)
+  return number
+    ? TIKORA_RECOGNITION_ASSET_ROOT + '/ranking-ribbons/ranking-ribbon-position-' + number + '/prototype/model.glb'
+    : null
+}
+
 export function tikoraRankingRibbonAsset(position: number) {
-  return tikoraRankingRibbonFallback(position)
+  return tikoraRankingRibbonPreviewAsset(position)
 }
 
 export function tikoraGiftAnimationKey(coinCost: number) {
