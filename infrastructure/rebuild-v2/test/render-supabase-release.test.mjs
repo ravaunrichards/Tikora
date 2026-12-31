@@ -13,6 +13,7 @@ import {
   resolveGameWaveMigrationReleaseVersion,
   SUPABASE_DB_POOLER_URL_ENV,
   resolveSupabaseDatabasePoolerUrl,
+  sanitizeInstallEnvironment,
 } from '../scripts/render-supabase-release.mjs'
 
 test('the release hook runs only for the TIKORA production backend on main', () => {
@@ -84,6 +85,23 @@ test('Render production migrations require this project\'s IPv4 Session Pooler U
     }),
     /Session Pooler on port 5432/,
   )
+})
+
+test('npm install environment excludes the pooler URL and all deployment credentials', () => {
+  const safe = sanitizeInstallEnvironment({
+    RENDER: 'true',
+    SUPABASE_DB_POOLER_URL: 'postgresql://secret',
+    SUPABASE_ACCESS_TOKEN: 'access-token',
+    SUPABASE_SERVICE_ROLE_KEY: 'service-role',
+    DATABASE_URL: 'postgresql://secret',
+    NODE_ENV: 'production',
+  })
+  assert.equal(safe.RENDER, 'true')
+  assert.equal(safe.NODE_ENV, 'production')
+  assert.equal('SUPABASE_DB_POOLER_URL' in safe, false)
+  assert.equal('SUPABASE_ACCESS_TOKEN' in safe, false)
+  assert.equal('SUPABASE_SERVICE_ROLE_KEY' in safe, false)
+  assert.equal('DATABASE_URL' in safe, false)
 })
 
 test('Render migration commands use the validated pooler while Edge Function deployment uses the project ref', async () => {
