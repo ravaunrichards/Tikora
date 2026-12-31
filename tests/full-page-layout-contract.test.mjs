@@ -23,7 +23,9 @@ test('mobile pages use the complete viewport instead of a sidebar-sized content 
 
 test('mobile sidebar stays off-canvas until the user opens navigation', async () => {
   const css = await read('../src/full-page-layout-contract.css')
+  assert.match(css, /#tikora-primary-sidebar\s*\{[^}]*display:\s*none\s*!important/s)
   assert.match(css, /#tikora-primary-sidebar\s*\{[^}]*transform:\s*translateX\(-105%\)\s*!important/s)
+  assert.match(css, /\.mobile-nav-open\s*>\s*#tikora-primary-sidebar\s*\{[^}]*display:\s*flex\s*!important/s)
   assert.match(css, /\.mobile-nav-open\s*>\s*#tikora-primary-sidebar\s*\{[^}]*transform:\s*translateX\(0\)\s*!important/s)
   assert.match(css, /mobile-nav-open\s*>\s*\.mobile-nav-backdrop/)
 })
