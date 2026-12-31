@@ -110,6 +110,24 @@ export const multiGuestLayouts = [
   { name: 'Spotlight', detail: 'One spotlight seat above two rows of four compact seats', slots: 9, icon: '◪', image: '/assets/library/layouts/spotlight.png', referenceImage: 'https://raw.githubusercontent.com/ravaunrichards/Tikora-Multi-Guest-References/main/references/Guests%20Layout/Spotlight.jpg' },
 ] as const
 
+function leagueTierArtworkAsset(tierId: string) {
+  const paletteIndex = tierId === 'A' ? 0 : tierId === 'B' ? 1 : tierId === 'C' ? 2 : tierId === 'D' ? 3 : 4
+  const palettes = [
+    ['#e7c477', '#805b22'], ['#c9d7e9', '#526c91'], ['#c98d66', '#74442d'],
+    ['#7da9d5', '#294c78'], ['#9b8bd6', '#493c83'],
+  ]
+  const palette = palettes[paletteIndex]
+  return dataSvg(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 180"><defs><linearGradient id="league-' + paletteIndex + '" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".42" stop-color="' + palette[0] + '"/><stop offset="1" stop-color="' + palette[1] + '"/></linearGradient></defs>' +
+    '<rect width="360" height="180" rx="18" fill="#111a2b"/><path d="M180 17 224 35 224 91 180 122 136 91 136 35z" fill="' + palette[1] + '" stroke="' + palette[0] + '" stroke-width="5"/>' +
+    '<path d="M180 26 213 40 213 85 180 108 147 85 147 40z" fill="url(#league-' + paletteIndex + ')"/>' +
+    '<path d="M180 38 198 66 180 91 162 66z" fill="' + palette[1] + '" opacity=".65"/>' +
+    '<text x="180" y="72" text-anchor="middle" font-family="Arial,sans-serif" font-size="27" font-weight="900" fill="#fff">' + tierId + '</text>' +
+    '<text x="180" y="147" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="800" letter-spacing="3" fill="' + palette[0] + '">TIKORA LEAGUE</text>' +
+    '<text x="180" y="164" text-anchor="middle" font-family="Arial,sans-serif" font-size="8" letter-spacing="2" fill="#aab8cf">ORIGINAL RANKING CREST</text></svg>',
+  )
+}
+
 export const leagueTiers = [
   {
     id: 'A',
@@ -121,7 +139,7 @@ export const leagueTiers = [
       { value: '2', range: 'Top 10%' },
       { value: '3', range: 'Top 1%' },
     ],
-    reference: 'https://raw.githubusercontent.com/ravaunrichards/Tikora-UI-UX-References/main/references/League/Screenshot_20261112_020335_TikTok(1).jpg',
+    artwork: leagueTierArtworkAsset('A'),
   },
   {
     id: 'B',
@@ -133,7 +151,7 @@ export const leagueTiers = [
       { value: '2', range: 'Top 10%' },
       { value: '3', range: 'Top 1%' },
     ],
-    reference: 'https://raw.githubusercontent.com/ravaunrichards/Tikora-UI-UX-References/main/references/League/Screenshot_20261112_020335_TikTok(2).jpg',
+    artwork: leagueTierArtworkAsset('B'),
   },
   {
     id: 'C',
@@ -144,7 +162,7 @@ export const leagueTiers = [
       { value: '1', range: 'Top 20%' },
       { value: '2', range: 'Top 10%' },
     ],
-    reference: 'https://raw.githubusercontent.com/ravaunrichards/Tikora-UI-UX-References/main/references/League/Screenshot_20261112_020335_TikTok(3).jpg',
+    artwork: leagueTierArtworkAsset('C'),
   },
   {
     id: 'D',
@@ -155,7 +173,7 @@ export const leagueTiers = [
       { value: '1', range: 'Top 20%' },
       { value: '2', range: 'Top 10%' },
     ],
-    reference: 'https://raw.githubusercontent.com/ravaunrichards/Tikora-UI-UX-References/main/references/League/Screenshot_20261112_020335_TikTok(4).jpg',
+    artwork: leagueTierArtworkAsset('D'),
   },
   {
     id: 'D2-D5',
@@ -165,11 +183,10 @@ export const leagueTiers = [
       { value: '1', range: 'Top 20%' },
       { value: '2', range: 'Top 10%' },
     ],
-    reference: 'https://raw.githubusercontent.com/ravaunrichards/Tikora-UI-UX-References/main/references/League/Screenshot_20261112_020350_TikTok(1).jpg',
+    artwork: leagueTierArtworkAsset('D2-D5'),
   },
 ] as const
 
-export const giftCatalogueReference = 'https://raw.githubusercontent.com/ravaunrichards/Tikora-UI-UX-References/main/references/Video%20Gifts/Video%20Gifts.jpg'
 export const defaultAvatarReference = '/assets/reference-selected/avatars/default-profile-avatar-3d.svg'
 
 const badgePalettes = [
