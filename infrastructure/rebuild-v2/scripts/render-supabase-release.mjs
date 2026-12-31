@@ -31,13 +31,27 @@ export function resolveSupabaseDatabasePoolerUrl(env = process.env) {
     )
   }
 
+  const input = raw.trim()
+  // Parse the PostgreSQL URI by its final user-info separator. Passwords can
+  // contain reserved characters such as @, #, ?, /, and :; encode the password
+  // without changing already-valid %XX escapes. Never log this value.
+  const match = input.match(/^(postgres(?:ql)?:\/\/)([^:@/?#]+)(?::(.*))?@([^/?#]+)(\/[^?#]*)?(\?[^#]*)?$/i)
+  if (!match) {
+    throw new Error(
+      SUPABASE_DB_POOLER_URL_ENV +
+      ' must be a valid PostgreSQL Session Pooler connection string. The URL could not be parsed safely; no credential values were logged and no database or function deployment was attempted.',
+    )
+  }
+  const [, scheme, usernamePart, passwordPart = '', hostPart, pathPart = '/postgres', queryPart = ''] = match
+  const encodedPassword = encodeURIComponent(passwordPart).replace(/%25([0-9a-f]{2})/gi, '%$1')
+  const candidate = scheme + usernamePart + ':' + encodedPassword + '@' + hostPart + pathPart + queryPart
   let parsed
   try {
-    parsed = new URL(raw.trim())
+    parsed = new URL(candidate)
   } catch {
     throw new Error(
       SUPABASE_DB_POOLER_URL_ENV +
-      ' must be a valid percent-encoded PostgreSQL Session Pooler connection string. No database or function deployment was attempted.',
+      ' must be a valid PostgreSQL Session Pooler connection string. The URL could not be parsed safely; no credential values were logged and no database or function deployment was attempted.',
     )
   }
 
@@ -55,14 +69,26 @@ export function resolveSupabaseDatabasePoolerUrl(env = process.env) {
   const validSessionPort = parsed.port === '5432'
   const validDatabase = parsed.pathname === '/postgres'
   const validProject = username === 'postgres.' + PRODUCTION_SUPABASE_PROJECT_REF
-  if (!validProtocol || !validHost || !validSessionPort || !validDatabase || !validProject || !parsed.password || parsed.hash) {
+  const failedChecks = [
+    !validProtocol && 'protocol',
+    !validHost && 'pooler_host',
+    !validSessionPort && 'session_port',
+    !validDatabase && 'database_name',
+    !validProject && 'project_username',
+    !parsed.password && 'password_missing',
+    parsed.hash && 'unescaped_hash_character',
+  ].filter(Boolean)
+
+  if (failedChecks.length > 0) {
     throw new Error(
       SUPABASE_DB_POOLER_URL_ENV +
-      ' must target this TIKORA project using the Supabase Session Pooler on port 5432. Do not use the direct IPv6 database host or transaction pooler. No database or function deployment was attempted.',
+      ' failed safe preflight checks: ' + failedChecks.join(', ') +
+      '. Expected this TIKORA project on the Supabase shared Session Pooler (port 5432, database postgres). ' +
+      'No connection-string values were logged; no database or function deployment was attempted.',
     )
   }
 
-  return raw.trim()
+  return candidate
 }
 
 const scriptDirectory = dirname(fileURLToPath(import.meta.url))
