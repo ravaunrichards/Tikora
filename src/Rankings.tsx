@@ -348,7 +348,7 @@ export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery, onOpe
               {currentTier.fragments.map((fragment) => <div className="league-fragment-card" key={fragment.value}><span>◇ {fragment.value}</span><strong>{fragment.range}</strong></div>)}
             </div>
             <div className="league-reference-image">
-              <img src={currentTier.reference} alt={currentTier.name + ' fragment rules from the supplied reference'} loading="lazy" />
+              <img src={currentTier.artwork} alt={currentTier.name + ' original TIKORA league crest'} loading="lazy" />
               <span>Original {currentTier.name} reference</span>
             </div>
             <div className="league-promotion-paths">
