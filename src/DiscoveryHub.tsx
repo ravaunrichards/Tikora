@@ -8,6 +8,19 @@ type FeedKind = 'for_you' | 'following' | 'friends' | 'explore' | 'trending'
 type FeedPagingState = { generation: number; kind: FeedKind; offset: number; hasMore: boolean; loading: boolean }
 const DISCOVERY_FEED_PAGE_SIZE = 20
 const DISCOVERY_FEED_MAX_OFFSET = 5000
+const RECOMMENDATION_TOPIC_OPTIONS = [
+  'food', 'gaming', 'music', 'comedy', 'fashion', 'beauty', 'travel', 'technology',
+  'sports', 'fitness', 'education', 'business', 'lifestyle', 'animals', 'nature',
+  'cars', 'art', 'news',
+] as const
+const CONTENT_VIBE_OPTIONS = [
+  { value: 'funny', label: 'Funny', detail: 'Comedy, humour and light entertainment' },
+  { value: 'uplifting', label: 'Uplifting', detail: 'Encouraging stories and inspiration' },
+  { value: 'calm', label: 'Calm', detail: 'Relaxing, peaceful and nature content' },
+  { value: 'learning', label: 'Learning', detail: 'Tutorials, explainers and education' },
+  { value: 'energetic', label: 'Energetic', detail: 'Sports, dance and high-energy performances' },
+  { value: 'creative', label: 'Creative', detail: 'Art, design, making and music creation' },
+] as const
 type FeedRow = {
   post_id: string; author_id: string; username: string; display_name: string; avatar_url: string | null
   body: string; topic: string; hashtags: string[]; content_format: string; media_type: string | null
@@ -54,6 +67,7 @@ function FeedCard({ post, onCreator, onFeedback, onAction, onComment, onShare }:
   const [commentDraft, setCommentDraft] = useState('')
   const cardRef = useRef<HTMLElement | null>(null)
   const recorded = useRef(false)
+  const lastProgressReport = useRef(0)
 
   useEffect(() => {
     const element = cardRef.current
@@ -68,10 +82,18 @@ function FeedCard({ post, onCreator, onFeedback, onAction, onComment, onShare }:
     return () => observer.disconnect()
   }, [post.post_id])
 
-  const reportCompletedVideo = (video: HTMLVideoElement) => {
+  const reportVideoProgress = (video: HTMLVideoElement, completed = false) => {
     if (!supabase) return
-    const watchMs = Number.isFinite(video.duration) ? Math.round(video.duration * 1000) : 0
-    void supabase.rpc('record_tikora_post_view', { p_post_id: post.post_id, p_watch_ms: watchMs, p_completed: true })
+    let watchedSeconds = 0
+    for (let index = 0; index < video.played.length; index += 1) {
+      watchedSeconds += video.played.end(index) - video.played.start(index)
+    }
+    const watchMs = Math.min(3600000, Math.round(watchedSeconds * 1000))
+    if (watchMs < 5000 || (!completed && watchMs - lastProgressReport.current < 5000)) return
+    lastProgressReport.current = watchMs
+    void supabase.rpc('record_tikora_post_view', {
+      p_post_id: post.post_id, p_watch_ms: watchMs, p_completed: completed,
+    })
   }
 
   return (
@@ -88,7 +110,7 @@ function FeedCard({ post, onCreator, onFeedback, onAction, onComment, onShare }:
       </header>
       <p className="discovery-post-body">{post.body}</p>
       {post.media_url && post.media_type === 'video' && (
-        <video className="discovery-post-media" src={post.media_url} controls playsInline preload="metadata" onEnded={(event) => reportCompletedVideo(event.currentTarget)} />
+        <video className="discovery-post-media" src={post.media_url} controls playsInline preload="metadata" onTimeUpdate={(event) => reportVideoProgress(event.currentTarget)} onEnded={(event) => reportVideoProgress(event.currentTarget, true)} />
       )}
       {post.media_url && post.media_type !== 'video' && <img className="discovery-post-media" src={post.media_url} alt="Creator post" loading="lazy" />}
       {!!post.hashtags?.length && <div className="discovery-hashtag-list">{post.hashtags.map((tag) => <span key={tag}>#{tag.replace(/^#/, '')}</span>)}</div>}
@@ -150,6 +172,7 @@ export default function DiscoveryHub({ session, followedCreatorIds, onToggleFoll
   const [region, setRegion] = useState('')
   const [regionalOptIn, setRegionalOptIn] = useState(false)
   const [personalized, setPersonalized] = useState(true)
+  const [contentVibes, setContentVibes] = useState<string[]>([])
   const [saving, setSaving] = useState(false)
 
 
@@ -353,11 +376,12 @@ export default function DiscoveryHub({ session, followedCreatorIds, onToggleFoll
     let active = true
     void (async () => {
       const [preferenceResult, accountResult] = await Promise.all([
-        supabase!.from('user_recommendation_preferences').select('interest_topics,region_code,regional_rankings_opt_in').eq('user_id', session.user.id).maybeSingle(),
+        supabase!.from('user_recommendation_preferences').select('interest_topics,content_vibes,region_code,regional_rankings_opt_in').eq('user_id', session.user.id).maybeSingle(),
         supabase!.from('account_preferences').select('personalized_content').eq('user_id', session.user.id).maybeSingle(),
       ])
       if (!active) return
       setTopics((preferenceResult.data?.interest_topics ?? []).join(', '))
+      setContentVibes(preferenceResult.data?.content_vibes ?? [])
       setRegion(preferenceResult.data?.region_code ?? '')
       setRegionalOptIn(Boolean(preferenceResult.data?.regional_rankings_opt_in))
       setPersonalized(accountResult.data?.personalized_content ?? true)
@@ -450,15 +474,16 @@ export default function DiscoveryHub({ session, followedCreatorIds, onToggleFoll
     event.preventDefault()
     if (!supabase || !session) return
     setSaving(true); setError('')
-    const { error: rpcError } = await supabase.rpc('set_tikora_recommendation_preferences', {
+    const { error: rpcError } = await supabase.rpc('set_tikora_adaptive_feed_preferences', {
       p_interest_topics: topics.split(',').map((value) => value.trim().toLowerCase()).filter(Boolean),
+      p_content_vibes: contentVibes,
       p_region_code: region.trim(),
       p_regional_rankings_opt_in: regionalOptIn,
       p_personalized_content: personalized,
     })
     setSaving(false)
     if (rpcError) setError(rpcError.message)
-    else onNotify('Recommendation preferences saved.')
+    else onNotify('Your adaptive discovery preferences were saved.')
   }
 
   async function resetPreferences() {
@@ -467,7 +492,7 @@ export default function DiscoveryHub({ session, followedCreatorIds, onToggleFoll
     const { error: rpcError } = await supabase.rpc('reset_tikora_recommendation_preferences')
     setSaving(false)
     if (rpcError) setError(rpcError.message)
-    else { setTopics(''); setRegion(''); setRegionalOptIn(false); setPersonalized(true); onNotify('Recommendation preferences reset.') }
+    else { setTopics(''); setContentVibes([]); setRegion(''); setRegionalOptIn(false); setPersonalized(true); onNotify('Recommendation preferences reset.') }
   }
 
   const tabs: HubTab[] = ['For You', 'Following', 'Friends', 'Explore', 'Trending', 'LIVE', 'Hashtags', 'Search', 'Rankings', 'Preferences']
@@ -593,12 +618,42 @@ export default function DiscoveryHub({ session, followedCreatorIds, onToggleFoll
       </div>}
       {tab === 'Preferences' && <form className="discovery-preferences" onSubmit={savePreferences}>
         <h2>Your recommendation controls</h2>
-        <label>Topics you want to see<input value={topics} onChange={(event) => setTopics(event.target.value)} placeholder="Music, gaming, comedy, lifestyle" /></label>
+        <p>Choose topics you enjoy. TIKORA also learns from your own recent likes, saves, comments, reposts and meaningful viewing activity.</p>
+        <div className="discovery-choice-section">
+          <strong>Choose your interests</strong>
+          <p>Pick the subjects you want TIKORA to prioritize. You can also add your own below.</p>
+          <div className="discovery-choice-chips">
+            {RECOMMENDATION_TOPIC_OPTIONS.map((topic) => {
+              const selected = topics.split(',').map((value) => value.trim().toLowerCase()).includes(topic)
+              return <button key={topic} type="button" className={selected ? 'selected' : ''} aria-pressed={selected}
+                onClick={() => setTopics((current) => {
+                  const values = current.split(',').map((value) => value.trim().toLowerCase()).filter(Boolean)
+                  return (values.includes(topic) ? values.filter((value) => value !== topic) : [...values, topic]).join(', ')
+                })}>{topic[0].toUpperCase() + topic.slice(1)}</button>
+            })}
+          </div>
+        </div>
+        <label>Additional interests<input value={topics} onChange={(event) => setTopics(event.target.value)} placeholder="e.g. Jamaican cuisine, dancehall, football" /></label>
+        <div className="discovery-choice-section">
+          <strong>What kinds of content would you like more of?</strong>
+          <p>These are content preferences you choose yourself, not an AI assessment of your emotions or mental health. Select up to three.</p>
+          <div className="discovery-choice-chips">
+            {CONTENT_VIBE_OPTIONS.map((vibe) => {
+              const selected = contentVibes.includes(vibe.value)
+              return <button key={vibe.value} type="button" className={selected ? 'selected' : ''} aria-pressed={selected}
+                onClick={() => setContentVibes((current) => selected
+                  ? current.filter((value) => value !== vibe.value)
+                  : current.length >= 3 ? current : [...current, vibe.value])}>
+                <span>{vibe.label}</span><small>{vibe.detail}</small>
+              </button>
+            })}
+          </div>
+        </div>
         <label>Region code (optional)<input value={region} onChange={(event) => setRegion(event.target.value.toUpperCase())} placeholder="JM or JM-01" maxLength={6} /></label>
         <label className="discovery-check"><input type="checkbox" checked={regionalOptIn} onChange={(event) => setRegionalOptIn(event.target.checked)} /> Include me in regional creator rankings</label>
         <label className="discovery-check"><input type="checkbox" checked={personalized} onChange={(event) => setPersonalized(event.target.checked)} /> Use my activity to personalise discovery recommendations</label>
         <div className="discovery-preference-actions"><button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save preferences'}</button><button type="button" className="secondary" onClick={() => void resetPreferences()} disabled={saving}>Reset recommendations</button></div>
-        <p>Views are recorded as daily per-post aggregates. “Not interested” and “Hide creator” feedback is applied server-side to future recommendations.</p>
+        <p>Views are recorded as daily per-post aggregates. TIKORA uses explicit interests and content preferences alongside your recent on-platform engagement. It does not read facial expressions, listen to your microphone, or inspect private messages to guess your feelings. “Not interested” and “Hide creator” feedback is applied server-side.</p>
       </form>}
       <div className="discovery-footer-note">Ranking scores use real likes, comments, reposts, views, watch time and LIVE gift/viewer activity. No placeholder rankings are generated.</div>
     </section>

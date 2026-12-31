@@ -79,7 +79,7 @@ test('DiscoveryHub connects feed, search, LIVE, ranking and preference controls 
     'search_tikora_creators', 'search_tikora_posts',
     'get_tikora_creator_rankings', 'get_tikora_host_rankings',
     'get_tikora_gifter_rankings', 'get_tikora_live_discovery',
-    'set_tikora_recommendation_preferences', 'reset_tikora_recommendation_preferences',
+    'set_tikora_adaptive_feed_preferences', 'reset_tikora_recommendation_preferences',
     'record_tikora_post_view', 'set_tikora_post_recommendation_feedback',
   ]) assert.ok(hub.includes(".rpc('" + rpc + "'") || (rpc.includes('rankings') && hub.includes(rpc)))
   assert.ok(!hub.includes('notify={onNotify}'))
