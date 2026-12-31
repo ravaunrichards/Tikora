@@ -41,6 +41,9 @@
 .gift-gallery-detail-art { display:grid; place-items:center; width:150px; height:130px; margin:2px auto 12px; }
 .gift-gallery-detail-art img { display:block; max-width:100%; max-height:100%; object-fit:contain; }
 .gift-gallery-detail-art span { font-size:64px; }
+.gift-gallery-detail-model { width:150px; height:130px; min-height:130px; border-radius:12px; }
+.gift-gallery-detail-model .tikora-3d-viewer-poster { object-fit:contain; }
+.gift-gallery-prototype-note { max-width:310px; margin:-3px 0 9px; color:#8895b2; font-size:8px; line-height:1.45; }
 .gift-gallery-detail h2 { margin:7px 0 3px; font-size:22px; }
 .gift-gallery-detail-price { margin:0; color:#f0cf83; font-size:14px; font-weight:900; }
 .gift-gallery-detail-meta { display:flex; gap:7px; margin-top:12px; }
