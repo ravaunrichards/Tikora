@@ -15,14 +15,6 @@ const selections = [
     output: 'avatars/default-profile-avatar-3d.svg',
     feature: 'profile-avatar',
   },
-  ...Array.from({ length: 50 }, (_, index) => {
-    const level = String(index + 1).padStart(2, '0')
-    return {
-      source: `Level_Badges_01-50_Individual/level_${level}.png`,
-      output: `gifter-levels/level_${level}.png`,
-      feature: 'gifter-level-' + level,
-    }
-  }),
 ]
 
 const copied = []

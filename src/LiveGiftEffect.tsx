@@ -14,6 +14,9 @@ type Props = {
   asset: LiveGiftAsset | null
   durationMs: number
   detail?: string
+  artworkUrl?: string | null
+  fallbackArtworkUrl?: string | null
+  animationKey?: string
 }
 
 function safeHttps(value: string | null | undefined): string | null {
@@ -26,33 +29,54 @@ function safeHttps(value: string | null | undefined): string | null {
   }
 }
 
+function safeImage(value: string | null | undefined): string | null {
+  if (!value) return null
+  if (value.startsWith('data:image/svg+xml;charset=UTF-8,')) return value
+  return safeHttps(value)
+}
+
 function mediaKind(value: string | null): 'video' | 'image' | 'unsupported' {
   if (!value) return 'unsupported'
+  if (value.startsWith('data:image/svg+xml')) return 'image'
   const path = value.split('?')[0].split('#')[0].toLowerCase()
   if (/\.(mp4|webm)$/.test(path)) return 'video'
   if (/\.(gif|webp|png|jpe?g|avif)$/.test(path)) return 'image'
   return 'unsupported'
 }
 
-export default function LiveGiftEffect({ giftName, emoji, asset, durationMs, detail }: Props) {
+export default function LiveGiftEffect({ giftName, emoji, asset, durationMs, detail, artworkUrl, fallbackArtworkUrl, animationKey }: Props) {
   const [mediaFailed, setMediaFailed] = useState(false)
+  const [artworkFailed, setArtworkFailed] = useState(false)
   const assetUrl = safeHttps(asset?.assetUrl)
   const previewUrl = safeHttps(asset?.previewUrl)
+  const artwork = safeHttps(artworkUrl)
+  const fallbackArtwork = safeImage(fallbackArtworkUrl)
   const kind = mediaKind(assetUrl)
   const previewKind = mediaKind(previewUrl)
-  const type = asset?.assetType ?? '2d'
-  const displayUrl = !mediaFailed && assetUrl && kind !== 'unsupported' ? assetUrl : previewUrl
-  const displayKind = !mediaFailed && assetUrl && kind !== 'unsupported' ? kind : previewKind
+  const type = asset?.assetType ?? (artwork ? '3d' : '2d')
+  const displayUrl = !mediaFailed && assetUrl && kind !== 'unsupported'
+    ? assetUrl
+    : !mediaFailed && previewUrl && previewKind !== 'unsupported'
+      ? previewUrl
+      : !artworkFailed && artwork
+        ? artwork
+        : fallbackArtwork
+  const displayKind = !mediaFailed && assetUrl && kind !== 'unsupported'
+    ? kind
+    : !mediaFailed && previewUrl && previewKind !== 'unsupported'
+      ? previewKind
+      : displayUrl ? 'image' : 'unsupported'
+  const safeAnimationKey = ['tikora-spark', 'tikora-burst', 'tikora-arrival', 'tikora-cinematic'].includes(animationKey ?? '') ? animationKey : 'tikora-spark'
   const boundedDuration = Math.max(1200, Math.min(10000, Number.isFinite(durationMs) ? durationMs : 4600))
 
   return (
     <div className={'live-gift-effect live-gift-effect-' + type} style={{ animationDuration: boundedDuration + 'ms' }} aria-label={giftName + ' gift animation'}>
       <div className="live-gift-effect-glow" />
-      <div className="live-gift-effect-media">
+      <div className={"live-gift-effect-media gift-animation-" + safeAnimationKey}>
         {displayUrl && displayKind === 'video' ? (
           <video key={displayUrl} src={displayUrl} autoPlay muted playsInline preload="auto" onError={() => setMediaFailed(true)} />
         ) : displayUrl && displayKind === 'image' ? (
-          <img src={displayUrl} alt="" onError={() => setMediaFailed(true)} />
+          <img src={displayUrl} alt="" onError={() => { if (displayUrl === artwork) setArtworkFailed(true); else setMediaFailed(true) }} />
         ) : (
           <span className="live-gift-effect-fallback" aria-hidden="true">{emoji || '🎁'}</span>
         )}

@@ -126,3 +126,60 @@
 .rankings-home-promo p { margin:0; color:#96a2bd; font-size:10px; line-height:1.5; }
 .rankings-home-promo .button { flex:0 0 auto; }
 @media (max-width:580px) { .rankings-home-promo { align-items:flex-start; flex-direction:column; } }
+
+
+/* Original TIKORA numbered ranking ribbons. */
+.ranking-position {
+  width: 42px;
+  height: 48px;
+  flex: 0 0 42px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+}
+.tikora-ranking-ribbon {
+  display: inline-flex;
+  width: 42px;
+  height: 48px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+}
+.tikora-ranking-ribbon img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 3px 4px rgba(0,0,0,.25));
+}
+.ranking-badge-strip .tikora-ranking-ribbon {
+  width: 48px;
+  height: 56px;
+  padding: 2px;
+  border: 1px solid rgba(190,203,255,.08);
+  border-radius: 8px;
+  background: rgba(255,255,255,.03);
+}
+.ranking-podium-place {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.ranking-podium-place .tikora-ranking-ribbon {
+  width: 35px;
+  height: 41px;
+}
+@media (max-width: 620px) {
+  .ranking-position, .ranking-position .tikora-ranking-ribbon {
+    width: 36px;
+    height: 42px;
+    flex-basis: 36px;
+  }
+  .ranking-badge-strip .tikora-ranking-ribbon {
+    width: 40px;
+    height: 48px;
+  }
+}
