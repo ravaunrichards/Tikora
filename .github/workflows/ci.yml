@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  statuses: write
 
 concurrency:
   group: tikora-ci-${{ github.event.pull_request.number || github.ref }}-${{ github.sha }}
@@ -485,3 +486,23 @@ jobs:
 
       - name: Verify responsive UI navigation and saved appearance modes
         run: node scripts/ui-smoke.mjs
+
+  render-deploy-gate:
+    name: Publish Render deployment status
+    needs: [build, ui-smoke]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report successful CI and browser smoke to Render
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          COMMIT_SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          curl --fail-with-body --silent --show-error \
+            -X POST "https://api.github.com/repos/${REPOSITORY}/statuses/${COMMIT_SHA}" \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            -d "{\"state\":\"success\",\"target_url\":\"${RUN_URL}\",\"description\":\"TIKORA CI and responsive UI smoke passed\",\"context\":\"render/deploy-gate\"}"
