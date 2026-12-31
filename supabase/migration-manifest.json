@@ -1550,7 +1550,7 @@
     },
     {
       "sequence": 251,
-      "version": "20261231063300",
+      "version": "20261231063756",
       "file": "251_Harden_Anon_Security_Definer_Grants.sql",
       "gitBlobSha1": "06e63b1ab6d02cc30d01fb4d85ea0be2515d6335"
     }
