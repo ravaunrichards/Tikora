@@ -5,6 +5,18 @@
 **Source repository:** `ravaunrichards/Tikora`  
 **Working branch:** `feat/trust-safety-centre`
 
+## Repository authority and reference inventory
+
+The production source of truth is `ravaunrichards/Tikora`. The following Primary-account repositories were inspected at their root trees and README boundaries and explicitly identify themselves as reference-only collections, not production implementations:
+
+- `Tikora-Security-References` — security, privacy, moderation, permissions and abuse-prevention reference material.
+- `Tikora-Database-References` — schemas, migrations, SQL, RLS, indexes and data-lifecycle references.
+- `Tikora-API-References` — API contracts, SDKs, integrations, endpoints and webhooks.
+- `Tikora-Authentication-References` — identity, sessions, sign-in, recovery and access references.
+- `Tikora-Infrastructure-References` — infrastructure, CI/CD, build/release and configuration references.
+
+No production changes were made to these reference repositories. Their source attribution and pinned-reference rules remain intact.
+
 ## Scope and architecture
 
 Trust & Safety is a platform-wide control framework, not a second moderation database. Integrated TIKORA modules must use the shared TIKORA identity, account lifecycle and permission boundaries while retaining module-specific rules and queues where those rules are materially different. Standalone services must not be granted implicit access to TIKORA private records.
