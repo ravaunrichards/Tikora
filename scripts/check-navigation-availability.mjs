@@ -39,9 +39,11 @@ if (!/menuCategoryDefinitions[\s\S]*?Discover & Community[\s\S]*?Communication[\
 if (!/sidebar-menu-groups[\s\S]*?menuCategories\.map\(\(category\) => \([\s\S]*?variant="sidebar"/.test(app)) {
   fail('The desktop sidebar must render every expandable feature category, including Quick Access.')
 }
-if (!/\{ id: 'quick-access', title: 'Quick Access', icon: '[^']+', screenIds: \['home', 'for-you'\] \}/.test(app)) {
+if (!/\{ id: 'quick-access', title: 'Quick Access', icon: '[^']+', screenIds: \['home', 'for-you', 'pixelwave'\] \}/.test(app)) {
   fail('Quick Access must be a collapsible category containing Home and For You in that order.')
 }
+if (!/screenIds: \['home', 'for-you', 'pixelwave'\]/.test(app)) fail('PixelWave must be pinned in Quick Access rather than buried in Creator & Business.')
+if ((app.match(/defaultOpen=\{category\.id === 'quick-access'\}/g) || []).length !== 2) fail('Quick Access must be expanded by default in both the sidebar and More directory.')
 if (!/const menuCategories: NavigationAccordionCategory\[\] = menuCategoryDefinitions\.map/.test(app)
   || !/items: category\.screenIds[\s\S]*?allMenuDestinations\.find/.test(app)) {
   fail('Quick Access destinations must be resolved through the shared navigation accordion registry.')
