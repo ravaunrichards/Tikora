@@ -107,7 +107,8 @@
     "check:streambay-integration": "node scripts/check-streambay-integration.mjs",
     "check:admin-navigation": "node scripts/check-admin-navigation.mjs",
     "check:tikora-studio": "node scripts/check-tikora-studio.mjs",
-    "check:promote": "node scripts/check-tikora-promote.mjs"
+    "check:promote": "node scripts/check-tikora-promote.mjs",
+    "check:full-page-layout": "node --test tests/full-page-layout-contract.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.121.0",
