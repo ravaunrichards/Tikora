@@ -626,7 +626,7 @@ export default function DiscoveryHub({ session, followedCreatorIds, onToggleFoll
         </div>
         <label>Additional interests<input value={topics} onChange={(event) => setTopics(event.target.value)} placeholder="e.g. Jamaican cuisine, dancehall, football" /></label>
         <div className="discovery-choice-section">
-          <strong>What kind of content would you like more of right now?</strong>
+          <strong>What kinds of content would you like more of?</strong>
           <p>These are content preferences you choose yourself, not an AI assessment of your emotions or mental health. Select up to three.</p>
           <div className="discovery-choice-chips">
             {CONTENT_VIBE_OPTIONS.map((vibe) => {
