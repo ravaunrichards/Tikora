@@ -136,6 +136,18 @@ if (!mainActivity.includes('registerPlugin(TikoraDeviceSettingsPlugin.class)')) 
   await writeFile(mainActivityPath, mainActivity, 'utf8')
 }
 
+const musicLibraryPluginSource = path.resolve('android-native', 'TikoraMusicLibraryPlugin.kt')
+const musicLibraryPluginTarget = path.join(androidRoot, 'app', 'src', 'main', 'java', 'com', 'tikora', 'app', 'TikoraMusicLibraryPlugin.kt')
+await mkdir(path.dirname(musicLibraryPluginTarget), { recursive: true })
+await copyFile(musicLibraryPluginSource, musicLibraryPluginTarget)
+
+if (!mainActivity.includes('registerPlugin(TikoraMusicLibraryPlugin.class)')) {
+  const activityOnCreate = '        super.onCreate(savedInstanceState);'
+  if (!mainActivity.includes(activityOnCreate)) throw new Error('Generated MainActivity onCreate hook was not found for music library registration.')
+  mainActivity = mainActivity.replace(activityOnCreate, '        registerPlugin(TikoraMusicLibraryPlugin.class);\\n' + activityOnCreate)
+  await writeFile(mainActivityPath, mainActivity, 'utf8')
+}
+
 const keystoreBase64 = process.env.TIKORA_ANDROID_KEYSTORE_BASE64
 if (keystoreBase64?.trim()) {
   const keystorePath = path.join(androidRoot, 'app', 'tikora-release.jks')
@@ -223,4 +235,4 @@ android {
 }
 if (appGradleChanged) await writeFile(appGradlePath, appGradle, 'utf8')
 
-console.log('Tikora Android permissions and GameWave native capture wiring are ready.')
+console.log('Tikora Android permissions, GameWave capture and native music-folder access wiring are ready.')
