@@ -74,12 +74,15 @@ export function tikoraGiftDisplayName(giftId: string, fallbackName: string) {
 }
 
 /** Runtime fallback uses original TIKORA names/art; source snapshot remains research-only. */
-export const gifts: Gift[] = referenceGiftCatalogue.map((gift) => ({
-  ...gift,
-  name: tikoraGiftDisplayName(gift.id, gift.name),
-  imageUrl: undefined,
-  sourceUrl: undefined,
-}))
+export const gifts: Gift[] = referenceGiftCatalogue.map((gift) => {
+  const originalFreeGift: Gift = { ...gift }
+  delete originalFreeGift.imageUrl
+  delete originalFreeGift.sourceUrl
+  return {
+    ...originalFreeGift,
+    name: tikoraGiftDisplayName(gift.id, gift.name),
+  }
+})
 
 export const coHostReferenceAssets = [
   { name: "Co-host overview · Nov 16 · 19:17", image: "https://raw.githubusercontent.com/ravaunrichards/Tikora-CoHost-References/main/references/Crop%20References/co%20host%20reference/Screenshot_20261116_191741_TikTok.jpg", source: "https://github.com/ravaunrichards/Tikora-CoHost-References/blob/main/references/Crop%20References/co%20host%20reference/Screenshot_20261116_191741_TikTok.jpg" },
