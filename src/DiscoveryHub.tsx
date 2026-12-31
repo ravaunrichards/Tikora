@@ -372,7 +372,7 @@ export default function DiscoveryHub({ session, followedCreatorIds, onToggleFoll
       ])
       if (!active) return
       setTopics((preferenceResult.data?.interest_topics ?? []).join(', '))
-      setContentVibes((preferenceResult.data?.content_vibes ?? []) as string[])
+      setContentVibes(preferenceResult.data?.content_vibes ?? [])
       setRegion(preferenceResult.data?.region_code ?? '')
       setRegionalOptIn(Boolean(preferenceResult.data?.regional_rankings_opt_in))
       setPersonalized(accountResult.data?.personalized_content ?? true)
@@ -471,7 +471,7 @@ export default function DiscoveryHub({ session, followedCreatorIds, onToggleFoll
       p_region_code: region.trim(),
       p_regional_rankings_opt_in: regionalOptIn,
       p_personalized_content: personalized,
-    } as never)
+    })
     setSaving(false)
     if (rpcError) setError(rpcError.message)
     else onNotify('Your adaptive discovery preferences were saved.')
