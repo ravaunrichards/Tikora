@@ -360,7 +360,7 @@ const allMenuDestinations: NavigationAccordionItem[] = [
 ]
 
 const menuCategoryDefinitions: { id: string; title: string; icon: string; screenIds: Screen[] }[] = [
-  { id: 'quick-access', title: 'Quick Access', icon: 'home', screenIds: ['home', 'for-you'] },
+  { id: 'quick-access', title: 'Quick Access', icon: 'home', screenIds: ['home', 'for-you', 'pixelwave'] },
   { id: 'shopping-commerce', title: 'Shopping & Commerce', icon: 'business', screenIds: ['marketplace', 'buyer-centre', 'seller-centre', 'business-commerce', 'services-marketplace', 'commerce-orders'] },
   { id: 'business-operations', title: 'Business Operations', icon: 'analytics', screenIds: ['tikpoint-pos', 'pos-checkout', 'pos-inventory', 'pos-sales', 'pos-customers', 'pos-reports'] },
   { id: 'community', title: 'Discover & Community', icon: 'friends', screenIds: ['discover', 'league', 'fan-club'] },
@@ -368,7 +368,7 @@ const menuCategoryDefinitions: { id: string; title: string; icon: string; screen
   { id: 'music', title: 'Music & DJ', icon: 'audio', screenIds: ['music-studio', 'mixwave', 'media-player'] },
   { id: 'live', title: 'Live & Entertainment', icon: 'gaming', screenIds: ['streambay', 'gamewave', 'live', 'short-drama', 'gifts'] },
   { id: 'adult', title: 'Nightream · Adults Only', icon: 'live', screenIds: ['nightream'] },
-  { id: 'creator', title: 'Creator & Business', icon: 'studio', screenIds: ['studio', 'lensewave', 'pixelwave', 'academy', 'business', 'business-suite', 'promote', 'monetization', 'verification', 'lead-broadcast'] },
+  { id: 'creator', title: 'Creator & Business', icon: 'studio', screenIds: ['studio', 'lensewave', 'academy', 'business', 'business-suite', 'promote', 'monetization', 'verification', 'lead-broadcast'] },
   { id: 'wallet', title: 'Wallet & Payments', icon: 'wallet', screenIds: ['wallet', 'money-movement', 'recharge'] },
   { id: 'personal', title: 'Personalization & Account', icon: 'palette', screenIds: ['profile', 'profile-layout-studio', 'themes', 'wallpaper', 'settings', 'account-legacy'] },
   { id: 'tools', title: 'Tools & Support', icon: 'settings', screenIds: ['network', 'vision', 'calendar', 'connections', 'modes-routines', 'screen-time', 'offline-videos', 'qr-code', 'faq'] },
@@ -7741,6 +7741,7 @@ function App() {
                 key={category.id}
                 category={category}
                 activeScreen={screen}
+                defaultOpen={category.id === 'quick-access'}
                 variant="directory"
                 onSelect={selectFeature}
               />
@@ -8617,6 +8618,7 @@ function App() {
                 key={category.id}
                 category={category}
                 activeScreen={screen}
+                defaultOpen={category.id === 'quick-access'}
                 variant="sidebar"
                 onSelect={(id) => {
                   setMobileNavOpen(false)
