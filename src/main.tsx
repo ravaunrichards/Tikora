@@ -13,6 +13,7 @@ import './ui-ux-primitives.css'
 import './premium-experience.css'
 import './device-compatibility.css'
 import './responsive-shell.css'
+import './full-page-layout-contract.css'
 
 initializeTikoraDeviceCompatibility()
 
