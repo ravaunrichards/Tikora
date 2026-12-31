@@ -84,7 +84,7 @@ assert.equal(extractWords(badgeNamesBlock[1]).length, 50, 'TIKORA must define 50
 
 const thresholdMatch = data.match(/gifterLevelThresholds\s*=\s*\[([\s\S]*?)\]\s*as const/)
 assert.ok(thresholdMatch, 'TIKORA must retain the 50-level gifter progression thresholds')
-const thresholds = thresholdMatch[1].split(',').map((value) => Number(value.trim())).filter(Number.isFinite)
+const thresholds = thresholdMatch[1].split(',').map((value) => value.trim()).filter(Boolean).map(Number).filter(Number.isFinite)
 assert.equal(thresholds.length, 50)
 assert.equal(thresholds[0], 1)
 assert.equal(thresholds[49], 97500000)
