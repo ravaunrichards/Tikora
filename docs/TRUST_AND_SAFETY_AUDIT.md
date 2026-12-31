@@ -86,6 +86,12 @@ This branch is an owner-facing operational queue, not proof that every Trust & S
 - No final Jamaica legal opinion, OIC registration evidence, approved privacy notice, Data Protection Officer determination or current DPIA was supplied or verified.
 - The Trust & Safety UI has not yet passed repository CI, a production browser session, or role-by-role end-to-end tests. It is not deployed.
 
+## Account deletion safety finding
+
+The current production `delete-tikora-account` Edge Function requires prior deactivation and username confirmation. It removes media from four storage prefixes before calling Auth user deletion. A read-only production foreign-key audit found 41 `NO ACTION/RESTRICT` references to `auth.users` and 20 to `public.profiles`. These references are important for financial, business, moderation and audit history and may prevent a hard delete. In the current deployed function, such a failure can occur after media cleanup has already begun.
+
+This branch adds migration `250_Account_Deletion_Preflight.sql` and updates the Edge Function to check for existing restrictive references before deleting media. The new RPC is read-only and executable only by `service_role`; it returns a generic 409 response before any media or account data is removed when retained references exist. This is a safety improvement, not a complete account-deletion solution: retained records still require a legally approved retention/anonymization process, and the migration/Edge Function change has not yet been deployed or verified against production.
+
 ## Enforcement principles
 
 - Report submission is not proof of wrongdoing.
