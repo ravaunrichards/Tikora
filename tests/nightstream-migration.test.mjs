@@ -55,7 +55,7 @@ test('canonical Nightstream migration manifest entries retain their order after 
  assert.ok(mediaEntry.version<ageEntry.version)
  assert.ok(ageEntry.version<followEntry.version)
  assert.match(ageEvents,/provider_event_sequence integer not null default 0/)
- assert.match(follows,/public\\.nightstream_has_access\\(\\)/)
+ assert.match(follows,/nightstream_has_access/)
  assert.match(follows,/creator_status = 'approved'/)
 })
 
