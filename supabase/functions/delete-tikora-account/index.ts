@@ -83,6 +83,28 @@ Deno.serve(async (request) => {
     return response(409, { success: false, error: "Deactivate your account first, then return to complete permanent deletion." })
   }
 
+  const { data: deletionBlockers, error: preflightError } = await admin.rpc(
+    "preflight_tikora_account_deletion",
+    { p_user_id: user.id },
+  )
+  if (preflightError || !Array.isArray(deletionBlockers)) {
+    return response(503, {
+      success: false,
+      error: "Tikora could not verify retained account records. No account media or account data was removed. Please contact support.",
+    })
+  }
+  if (deletionBlockers.length > 0) {
+    console.warn("Account deletion blocked by retained references", deletionBlockers.map((item: { blocking_table?: string; blocking_column?: string; delete_rule?: string }) => ({
+      table: item.blocking_table,
+      column: item.blocking_column,
+      rule: item.delete_rule,
+    })))
+    return response(409, {
+      success: false,
+      error: "Some financial, business, moderation or audit records must be handled under TIKORA's retention rules before permanent deletion. No account media or account data was removed. Please contact support.",
+    })
+  }
+
   try {
     await removeUserMedia(user.id)
   } catch (error) {
