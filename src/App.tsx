@@ -9079,6 +9079,7 @@ function App() {
                   asset={activeGiftCelebration.asset}
                   artworkUrl={giftArtworkAsset(activeGiftCelebration.giftId, giftCatalog.find((gift) => gift.id === activeGiftCelebration.giftId)?.coins ?? activeGiftCelebration.coinsSpent)}
                   fallbackArtworkUrl={giftArtworkFallback(activeGiftCelebration.giftId, giftCatalog.find((gift) => gift.id === activeGiftCelebration.giftId)?.coins ?? activeGiftCelebration.coinsSpent)}
+                  animationKey={tikoraGiftAnimationKey(giftCatalog.find((gift) => gift.id === activeGiftCelebration.giftId)?.coins ?? activeGiftCelebration.coinsSpent)}
                   durationMs={activeGiftCelebration.animationDurationMs}
                   detail={(activeGiftCelebration.comboCount > 1 ? activeGiftCelebration.comboCount + '× combo · ' : '') + activeGiftCelebration.senderName + ' sent this to ' + activeGiftCelebration.recipientName + ' · ' + activeGiftCelebration.coinsSpent.toLocaleString() + ' coins'}
                 />
