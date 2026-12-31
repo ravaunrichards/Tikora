@@ -1566,7 +1566,7 @@
       "version": "20261231130000",
       "file": "253_TIKORA_Original_Gift_Catalogue_Branding.sql",
       "releaseNote": "Preserve gift IDs and coin prices while replacing the complete active gift catalogue with unique TIKORA names and removing third-party runtime artwork URLs.",
-      "gitBlobSha1": "a8561b44990cc99df11935a275c33136dac17549"
+      "gitBlobSha1": "1ec1758f086c1211308d6fb8a9ba438892d17163"
     }
   ]
 }
