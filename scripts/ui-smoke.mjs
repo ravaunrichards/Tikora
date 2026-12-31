@@ -32,7 +32,7 @@ try {
   }
   assert.ok(ready, 'Vite dev server did not become ready within 30 seconds.')
 
-  browser = await chromium.launch({ headless: true })
+  browser = await chromium.launch({ headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] })
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
   page.on('pageerror', (error) => failures.push('pageerror: ' + error.message))
   page.on('console', (message) => { if (message.type() === 'error') failures.push('console: ' + message.text()) })
@@ -242,8 +242,47 @@ try {
     assert.equal(applied, theme, `Saved ${theme} appearance was not applied on reload.`)
   }
 
+  const modelPreviewRoot = await page.evaluate(() => {
+    const node = document.createElement('div')
+    node.id = 'tikora-3d-viewer-smoke'
+    node.style.cssText = 'position:fixed;inset:20px;z-index:99999;width:360px;height:320px;background:#10182a'
+    document.body.append(node)
+    return node.id
+  })
+  await page.evaluate(async ({ rootId, modelUrl, posterUrl }) => {
+    const { mountTikora3DViewer } = await import('/src/test-support/Tikora3DViewerSmokeMount.tsx')
+    window.__tikora3dSmokeUnmount = mountTikora3DViewer(document.getElementById(rootId), {
+      src: modelUrl,
+      posterUrl,
+      alt: 'TIKORA original gift GLB smoke test',
+      autoRotate: false,
+    })
+  }, {
+    rootId: modelPreviewRoot,
+    modelUrl: 'https://raw.githubusercontent.com/ravaunrichards/Tikora_Original_Assets/main/assets/live-gifts/gift-abyssal-sovereign/prototype/model.glb',
+    posterUrl: 'https://raw.githubusercontent.com/ravaunrichards/Tikora_Original_Assets/main/assets/live-gifts/gift-abyssal-sovereign/prototype/preview.png',
+  })
+  await page.locator('#tikora-3d-viewer-smoke .tikora-3d-viewer[data-state="ready"]').waitFor({ state: 'visible', timeout: 90000 })
+  assert.equal(await page.locator('#tikora-3d-viewer-smoke model-viewer').count(), 1, 'The GLB preview must mount the real model-viewer custom element.')
+  assert.equal(await page.locator('#tikora-3d-viewer-smoke model-viewer').getAttribute('camera-controls'), '', 'The interactive preview must expose camera controls.')
+
+  await page.evaluate(async () => {
+    window.__tikora3dSmokeRoot?.unmount()
+    const root = document.createElement('div')
+    root.id = 'tikora-3d-invalid-smoke'
+    document.body.append(root)
+    window.__tikora3dSmokeUnmount?.()
+    const { mountTikora3DViewer } = await import('/src/test-support/Tikora3DViewerSmokeMount.tsx')
+    mountTikora3DViewer(root, {
+      src: 'http://example.invalid/not-a-model.glb',
+      alt: 'Invalid URL fallback test',
+    })
+  })
+  await page.locator('#tikora-3d-invalid-smoke .tikora-3d-viewer[data-state="failed"]').waitFor({ state: 'visible' })
+  await page.locator('#tikora-3d-invalid-smoke').getByText('3D preview unavailable').waitFor({ state: 'visible' })
+
   assert.deepEqual(failures, [], `Uncaught browser errors: ${failures.join('; ')}`)
-  console.log('PASS responsive UI smoke: 11 viewport widths, Quick Access expand/collapse with Home and For You, 9 desktop navigation destinations, 6 mobile sidebar destinations, persisted Dark/Light/AMOLED appearance and no uncaught browser errors.')
+  console.log('PASS responsive UI and GLB browser smoke: 11 viewport widths, desktop/mobile navigation, saved Dark/Light/AMOLED appearance, real GLB fetch and model-viewer load, camera controls, invalid-URL fallback and no uncaught browser errors.')
 } finally {
   if (browser) await browser.close()
   server.kill('SIGTERM')

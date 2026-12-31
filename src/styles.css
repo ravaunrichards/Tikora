@@ -340,6 +340,8 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
 .profile-level-card { position: relative; overflow: hidden; text-align: center; background: radial-gradient(circle at 50% 10%,rgba(174,119,255,.18),transparent 42%),linear-gradient(145deg,#1b1b3a,#11172c); }
 .level-emblem { display: grid; place-items: center; width: 87px; height: 87px; margin: 15px auto 9px; border: 1px solid rgba(196,164,255,.35); border-radius: 28px; color: #e0c3ff; background: linear-gradient(145deg,rgba(179,118,255,.24),rgba(74,213,223,.07)); font-size: 38px; transform: rotate(-7deg); }
 .level-emblem-art { display: block; width: 70px; max-width: 86%; height: 42px; object-fit: contain; transform: rotate(7deg); }
+.level-emblem-model { display: block; width: 70px; max-width: 86%; height: 42px; min-height: 42px; transform: rotate(7deg); background: transparent; border-radius: 8px; }
+.level-emblem-model .tikora-3d-viewer-status, .level-emblem-model .tikora-3d-viewer-hint { display: none; }
 .level-emblem span { margin-top: -4px; font-size: 8px; font-weight: 900; letter-spacing: .7px; }
 .profile-level-card h2 { margin: 9px 0 5px; font-size: 16px; }
 .profile-level-card p { margin: 0; color: #8c97b3; font-size: 10px; }
@@ -4923,6 +4925,65 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
   }
 }
 
+
+.profile-daily-ranking-ribbon {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 5px 0 8px;
+  padding: 6px 10px 6px 6px;
+  border: 1px solid rgba(226, 190, 116, .26);
+  border-radius: 12px;
+  color: #f4dfb4;
+  background: linear-gradient(110deg, rgba(110, 77, 35, .2), rgba(35, 45, 66, .5));
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: .65px;
+}
+.profile-daily-ranking-ribbon img {
+  display: block;
+  width: 36px;
+  height: 42px;
+  object-fit: contain;
+}
+.profile-ranking-ribbon-model { display: block; width: 36px; height: 42px; min-height: 42px; background: transparent; border-radius: 6px; }
+.profile-ranking-ribbon-model .tikora-3d-viewer-status, .profile-ranking-ribbon-model .tikora-3d-viewer-hint { display: none; }
+.profile-ranking-ribbon-model .tikora-3d-viewer-poster { object-fit: contain; }
+
+
+/* Original TIKORA gift animation presets. */
+.live-gift-effect-media.gift-animation-tikora-spark {
+  animation: tikoraGiftSpark 1.8s ease-in-out infinite;
+}
+.live-gift-effect-media.gift-animation-tikora-burst {
+  animation: tikoraGiftBurst 1.35s cubic-bezier(.2,.8,.25,1) infinite;
+}
+.live-gift-effect-media.gift-animation-tikora-arrival {
+  animation: tikoraGiftArrival 2.1s ease-in-out infinite;
+}
+.live-gift-effect-media.gift-animation-tikora-cinematic {
+  animation: tikoraGiftCinematic 2.8s ease-in-out infinite;
+}
+@keyframes tikoraGiftSpark {
+  0%,100% { transform: translateY(0) scale(1); filter: drop-shadow(0 0 2px rgba(255,255,255,.16)); }
+  50% { transform: translateY(-3px) scale(1.055); filter: drop-shadow(0 0 8px rgba(255,231,176,.5)); }
+}
+@keyframes tikoraGiftBurst {
+  0%,100% { transform: scale(1) rotate(0); }
+  32% { transform: scale(1.13) rotate(-3deg); }
+  58% { transform: scale(.97) rotate(2deg); }
+}
+@keyframes tikoraGiftArrival {
+  0%,100% { transform: translateY(0) rotate(0) scale(1); }
+  45% { transform: translateY(-7px) rotate(-4deg) scale(1.08); }
+  70% { transform: translateY(1px) rotate(2deg) scale(.99); }
+}
+@keyframes tikoraGiftCinematic {
+  0%,100% { transform: translateY(0) scale(1); filter: drop-shadow(0 0 3px rgba(255,255,255,.18)); }
+  42% { transform: translateY(-8px) scale(1.12); filter: drop-shadow(0 0 13px rgba(255,224,158,.68)); }
+  72% { transform: translateY(-2px) scale(1.04); filter: drop-shadow(0 0 7px rgba(255,224,158,.42)); }
+}
+
 /* Keep the Co-Host / Multi-Guest invite glyph centered inside its button. */
 .cohost-invite-button {
   display: inline-flex;
@@ -4946,4 +5007,13 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
   font-size: 1.15em;
   line-height: 1;
   text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-gift-effect-media.gift-animation-tikora-spark,
+  .live-gift-effect-media.gift-animation-tikora-burst,
+  .live-gift-effect-media.gift-animation-tikora-arrival,
+  .live-gift-effect-media.gift-animation-tikora-cinematic {
+    animation: none !important;
+  }
 }

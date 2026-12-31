@@ -357,3 +357,25 @@
   .public-profile-stats > div,
   .public-profile-stats > .profile-stat-button { flex: initial; }
 }
+
+
+.public-profile-ranking-badge {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px 3px 4px;
+  border: 1px solid rgba(226, 190, 116, .34);
+  border-radius: 999px;
+  color: #f6dfad;
+  background: linear-gradient(135deg, rgba(120, 84, 35, .22), rgba(29, 39, 61, .72));
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: .45px;
+}
+.public-profile-ranking-badge img {
+  display: block;
+  width: 25px;
+  height: 29px;
+  object-fit: contain;
+}

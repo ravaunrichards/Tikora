@@ -31,3 +31,14 @@ The source pages do not provide authorized animation or sound files for every gi
 ## Coin and payout limits
 
 Coin values are Tikora coin prices only. Approximate USD estimates from third-party price guides are not imported or treated as cash value. This catalogue does not enable coin top-ups, creator revenue share, cash conversion, refunds or payouts.
+
+
+## Original TIKORA identity and interactive 3D previews
+
+The runtime catalogue now uses original TIKORA display names and does not expose the historical reference artwork or source URLs. Stable gift IDs, the existing coin-cost values, tiers, activation state and order remain compatibility data. Migration `253_TIKORA_Original_Gift_Catalogue_Branding.sql` snapshots previous display/media metadata in a service-role-only backup table before changing the runtime display metadata. The migration has been verified in the disposable CI database; do not infer that it has been applied to production.
+
+TIKORA's browser app includes a lazy-loaded interactive GLB viewer for published `3d` gift assets and the gift-detail prototype preview. The viewer is pinned to model-viewer 4.4.0 and provides camera controls, reduced-motion-aware rotation, a poster fallback and a visible error state. A direct HTTPS `.glb` URL is required for a model. The Gift Animation Studio preview uses the same rendering path.
+
+**Prototype limitation:** the original assets repository currently contains five LIVE gift GLB prototypes. The catalogue's deterministic mapping selects one of these five models for concept previews; it does not mean each of the 1,687 gift IDs has a unique model. The 50 gifter badges and ranking ribbons remain original SVG artwork; the one existing GLB badge in the assets repository is also a prototype. Do not label these as approved production 3D assets. Every production asset still requires its own art direction, editable source, exports, provenance, animation/audio where applicable, visual review, accessibility and device-performance QA, and integration approval.
+
+The viewer library is fetched at runtime from Google's hosted library CDN. If that external library, a GLB URL, or the network is unavailable, the viewer presents its poster artwork or a fallback status. This is an optional rendering dependency, not a substitute for approved, locally governed production asset delivery.

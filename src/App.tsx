@@ -6,6 +6,7 @@ import NavigationAccordion, { type NavigationAccordionCategory, type NavigationA
 import CommerceWorkspace, { type CommerceScreen } from './CommerceWorkspace'
 import LiveViewerModerationPanel from './LiveViewerModerationPanel'
 import { ProfileAvatar } from './ProfileAvatar'
+import Tikora3DModelViewer from './Tikora3DModelViewer'
 import ProfileLayoutStudio from './ProfileLayoutStudio'
 import { DEFAULT_PROFILE_LAYOUT, isProfileLayoutId, type ProfileLayoutId } from './profile-layouts'
 import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
@@ -20,10 +21,19 @@ import {
   creators,
   gifts,
   initialPosts,
-  giftCatalogueReference,
   gifterRewardsReference,
   gifterLevelThresholds as defaultGifterLevelThresholds,
   gifterLevelBadgeAsset,
+  gifterLevelBadgeModelAsset,
+  gifterLevelDisplayName,
+  gifterLevelBadgeFallback,
+  giftArtworkAsset,
+  giftArtworkFallback,
+  tikoraGiftDisplayName,
+  tikoraGiftAnimationKey,
+  tikoraRankingRibbonAsset,
+  tikoraRankingRibbonModelAsset,
+  tikoraRankingRibbonFallback,
   gifterProgressionReference,
   defaultAvatarReference,
   type Creator,
@@ -171,7 +181,7 @@ type GuardianRankRow = { creatorId: string; creatorDisplayName: string; gifterId
 type LiveRankingTab = 'Top viewers' | 'Guardian'
 type StudioTab = 'Overview' | 'Publishing' | 'Effects & filters' | 'Stickers & GIFs' | 'Fan Club' | 'Livo assistant' | 'Recordings' | 'Camera & media'
 type NotificationItem = { id: string; title: string; detail: string; time: string; kind: 'social' | 'live' | 'reward' | 'system'; read: boolean }
-type PublicCreatorProfile = { id: string; username: string; displayName: string; bio: string; avatarUrl: string; coverUrl: string; profileTheme: 'ocean' | 'sunset' | 'midnight' | 'forest'; profileWallpaper: 'aurora' | 'coast' | 'gradient' | 'minimal'; profileLayout: ProfileLayoutId; verified: boolean; verificationCategories?: string[]; livePro: boolean; isAdmin: boolean; gifterLevel: number }
+type PublicCreatorProfile = { id: string; username: string; displayName: string; bio: string; avatarUrl: string; coverUrl: string; profileTheme: 'ocean' | 'sunset' | 'midnight' | 'forest'; profileWallpaper: 'aurora' | 'coast' | 'gradient' | 'minimal'; profileLayout: ProfileLayoutId; verified: boolean; verificationCategories?: string[]; livePro: boolean; isAdmin: boolean; gifterLevel: number; rankingPosition: number | null }
 type PublicProfilePost = { id: string; caption: string; topic: string; createdAt: string; dateLabel?: string; mediaUrl?: string; mediaType?: 'image' | 'video' }
 type PublicProfileCounts = { friends: number | null; followers: number | null; following: number | null; subscribers: number | null; posts: number | null; likes: number | null }
 // Registered profile metrics are loaded from Supabase; unavailable subscription data remains null.
@@ -200,8 +210,6 @@ type GiftCatalogueRow = {
   animation_key: string
   sound_key: string | null
   combo_window_seconds: number
-  image_url: string | null
-  source_url: string | null
 }
 
 async function fetchActiveGiftCatalogue(client: NonNullable<typeof supabase>) {
@@ -209,7 +217,7 @@ async function fetchActiveGiftCatalogue(client: NonNullable<typeof supabase>) {
   const rows: GiftCatalogueRow[] = []
   for (let from = 0; from < 10000; from += pageSize) {
     const page = await client.from('gifts')
-      .select('id, name, emoji, coin_cost, tier, category, animation_key, sound_key, combo_window_seconds, image_url, source_url')
+      .select('id, name, emoji, coin_cost, tier, category, animation_key, sound_key, combo_window_seconds')
       .eq('active', true)
       .order('display_order', { ascending: true })
       .range(from, from + pageSize - 1)
@@ -1801,6 +1809,7 @@ function App() {
   const [publicCreatorSocialContentError, setPublicCreatorSocialContentError] = useState('')
   const [publicProfileTab, setPublicProfileTab] = useState<'Posts' | 'Videos' | 'Photos' | 'Reposts' | 'Likes'>('Posts')
   const [publicCreatorCounts, setPublicCreatorCounts] = useState<PublicProfileCounts>({ friends: null, followers: null, following: null, subscribers: null, posts: null, likes: null })
+  const [dailyCreatorRankingPosition, setDailyCreatorRankingPosition] = useState<number | null>(null)
   const [publicCreatorLoading, setPublicCreatorLoading] = useState(false)
   const [publicCreatorFollowBusy, setPublicCreatorFollowBusy] = useState(false)
   const [publicProfileReportOpen, setPublicProfileReportOpen] = useState(false)
@@ -2258,6 +2267,27 @@ function App() {
   const nextLevelRemaining = nextLevelThreshold === null ? 0 : Math.max(0, nextLevelThreshold - gifterXp)
 
   useEffect(() => {
+    let active = true
+    const userId = session?.user.id
+    if (!supabase || !userId) {
+      setDailyCreatorRankingPosition(null)
+      return () => { active = false }
+    }
+    void (async () => {
+      try {
+        const { data, error } = await supabase.rpc('get_tikora_daily_creator_rankings', { p_limit: 100 })
+        if (!active) return
+        const row = error ? undefined : (data ?? []).find((item: { creator_id: string }) => item.creator_id === userId)
+        const position = row ? Number((row as { ranking_position: number }).ranking_position) : 0
+        setDailyCreatorRankingPosition(position > 0 ? position : null)
+      } catch {
+        if (active) setDailyCreatorRankingPosition(null)
+      }
+    })()
+    return () => { active = false }
+  }, [session?.user.id])
+
+  useEffect(() => {
     const client = supabase
     if (!client) {
       setAuthReady(true)
@@ -2479,16 +2509,14 @@ function App() {
       } else {
         const mapped: Gift[] = (catalogueResult.data ?? []).map((item) => ({
           id: item.id,
-          name: item.name,
+          name: tikoraGiftDisplayName(item.id, item.name),
           emoji: item.emoji,
           coins: Number(item.coin_cost),
           tier: item.tier,
           category: item.category ?? undefined,
-          animationKey: item.animation_key,
+          animationKey: tikoraGiftAnimationKey(Number(item.coin_cost)),
           soundKey: item.sound_key,
           comboWindowSeconds: item.combo_window_seconds,
-          imageUrl: item.image_url ?? undefined,
-          sourceUrl: item.source_url ?? undefined,
         }))
         setGiftCatalog(mapped)
         setGiftCatalogError(mapped.length ? '' : 'No active LIVE gifts are configured in the catalogue.')
@@ -4082,6 +4110,7 @@ function App() {
         livePro: false,
         isAdmin: false,
         gifterLevel: 0,
+        rankingPosition: null,
       })
       setPublicCreatorPosts(initialPosts.filter((post) => post.creatorId === creator.id).map((post) => ({
         id: post.id,
@@ -4128,7 +4157,7 @@ function App() {
         return
       }
 
-      const [relationshipCountsResult, postsResult, verificationResult, verificationBadgesResult, likesResult, liveProResult, friendsResult, adminResult, repostsResult, likedPostsResult, publicGifterBadgesResult] = await Promise.all([
+      const [relationshipCountsResult, postsResult, verificationResult, verificationBadgesResult, likesResult, liveProResult, friendsResult, adminResult, repostsResult, likedPostsResult, publicGifterBadgesResult, dailyCreatorRankingsResult] = await Promise.all([
         client.rpc('get_tikora_public_profile_relationship_counts', { p_profile_id: profile.id }),
         client.from('posts')
           .select('id, body, topic, media_path, media_type, created_at', { count: 'exact' })
@@ -4145,6 +4174,7 @@ function App() {
         client.from('post_reposts').select('created_at, posts!inner(id, body, topic, media_path, media_type, created_at, visibility, status)').eq('user_id', profile.id).eq('posts.visibility', 'public').eq('posts.status', 'published').order('created_at', { ascending: false }).limit(24),
         client.from('post_likes').select('created_at, posts!inner(id, body, topic, media_path, media_type, created_at, visibility, status)').eq('user_id', profile.id).eq('posts.visibility', 'public').eq('posts.status', 'published').order('created_at', { ascending: false }).limit(24),
         client.rpc('get_tikora_public_gifter_badges', { p_user_ids: [profile.id], p_surface: 'profile' }),
+        client.rpc('get_tikora_daily_creator_rankings', { p_limit: 100 }),
       ])
       if (requestId !== publicProfileRequest.current) return
       if (postsResult.error) throw postsResult.error
@@ -4186,6 +4216,8 @@ function App() {
       if (requestId !== publicProfileRequest.current) return
 
       const displayName = profile.display_name || profile.username || 'Tikora creator'
+      const dailyRankRow = dailyCreatorRankingsResult.error ? undefined : (dailyCreatorRankingsResult.data ?? []).find((row: { creator_id: string }) => row.creator_id === profile.id)
+      const dailyRankPosition = dailyRankRow ? Number((dailyRankRow as { ranking_position: number }).ranking_position) : null
       setPublicCreatorProfile({
         id: profile.id,
         username: profile.username,
@@ -4201,6 +4233,7 @@ function App() {
         livePro: Boolean(liveProResult.data),
         isAdmin: !adminResult.error && adminResult.data === true,
         gifterLevel: publicGifterBadgesResult.error ? 0 : Number(publicGifterBadgesResult.data?.[0]?.level ?? 0),
+        rankingPosition: dailyRankPosition && dailyRankPosition > 0 ? dailyRankPosition : null,
       })
       setPublicCreatorPosts(mappedPosts)
       setPublicCreatorReposts(mappedReposts)
@@ -8065,7 +8098,7 @@ function App() {
               <div className="public-profile-badges">
                 {profile.livePro && <span className="public-profile-live-pro">LIVE PRO</span>}
                 {profile.isAdmin && <span className="public-profile-admin-badge">ADMIN</span>}
-                {profile.gifterLevel > 0 && <span className="public-profile-gifter-badge"><img src={gifterLevelBadgeAsset(profile.gifterLevel)} alt={'Gifter level ' + profile.gifterLevel} /><span>GIFTER LV {profile.gifterLevel}</span></span>}
+                {profile.gifterLevel > 0 && <span className="public-profile-gifter-badge"><img src={gifterLevelBadgeAsset(profile.gifterLevel)} alt={'Gifter level ' + profile.gifterLevel + ' · ' + gifterLevelDisplayName(profile.gifterLevel)} onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = gifterLevelBadgeFallback(profile.gifterLevel) }} /><span>{gifterLevelDisplayName(profile.gifterLevel)}</span></span>}{profile.rankingPosition !== null && <span className="public-profile-ranking-badge"><img src={tikoraRankingRibbonAsset(profile.rankingPosition)} alt={'TIKORA ranking position ' + profile.rankingPosition} onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = tikoraRankingRibbonFallback(profile.rankingPosition as number) }} /><span>NO. {profile.rankingPosition}</span></span>}
               </div>
               <p className="public-profile-bio">{profile.bio || 'Creator on Tikora.'}</p>
             </div>
@@ -8231,12 +8264,30 @@ function App() {
             <div className="eyebrow">GIFTER PROGRESSION</div>
             <div className="level-emblem">
               {gifterLevel > 0
-                ? <img className="level-emblem-art" src={gifterLevelBadgeAsset(gifterLevel)} alt={'Gifter level ' + gifterLevel + ' badge'} />
+                ? <Tikora3DModelViewer
+                    src={gifterLevelBadgeModelAsset(gifterLevel) ?? ''}
+                    posterUrl={gifterLevelBadgeFallback(gifterLevel)}
+                    alt={'Gifter level ' + gifterLevel + ' · ' + gifterLevelDisplayName(gifterLevel) + ' badge'}
+                    className="level-emblem-model"
+                    autoRotate={false}
+                  />
                 : <span className="level-emblem-placeholder">✧</span>}
               <span>LV {gifterLevel}</span>
             </div>
-            <h2>{gifterLevel > 0 ? 'Gifter level ' + gifterLevel : 'Earn your first gifter badge'}</h2>
-            <p>{!session ? 'Sign in to view and manage your Gifter Level Up Program.' : !gifterProgramReady ? 'Gifter progression is unavailable until the server program is configured.' : gifterProgramEnrolled ? 'Your gift-coin support advances your level.' : 'Your previous progress is preserved while opted out.'}</p>
+            {dailyCreatorRankingPosition !== null && <div className="profile-daily-ranking-ribbon">
+              {tikoraRankingRibbonModelAsset(dailyCreatorRankingPosition)
+                ? <Tikora3DModelViewer
+                    src={tikoraRankingRibbonModelAsset(dailyCreatorRankingPosition) ?? ''}
+                    posterUrl={tikoraRankingRibbonFallback(dailyCreatorRankingPosition)}
+                    alt={'TIKORA daily ranking position ' + dailyCreatorRankingPosition}
+                    className="profile-ranking-ribbon-model"
+                    autoRotate={false}
+                  />
+                : <img src={tikoraRankingRibbonAsset(dailyCreatorRankingPosition)} alt={'TIKORA daily ranking position ' + dailyCreatorRankingPosition} onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = tikoraRankingRibbonFallback(dailyCreatorRankingPosition) }} />}
+              <span>DAILY RANK · NO. {dailyCreatorRankingPosition}</span>
+            </div>}
+            <h2>{gifterLevel > 0 ? gifterLevelDisplayName(gifterLevel) : 'Earn your first gifter badge'}</h2>
+            <p>{!session ? 'Sign in to view and manage your Gifter Level Up Program.' : !gifterProgramReady ? 'Gifter progression is unavailable until the server program is configured.' : gifterProgramEnrolled ? 'Each gift adds its coin value to your Gifter Level total while you are enrolled. Reach the next coin target to unlock your next badge.' : 'Your previous progress is preserved while opted out.'}</p>
             <div className="progress-track"><span style={{ width: nextLevelProgress + '%' }} /></div>
             <div className="progress-meta">
               <span><TikoraIcon3D name="coin" size={15} /> {gifterXp.toLocaleString()} gift coins spent{nextLevelThreshold === null ? ' · Level 50 reached' : ' · ' + nextLevelRemaining.toLocaleString() + ' to next level'}</span>
@@ -8260,12 +8311,12 @@ function App() {
             <div className="badge-grid">
               {Array.from({ length: 50 }, (_, index) => index + 1).map((level) => (
                 <div className={level <= gifterLevel ? 'level-badge unlocked' : 'level-badge'} key={level}>
-                  <img className="level-badge-art" src={gifterLevelBadgeAsset(level)} alt={'Gifter level ' + level + ' badge'} loading="lazy" />
-                  <small>LV {level}</small>
+                  <img className="level-badge-art" src={gifterLevelBadgeAsset(level)} alt={'Gifter level ' + level + ' · ' + gifterLevelDisplayName(level) + ' badge'} loading="lazy" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = gifterLevelBadgeFallback(level) }} />
+                  <small>LV {level} · {gifterLevelDisplayName(level)}</small>
                 </div>
               ))}
             </div>
-            <p className="badge-footnote">Unlocked badges follow the exact cumulative gift-coin thresholds in the level progression reference. Locked badges remain muted until earned.</p>
+            <p className="badge-footnote">Unlocked badges follow TIKORA's original 50-level progression and preserved cumulative coin thresholds. Locked badges remain muted until earned.</p>
           </section>
         </div>
         <section className="panel-card creator-gift-earnings-card">
@@ -9046,6 +9097,9 @@ function App() {
                   giftName={activeGiftCelebration.giftName + (activeGiftCelebration.quantity > 1 ? ' ×' + activeGiftCelebration.quantity : '')}
                   emoji={activeGiftCelebration.emoji}
                   asset={activeGiftCelebration.asset}
+                  artworkUrl={giftArtworkAsset(activeGiftCelebration.giftId, giftCatalog.find((gift) => gift.id === activeGiftCelebration.giftId)?.coins ?? activeGiftCelebration.coinsSpent)}
+                  fallbackArtworkUrl={giftArtworkFallback(activeGiftCelebration.giftId, giftCatalog.find((gift) => gift.id === activeGiftCelebration.giftId)?.coins ?? activeGiftCelebration.coinsSpent)}
+                  animationKey={tikoraGiftAnimationKey(giftCatalog.find((gift) => gift.id === activeGiftCelebration.giftId)?.coins ?? activeGiftCelebration.coinsSpent)}
                   durationMs={activeGiftCelebration.animationDurationMs}
                   detail={(activeGiftCelebration.comboCount > 1 ? activeGiftCelebration.comboCount + '× combo · ' : '') + activeGiftCelebration.senderName + ' sent this to ' + activeGiftCelebration.recipientName + ' · ' + activeGiftCelebration.coinsSpent.toLocaleString() + ' coins'}
                 />
@@ -9140,7 +9194,7 @@ function App() {
                   ? liveChatMessages.map((message) => {
                     const rankedViewer = liveTopViewers.find((viewer) => viewer.viewerId === message.user_id && viewer.rankingPosition <= 3)
                     const chatGifterLevel = liveChatGifterLevels[message.user_id] ?? 0
-                    return <div className={message.user_id === session.user.id ? 'room-chat-message own' : 'room-chat-message'} key={message.id}><strong>{participants.find((person) => person.id === message.user_id)?.name ?? (message.user_id === session.user.id ? profileDisplayName : 'Creator')}{chatGifterLevel > 0 && <img className="live-chat-gifter-badge" src={gifterLevelBadgeAsset(chatGifterLevel)} alt={'Gifter level ' + chatGifterLevel} />}{rankedViewer && <small className="live-viewer-rank-badge">TOP {rankedViewer.rankingPosition}</small>}{message.is_pinned && <small className="live-chat-pinned-badge">PINNED</small>}</strong><span>{message.text}</span></div>
+                    return <div className={message.user_id === session.user.id ? 'room-chat-message own' : 'room-chat-message'} key={message.id}><strong>{participants.find((person) => person.id === message.user_id)?.name ?? (message.user_id === session.user.id ? profileDisplayName : 'Creator')}{chatGifterLevel > 0 && <img className="live-chat-gifter-badge" src={gifterLevelBadgeAsset(chatGifterLevel)} alt={'Gifter level ' + chatGifterLevel + ' · ' + gifterLevelDisplayName(chatGifterLevel)} onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = gifterLevelBadgeFallback(chatGifterLevel) }} />}{rankedViewer && <small className="live-viewer-rank-badge">TOP {rankedViewer.rankingPosition}</small>}{message.is_pinned && <small className="live-chat-pinned-badge">PINNED</small>}</strong><span>{message.text}</span></div>
                   })
                   : demoMode ? <>{liveComments.map((comment) => <div className="room-chat-message" key={comment.name}><strong>{comment.name}</strong><span>{comment.text}</span></div>)}{sentComments.map((comment, index) => <div className="room-chat-message own" key={index}><strong>you</strong><span>{comment}</span></div>)}</> : <div className="room-chat-message system"><strong>Tikora</strong><span>No messages yet. Be the first to say hello.</span></div>}
                 {battle && <div className="room-chat-message system"><strong>Tikora</strong><span>Battle is on! Send support to your team.</span></div>}
@@ -9199,11 +9253,11 @@ function App() {
             {giftCatalogError && <p className="gift-catalog-error">{giftCatalogError}</p>}
             {!giftCatalogLoading && !giftCatalogError && <p className="gift-catalog-count">Showing {visibleGiftCatalog.length.toLocaleString()} of {filteredGiftCatalog.length.toLocaleString()} matching gifts ({giftCatalog.length.toLocaleString()} loaded).</p>}
             {!giftCatalogLoading && !giftCatalogError && filteredGiftCatalog.length === 0 && <p className="gift-catalog-empty">No gifts match that search. Try another name, coin price or price band.</p>}
-            {!giftCatalogLoading && !giftCatalogError && <div className="gift-grid">{visibleGiftCatalog.map((gift) => <div key={gift.id} className="gift-card-wrap"><button className="gift-card" disabled={giftSending} onClick={() => void sendGift(gift)}><span className={'gift-emoji gift-animation-' + (gift.animationKey || 'gift-pop')}>{gift.imageUrl ? <img className="gift-image" src={gift.imageUrl} alt="" loading="lazy" decoding="async" /> : gift.emoji}</span><strong>{gift.name}</strong><small><TikoraIcon3D name="coin" size={15} /> {(gift.coins * giftQuantity).toLocaleString()}</small></button><button className={favoriteGifts.includes(gift.id) ? 'gift-favorite active' : 'gift-favorite'} aria-label={favoriteGifts.includes(gift.id) ? 'Remove from favourites' : 'Add to favourites'} onClick={() => toggleFavoriteGift(gift.id)}>{favoriteGifts.includes(gift.id) ? '★' : '☆'}</button></div>)}</div>}
+            {!giftCatalogLoading && !giftCatalogError && <div className="gift-grid">{visibleGiftCatalog.map((gift) => <div key={gift.id} className="gift-card-wrap"><button className="gift-card" disabled={giftSending} onClick={() => void sendGift(gift)}><span className={'gift-emoji gift-animation-' + (gift.animationKey || 'gift-pop')}><img className="gift-image" src={giftArtworkAsset(gift.id, gift.coins)} alt="" loading="lazy" decoding="async" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = giftArtworkFallback(gift.id, gift.coins) }} /></span><strong>{gift.name}</strong><small><TikoraIcon3D name="coin" size={15} /> {(gift.coins * giftQuantity).toLocaleString()}</small></button><button className={favoriteGifts.includes(gift.id) ? 'gift-favorite active' : 'gift-favorite'} aria-label={favoriteGifts.includes(gift.id) ? 'Remove from favourites' : 'Add to favourites'} onClick={() => toggleFavoriteGift(gift.id)}>{favoriteGifts.includes(gift.id) ? '★' : '☆'}</button></div>)}</div>}
             {!giftCatalogLoading && !giftCatalogError && filteredGiftCatalog.length > visibleGiftCatalog.length && <button className="gift-load-more" onClick={() => setGiftVisibleLimit((limit) => Math.min(limit + 72, filteredGiftCatalog.length))}>Load more gifts · {(filteredGiftCatalog.length - visibleGiftCatalog.length).toLocaleString()} remaining</button>}
             {giftSending && <p className="gift-catalog-status">Processing gift securely…</p>}
-            {giftTab === 'All gifts' && <div className="gift-reference-card"><div className="eyebrow">REFERENCE COLLECTION ARTWORK</div><img src={giftCatalogueReference} alt="Reference gift collection artwork" loading="lazy" /></div>}
-            <div className="top-gifters-panel"><div className="eyebrow">TOP GIFTERS IN THIS LIVE</div><div className="top-gifters-row">{liveTopGifters.length ? liveTopGifters.map((gifter, index) => <div key={gifter.gifterId}><span>{['🥇','🥈','🥉'][index] ?? '★'}</span>{(gifter.gifterLevel ?? 0) > 0 && <img className="live-gifter-level-badge" src={gifterLevelBadgeAsset(gifter.gifterLevel ?? 0)} alt={'Gifter level ' + (gifter.gifterLevel ?? 0)} /> }<strong>{gifter.displayName}</strong><small><TikoraIcon3D name="coin" size={14} /> {gifter.totalCoins.toLocaleString()} coins · {gifter.totalGifts} gifts</small></div>) : <div className="top-gifters-empty">Gifts sent during this LIVE will appear here.</div>}</div></div>
+            
+            <div className="top-gifters-panel"><div className="eyebrow">TOP GIFTERS IN THIS LIVE</div><div className="top-gifters-row">{liveTopGifters.length ? liveTopGifters.map((gifter, index) => <div key={gifter.gifterId}><span>{['🥇','🥈','🥉'][index] ?? '★'}</span>{(gifter.gifterLevel ?? 0) > 0 && <img className="live-gifter-level-badge" src={gifterLevelBadgeAsset(gifter.gifterLevel ?? 0)} alt={'Gifter level ' + (gifter.gifterLevel ?? 0) + ' · ' + gifterLevelDisplayName(gifter.gifterLevel ?? 0)} onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = gifterLevelBadgeFallback(gifter.gifterLevel ?? 1) }} /> }<strong>{gifter.displayName}</strong><small><TikoraIcon3D name="coin" size={14} /> {gifter.totalCoins.toLocaleString()} coins · {gifter.totalGifts} gifts</small></div>) : <div className="top-gifters-empty">Gifts sent during this LIVE will appear here.</div>}</div></div>
             <p className="demo-caption">{session && walletSynced ? 'Gifts are processed through Tikora’s secure wallet ledger. Coin purchases and cash payouts are not enabled.' : 'Sign in and synchronize a real Tikora wallet to send gifts. Offline gifts and preview coins are disabled.'}</p>
           </div></div>}
           {multiGuestOpen && <div className="modal-backdrop nested-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setMultiGuestOpen(false) }}><div className="modal-card cohost-modal multi-guest-modal">
