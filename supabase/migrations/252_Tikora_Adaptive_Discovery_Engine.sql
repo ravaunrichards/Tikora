@@ -4,24 +4,11 @@
 begin;
 
 alter table public.user_recommendation_preferences
-  add column if not exists content_vibes text[] not null default '{}';
-
-do $$
-begin
-  if not exists (
-    select 1 from pg_constraint
-    where conname = 'user_recommendation_preferences_content_vibes_check'
-      and conrelid = 'public.user_recommendation_preferences'::regclass
-  ) then
-    alter table public.user_recommendation_preferences
-      add constraint user_recommendation_preferences_content_vibes_check
-      check (
-        cardinality(content_vibes) <= 3
-        and content_vibes <@ array['funny','uplifting','calm','learning','energetic','creative']::text[]
-      );
-  end if;
-end;
-$;
+  add column if not exists content_vibes text[] not null default '{}'
+  check (
+    cardinality(content_vibes) <= 3
+    and content_vibes <@ array['funny','uplifting','calm','learning','energetic','creative']::text[]
+  );
 
 create or replace function private.tikora_recommendation_text_matches(
   p_content text,
@@ -462,7 +449,7 @@ order by
   id
 limit greatest(1, least(coalesce(p_limit, 20), 50))
 offset greatest(0, least(coalesce(p_offset, 0), 5000));
-$;
+$$;
 
 comment on column public.user_recommendation_preferences.content_vibes is
 'Explicit user-selected content styles they want to discover; never an inferred emotional or mental-health state.';
