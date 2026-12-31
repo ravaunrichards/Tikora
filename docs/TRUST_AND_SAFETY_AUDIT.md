@@ -58,6 +58,10 @@ The security advisor still returns four warning categories:
 
 These are not automatically equivalent to exploitable vulnerabilities. Review function-by-function authorization and grants before changing them. The Supabase project control available in this session does not expose the Auth password-protection setting, so it has not been changed. No production migrations, secrets, financial records or user data were modified during this audit.
 
+## Administrator deployment topology
+
+The Render service `tikora-administrator` is an active static site at `https://tikora-administrator.onrender.com`, connected to `ravaunrichards/Tikora`, with root directory `administrator-portal`, branch `main`, and automatic deploys on commits. Its current live deployment is commit `6d62cf3471da9a1a419e2c4307ebc1f9feb71d59`. The feature branch is not deployed; merging the reviewed PR is required to trigger this service's configured production deployment. No Render environment-variable values were read or changed.
+
 ## Gaps that remain explicit
 
 This branch is an owner-facing operational queue, not proof that every Trust & Safety obligation is complete.
