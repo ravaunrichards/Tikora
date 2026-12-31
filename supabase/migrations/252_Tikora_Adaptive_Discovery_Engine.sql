@@ -183,9 +183,8 @@ with viewer as (
     ) personalized
 ),
 prefs as (
-  select
-    coalesce(rp.interest_topics, array[]::text[]) topics,
-    coalesce(rp.content_vibes, array[]::text[]) content_vibes
+  select coalesce(rp.interest_topics, array[]::text[]) topics,
+         coalesce(rp.content_vibes, array[]::text[]) content_vibes
   from public.user_recommendation_preferences rp
   where rp.user_id = auth.uid()
 ),
@@ -193,26 +192,20 @@ viewer_signal_tokens as (
   select lower(trim(signal.token)) token, sum(signal.weight)::numeric signal_weight
   from (
     select p.topic token, case when v.completed then 3.0 else 1.0 end weight
-    from public.post_view_events v
-    join public.posts p on p.id = v.post_id
-    where v.user_id = auth.uid()
-      and v.last_viewed_at >= now() - interval '30 days'
+    from public.post_view_events v join public.posts p on p.id = v.post_id
+    where v.user_id = auth.uid() and v.last_viewed_at >= now() - interval '30 days'
       and (v.watch_ms >= 8000 or v.completed)
     union all
-    select p.topic, 4.0
-    from public.post_likes l join public.posts p on p.id = l.post_id
+    select p.topic, 4.0 from public.post_likes l join public.posts p on p.id = l.post_id
     where l.user_id = auth.uid() and l.created_at >= now() - interval '90 days'
     union all
-    select p.topic, 5.0
-    from public.post_bookmarks b join public.posts p on p.id = b.post_id
+    select p.topic, 5.0 from public.post_bookmarks b join public.posts p on p.id = b.post_id
     where b.user_id = auth.uid() and b.created_at >= now() - interval '90 days'
     union all
-    select p.topic, 4.0
-    from public.post_reposts r join public.posts p on p.id = r.post_id
+    select p.topic, 4.0 from public.post_reposts r join public.posts p on p.id = r.post_id
     where r.user_id = auth.uid() and r.created_at >= now() - interval '90 days'
     union all
-    select p.topic, 3.0
-    from public.comments c join public.posts p on p.id = c.post_id
+    select p.topic, 3.0 from public.comments c join public.posts p on p.id = c.post_id
     where c.author_id = auth.uid() and c.created_at >= now() - interval '90 days'
   ) signal
   where nullif(trim(coalesce(signal.token, '')), '') is not null
@@ -408,41 +401,34 @@ scored as (
       * case
           when (select personalized from viewer)
             and exists (
-              select 1
-              from unnest(coalesce((select topics from prefs), array[]::text[])) selected_topic
+              select 1 from unnest(coalesce((select topics from prefs), array[]::text[])) selected_topic
               where private.tikora_recommendation_text_matches(
                 coalesce(topic, '') || ' ' || coalesce(body, '') || ' ' ||
-                coalesce(array_to_string(hashtags, ' '), ''),
-                selected_topic
+                coalesce(array_to_string(hashtags, ' '), ''), selected_topic
               )
             )
-          then 1.45
-          else 1.0
+          then 1.45 else 1.0
         end
       * case
           when (select personalized from viewer)
             and exists (
-              select 1
-              from unnest(coalesce((select content_vibes from prefs), array[]::text[])) selected_vibe
+              select 1 from unnest(coalesce((select content_vibes from prefs), array[]::text[])) selected_vibe
               where private.tikora_recommendation_text_matches(
                 coalesce(topic, '') || ' ' || coalesce(body, '') || ' ' ||
-                coalesce(array_to_string(hashtags, ' '), ''),
-                selected_vibe
+                coalesce(array_to_string(hashtags, ' '), ''), selected_vibe
               )
             )
-          then 1.20
-          else 1.0
+          then 1.20 else 1.0
         end
       * case
           when (select personalized from viewer) then
             1.0 + least(0.8, coalesce((
-              select sum(vs.signal_weight) * 0.035
-              from viewer_signal_tokens vs
+              select sum(vs.signal_weight) * 0.035 from viewer_signal_tokens vs
               where vs.token = lower(trim(coalesce(topic, '')))
-                 or exists (
-                   select 1 from unnest(coalesce(hashtags, array[]::text[])) tag
-                   where lower(trim(both '#' from tag)) = vs.token
-                 )
+                or exists (
+                  select 1 from unnest(coalesce(hashtags, array[]::text[])) tag
+                  where lower(trim(both '#' from tag)) = vs.token
+                )
             ), 0))
           else 1.0
         end
@@ -451,33 +437,15 @@ scored as (
     )::numeric computed_score
   from candidates
 )
-ranked as (
-  select
-    scored.*,
-    row_number() over (
-      partition by author_id
-      order by computed_score desc, published_at desc, id
-    ) creator_position
+, ranked as (
+  select scored.*,
+    row_number() over (partition by author_id order by computed_score desc, published_at desc, id) creator_position
   from scored
 )
 select
-  id,
-  author_id,
-  username,
-  display_name,
-  avatar_url,
-  body,
-  topic,
-  hashtags,
-  content_format,
-  media_type,
-  media_path,
-  published_at,
-  likes_count,
-  comments_count,
-  reposts_count,
-  views_count,
-  computed_score
+  id, author_id, username, display_name, avatar_url, body, topic, hashtags,
+  content_format, media_type, media_path, published_at, likes_count, comments_count,
+  reposts_count, views_count, computed_score
 from ranked
 order by
   case when p_feed in ('following', 'friends') then published_at end desc,
