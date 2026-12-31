@@ -11,6 +11,8 @@ import {
   GAMEWAVE_MIGRATION_RELEASE_VERSION_ENV,
   validateRequiredGameWaveMigration,
   resolveGameWaveMigrationReleaseVersion,
+  SUPABASE_DB_POOLER_URL_ENV,
+  resolveSupabaseDatabasePoolerUrl,
 } from '../scripts/render-supabase-release.mjs'
 
 test('the release hook runs only for the TIKORA production backend on main', () => {
@@ -46,6 +48,36 @@ test('the Edge Function manifest rejects empty, duplicate and unsafe entries', (
 
 test('the Supabase CLI is pinned for the isolated backend release workspace', () => {
   assert.equal(SUPABASE_CLI_VERSION, '3.6.0')
+})
+
+test('Render production migrations require this project\'s IPv4 Session Pooler URL', () => {
+  const poolerUrl = 'postgresql://postgres.wqakxkumflxptmhwktoz:encoded%21password@aws-0-us-east-1.pooler.supabase.com:5432/postgres?sslmode=require'
+  assert.equal(SUPABASE_DB_POOLER_URL_ENV, 'SUPABASE_DB_POOLER_URL')
+  assert.equal(resolveSupabaseDatabasePoolerUrl({
+    [SUPABASE_DB_POOLER_URL_ENV]: poolerUrl,
+  }), poolerUrl)
+  assert.throws(
+    () => resolveSupabaseDatabasePoolerUrl({}),
+    /SUPABASE_DB_POOLER_URL is required/,
+  )
+  assert.throws(
+    () => resolveSupabaseDatabasePoolerUrl({
+      [SUPABASE_DB_POOLER_URL_ENV]: 'postgresql://postgres:password@db.wqakxkumflxptmhwktoz.supabase.co:5432/postgres',
+    }),
+    /Session Pooler on port 5432/,
+  )
+  assert.throws(
+    () => resolveSupabaseDatabasePoolerUrl({
+      [SUPABASE_DB_POOLER_URL_ENV]: 'postgresql://postgres.otherproject:password@aws-0-us-east-1.pooler.supabase.com:5432/postgres',
+    }),
+    /Session Pooler on port 5432/,
+  )
+  assert.throws(
+    () => resolveSupabaseDatabasePoolerUrl({
+      [SUPABASE_DB_POOLER_URL_ENV]: 'postgresql://postgres.wqakxkumflxptmhwktoz:password@aws-0-us-east-1.pooler.supabase.com:6543/postgres',
+    }),
+    /Session Pooler on port 5432/,
+  )
 })
 
 test('the GameWave release version safely defaults to the reviewed latest migration', () => {
