@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process'
+import { resolve4 } from 'node:dns/promises'
 import { existsSync } from 'node:fs'
 import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -22,12 +23,25 @@ export const GAMEWAVE_MIGRATION_RELEASE_VERSION_ENV = 'TIKORA_GAMEWAVE_MIGRATION
 
 export const SUPABASE_DB_POOLER_URL_ENV = 'SUPABASE_DB_POOLER_URL'
 
+export async function assertDirectDatabaseIpv4Available(hostname, lookupIpv4 = resolve4) {
+  if (hostname !== 'db.' + PRODUCTION_SUPABASE_PROJECT_REF + '.supabase.co') return false
+  try {
+    const addresses = await lookupIpv4(hostname)
+    if (Array.isArray(addresses) && addresses.length > 0) return true
+  } catch {
+    // Supabase direct endpoints are IPv6-only unless the project's IPv4 add-on is enabled.
+  }
+  throw new Error(
+    'The TIKORA direct Supabase database endpoint has no IPv4 address. Render supports IPv4-only outbound connections; enable the Supabase IPv4 add-on for this project or use its shared Session Pooler URL. No database or function deployment was attempted.',
+  )
+}
+
 export function resolveSupabaseDatabasePoolerUrl(env = process.env) {
   const raw = env[SUPABASE_DB_POOLER_URL_ENV]
   if (typeof raw !== 'string' || raw.trim() === '') {
     throw new Error(
       SUPABASE_DB_POOLER_URL_ENV +
-      ' is required for Render production releases. Configure the IPv4-compatible Supabase Session Pooler connection string (port 5432). No database or function deployment was attempted.',
+      ' is required for Render production releases. Configure the Supabase database connection string for this project (direct with IPv4 add-on, or shared Session Pooler on port 5432). No database or function deployment was attempted.',
     )
   }
 
@@ -39,7 +53,7 @@ export function resolveSupabaseDatabasePoolerUrl(env = process.env) {
   if (!match) {
     throw new Error(
       SUPABASE_DB_POOLER_URL_ENV +
-      ' must be a valid PostgreSQL Session Pooler connection string. The URL could not be parsed safely; no credential values were logged and no database or function deployment was attempted.',
+      ' must be a valid PostgreSQL database connection string. The URL could not be parsed safely; no credential values were logged and no database or function deployment was attempted.',
     )
   }
   const [, scheme, usernamePart, passwordPart = '', hostPart, pathPart = '/postgres', queryPart = ''] = match
@@ -51,7 +65,7 @@ export function resolveSupabaseDatabasePoolerUrl(env = process.env) {
   } catch {
     throw new Error(
       SUPABASE_DB_POOLER_URL_ENV +
-      ' must be a valid PostgreSQL Session Pooler connection string. The URL could not be parsed safely; no credential values were logged and no database or function deployment was attempted.',
+      ' must be a valid PostgreSQL database connection string. The URL could not be parsed safely; no credential values were logged and no database or function deployment was attempted.',
     )
   }
 
@@ -218,6 +232,9 @@ async function main() {
   const databasePoolerUrl = resolveSupabaseDatabasePoolerUrl()
   const databaseTarget = '--remote=' + databasePoolerUrl
   const databasePooler = new URL(databasePoolerUrl)
+  if (databasePooler.hostname === 'db.' + PRODUCTION_SUPABASE_PROJECT_REF + '.supabase.co') {
+    await assertDirectDatabaseIpv4Available(databasePooler.hostname)
+  }
   console.log(JSON.stringify({
     event: 'tikora_supabase_database_transport_selected',
     transport: databasePooler.hostname === 'db.' + PRODUCTION_SUPABASE_PROJECT_REF + '.supabase.co' ? 'direct' : 'session_pooler',
