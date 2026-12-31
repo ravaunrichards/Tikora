@@ -30,3 +30,14 @@
 .discovery-reminder-button[aria-pressed="true"]{border-color:var(--line,rgba(255,255,255,.18));background:transparent;color:inherit}
 .discovery-reminder-button:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:640px){.discovery-upcoming-live-heading{align-items:flex-start;flex-direction:column}.discovery-upcoming-live-grid{grid-template-columns:minmax(0,1fr)}.discovery-upcoming-live-card{grid-template-columns:minmax(0,1fr)}.discovery-reminder-button{width:100%}}
+
+
+.discovery-choice-section{display:grid;gap:8px;padding:14px;border:1px solid var(--line,rgba(255,255,255,.12));border-radius:14px;background:color-mix(in srgb,var(--panel,#151925) 72%,transparent)}
+.discovery-choice-section>strong{font-size:14px}
+.discovery-choice-section>p{margin:0;color:var(--muted,#98a2b3);font-size:12px;line-height:1.5}
+.discovery-choice-chips{display:flex;flex-wrap:wrap;gap:8px}
+.discovery-choice-chips button{display:grid;gap:3px;max-width:100%;border:1px solid var(--line,rgba(255,255,255,.16));border-radius:999px;background:transparent;color:inherit;padding:9px 13px;font:inherit;font-size:12px;text-align:left;cursor:pointer}
+.discovery-choice-chips button.selected{border-color:var(--accent,#7457f5);background:color-mix(in srgb,var(--accent,#7457f5) 18%,transparent)}
+.discovery-choice-chips button small{font-size:10px;color:var(--muted,#98a2b3);white-space:normal}
+.discovery-choice-chips button:focus-visible{outline:2px solid var(--accent,#7457f5);outline-offset:2px}
+@media(max-width:480px){.discovery-choice-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.discovery-choice-chips button{border-radius:12px}}
