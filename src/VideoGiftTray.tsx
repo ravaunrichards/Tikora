@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import type { Gift } from './data'
+import { giftArtworkAsset, giftArtworkFallback, type Gift } from './data'
 import { supabase } from './lib/supabase'
 import './account-center.css'
 import { TikoraIcon3D } from './TikoraIcon3D'
@@ -83,7 +83,7 @@ export default function VideoGiftTray({ postId, gifts, session, onBalanceUpdated
           <label className="video-gift-search"><span>Search gifts</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Gift name or coin price" /></label>
           <div className="video-gift-grid">
             {filteredGifts.map((gift) => <button type="button" key={gift.id} className={selectedGift?.id === gift.id ? 'video-gift-card selected' : 'video-gift-card'} onClick={() => setSelectedGift(gift)}>
-              <span className="video-gift-art">{gift.imageUrl ? <img src={gift.imageUrl} alt="" loading="lazy" /> : gift.emoji || '🎁'}</span>
+              <span className="video-gift-art"><img src={giftArtworkAsset(gift.id, gift.coins)} alt="" loading="lazy" decoding="async" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = giftArtworkFallback(gift.id, gift.coins) }} /></span>
               <strong>{gift.name}</strong><small><TikoraIcon3D name="coin" size={14} /> {gift.coins.toLocaleString()} coins</small>
             </button>)}
             {!filteredGifts.length && <p className="studio-empty">No gifts match this search.</p>}
