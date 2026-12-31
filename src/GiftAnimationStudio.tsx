@@ -124,7 +124,7 @@ export default function GiftAnimationStudio() {
         <label>Animation format<select value={draft.asset_type} onChange={e => setDraft(v => ({...v,asset_type:e.target.value as GiftAsset['asset_type']}))}>
           <option value="2d">2D animation</option><option value="3d">3D animation</option><option value="cinematic">Cinematic sequence</option><option value="fullscreen">Fullscreen effect</option>
         </select></label>
-        <label>Asset URL (HTTPS)<input required type="url" value={draft.asset_url} onChange={e => setDraft(v => ({...v,asset_url:e.target.value}))} placeholder="https://cdn.example.com/gift-animation.webm (MP4/WebM or GIF/WebP/PNG/JPG)" /></label>
+        <label>Asset URL (HTTPS)<input required type="url" value={draft.asset_url} onChange={e => setDraft(v => ({...v,asset_url:e.target.value}))} placeholder="https://cdn.example.com/original-gift.glb (3D) or an owned MP4/WebM/GIF/WebP/PNG/JPG asset" /></label>
         <label>Preview URL (optional)<input type="url" value={draft.preview_url} onChange={e => setDraft(v => ({...v,preview_url:e.target.value}))} placeholder="https://cdn.example.com/gift-preview.webp" /></label>
         <label>Animation configuration (JSON)<textarea rows={7} spellCheck={false} value={draft.animation_config} onChange={e => setDraft(v => ({...v,animation_config:e.target.value}))} /></label>
         <label>Publication status<select value={draft.status} onChange={e => setDraft(v => ({...v,status:e.target.value as GiftAsset['status']}))}>
@@ -147,7 +147,7 @@ export default function GiftAnimationStudio() {
           detail="Gift Animation Studio preview"
         />
         <span className="gift-studio-preview-label">{draft.asset_type.toUpperCase()} · {draft.status.toUpperCase()}</span>
-      </div><p>Preview uses the same muted LIVE renderer. Supported: MP4/WebM, GIF/WebP/PNG/JPG/AVIF. 3D-labelled effects use video presentation; GLB/USDZ model rendering is not available yet.</p></aside>
+      </div><p>Preview uses the same LIVE renderer. Supported: interactive GLB models with camera controls, MP4/WebM, GIF/WebP/PNG/JPG/AVIF. Use a direct HTTPS .glb URL for 3D; provide a preview image for a fast-loading fallback. Model rendering does not approve the model for production.</p></aside>
     </div>
     <div className="gift-studio-panel gift-studio-library"><div className="gift-studio-panel-title"><h3>Saved gift assets</h3><span>{assets.length} latest records</span></div>
       {loading ? <p>Loading saved assets…</p> : !assets.length ? <p>No gift animation assets have been saved yet.</p> :
