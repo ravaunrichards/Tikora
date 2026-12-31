@@ -82,7 +82,7 @@ TIKORA's Jamaica-facing processing must be assessed against the Data Protection 
 The Act requires reporting a contravention of the data-protection standards or a security breach affecting or potentially affecting personal data to the Commissioner within 72 hours after awareness. Affected data subjects must also be notified in accordance with the Act and Regulations. TIKORA needs a documented incident-response process with a 72-hour legal escalation clock, evidence preservation, impact assessment and notification decision log.
 
 Owner/legal actions required:
-- Confirm the legal identity of the data controller and complete/verify OIC registration.
+- Confirm the legal identity of the data controller and prepare/complete OIC registration. As of 2026-12-31, the OIC website displays a temporary pause in registration for the current registration year; monitor the official portal for reopening. This pause is an administrative blocker, not an exemption from the Act.
 - Obtain Jamaican counsel's advice on TIKORA's controller/processor roles and the scope of sensitive data processing.
 - Determine whether a Data Protection Officer is legally required and appoint one if so.
 - Prepare and submit the current DPIA and maintain it as processing changes.
