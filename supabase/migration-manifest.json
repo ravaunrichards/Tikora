@@ -1544,7 +1544,7 @@
     },
     {
       "sequence": 250,
-      "version": "20261231060000",
+      "version": "20261231061645",
       "file": "250_Account_Deletion_Preflight.sql",
       "gitBlobSha1": "a190a37a04b75ddc8bdd402f478bd052961995f4"
     }
