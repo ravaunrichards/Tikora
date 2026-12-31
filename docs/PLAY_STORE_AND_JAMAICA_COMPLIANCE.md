@@ -92,6 +92,26 @@ Official references:
 - Data Protection Act, 2020: https://www.oic.gov.jm/sites/default/files/page-files/The-Data-Protection-Act-2020-No.-7%20%28WebCompressed%29_0.pdf
 - Data Protection Regulations, 2024: https://oic.gov.jm/sites/default/files/page-files/The%20Data%20Protection%20Regulations%2C%202024%20%28Minister%27s%29.pdf
 
+## Android release build evidence
+
+The latest PR Android workflow successfully built the Capacitor website bundle, debug APK, release APK variant and Play Store AAB. The generated artifacts were `Tikora-release-unsigned.aab` (about 35 MB) and `Tikora-release-unsigned.apk` (about 61 MB); no signing keystore or signing passwords were configured in that workflow run. The Android workflow also reported that production Supabase Actions variables were missing and fell back to `.env.example`, so this was a non-production-configured CI artifact. Firebase Android configuration was absent, leaving native FCM call alerts inactive in that build.
+
+Before a production Play Store build, configure these values in GitHub **Settings → Secrets and variables → Actions** (never commit or paste secret values into chat):
+
+**Repository Actions variables**
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_PUBLISHABLE_KEY` (or the supported `VITE_SUPABASE_ANON_KEY` fallback)
+- `VITE_TIKORA_VAPID_PUBLIC_KEY` where web push is enabled
+
+**Repository Actions secrets**
+- `TIKORA_ANDROID_KEYSTORE_BASE64`
+- `TIKORA_ANDROID_KEYSTORE_PASSWORD`
+- `TIKORA_ANDROID_KEY_ALIAS`
+- `TIKORA_ANDROID_KEY_PASSWORD`
+- `TIKORA_FIREBASE_GOOGLE_SERVICES_JSON_BASE64` for Firebase/FCM native notifications
+
+The workflow must then produce a signed release AAB, pass the production Supabase bundle check, and have its signing certificate and Play App Signing configuration verified in Play Console. An unsigned AAB is not ready for upload as a production release.
+
 ## Current release decision
 
 **Google Play submission is not certified ready by this register.** The existing report/block/account-moderation and deletion foundations are real, but complete content-level UGC reporting, pre-UGC policy acceptance, published child-safety standards/contact, operational CSAE/CSAM response, external deletion request verification, Data Safety accuracy, and Android billing-policy compliance remain to be evidenced.
