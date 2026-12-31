@@ -67,6 +67,7 @@ function FeedCard({ post, onCreator, onFeedback, onAction, onComment, onShare }:
   const [commentDraft, setCommentDraft] = useState('')
   const cardRef = useRef<HTMLElement | null>(null)
   const recorded = useRef(false)
+  const lastProgressReport = useRef(0)
 
   useEffect(() => {
     const element = cardRef.current
@@ -81,10 +82,18 @@ function FeedCard({ post, onCreator, onFeedback, onAction, onComment, onShare }:
     return () => observer.disconnect()
   }, [post.post_id])
 
-  const reportCompletedVideo = (video: HTMLVideoElement) => {
+  const reportVideoProgress = (video: HTMLVideoElement, completed = false) => {
     if (!supabase) return
-    const watchMs = Number.isFinite(video.duration) ? Math.round(video.duration * 1000) : 0
-    void supabase.rpc('record_tikora_post_view', { p_post_id: post.post_id, p_watch_ms: watchMs, p_completed: true })
+    let watchedSeconds = 0
+    for (let index = 0; index < video.played.length; index += 1) {
+      watchedSeconds += video.played.end(index) - video.played.start(index)
+    }
+    const watchMs = Math.min(3600000, Math.round(watchedSeconds * 1000))
+    if (watchMs < 5000 || (!completed && watchMs - lastProgressReport.current < 5000)) return
+    lastProgressReport.current = watchMs
+    void supabase.rpc('record_tikora_post_view', {
+      p_post_id: post.post_id, p_watch_ms: watchMs, p_completed: completed,
+    })
   }
 
   return (
@@ -101,7 +110,7 @@ function FeedCard({ post, onCreator, onFeedback, onAction, onComment, onShare }:
       </header>
       <p className="discovery-post-body">{post.body}</p>
       {post.media_url && post.media_type === 'video' && (
-        <video className="discovery-post-media" src={post.media_url} controls playsInline preload="metadata" onEnded={(event) => reportCompletedVideo(event.currentTarget)} />
+        <video className="discovery-post-media" src={post.media_url} controls playsInline preload="metadata" onTimeUpdate={(event) => reportVideoProgress(event.currentTarget)} onEnded={(event) => reportVideoProgress(event.currentTarget, true)} />
       )}
       {post.media_url && post.media_type !== 'video' && <img className="discovery-post-media" src={post.media_url} alt="Creator post" loading="lazy" />}
       {!!post.hashtags?.length && <div className="discovery-hashtag-list">{post.hashtags.map((tag) => <span key={tag}>#{tag.replace(/^#/, '')}</span>)}</div>}
