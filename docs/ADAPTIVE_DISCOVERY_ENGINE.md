@@ -36,3 +36,7 @@ Content-vibe preferences are explicit content choices, not emotional diagnoses o
 ## Migration and release
 
 Migration `252_Tikora_Adaptive_Discovery_Engine.sql` adds the preference field and server functions. It is registered in `supabase/migration-manifest.json`. Run the repository's standard disposable Supabase migration replay and CI suite. Do not apply this migration to production until the existing hosted migration-history reconciliation and normal release approval are complete. Do not reset or destructively modify production data.
+
+## Verified production release gate (2026-12-31)
+
+The connected TIKORA Supabase project is ACTIVE_HEALTHY, but its live migration history currently contains 276 records while the repository manifest contains 252 entries. A read-only comparison found 25 hosted migration versions absent from the repository manifest and 28 same-version name mismatches; the repository-only entry is this new sequence 252. The production `user_recommendation_preferences` table also does not yet contain `content_vibes`. Therefore this feature is implemented in the branch but is not activated in production. Do not merge/deploy the frontend or apply migration 252 until the missing historical migration provenance is reconciled and a reviewed forward-migration release is approved. No production schema or data was changed for this work.
