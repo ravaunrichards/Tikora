@@ -18,7 +18,7 @@ Before enabling user-generated content (UGC) creation or submitting TIKORA to Go
 9. Live-streaming and real-time interaction safety rules.
 10. Age-restricted feature rules, including module-specific restrictions.
 
-The documents must accurately describe actual product behaviour, the controller identity and contact details, data categories, purposes, lawful bases, recipients/processors, international transfers, retention, user rights, deletion exceptions and complaint routes. Do not publish placeholder contact details or claim controls that are not deployed.
+Drafts created in this branch: [Terms of Use framework](legal/TERMS_OF_USE_DRAFT.md), [Community Guidelines](legal/COMMUNITY_GUIDELINES_DRAFT.md), and [Child Safety Standards](legal/CHILD_SAFETY_STANDARDS_DRAFT.md). They contain explicit placeholders and are not publishable yet. The final documents must accurately describe actual product behaviour, the controller identity and contact details, data categories, purposes, lawful bases, recipients/processors, international transfers, retention, user rights, deletion exceptions and complaint routes. Do not publish placeholder contact details or claim controls that are not deployed.
 
 ## Google Play UGC requirements
 
