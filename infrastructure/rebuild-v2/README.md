@@ -61,6 +61,10 @@ Never place service-role keys, Supabase access tokens, LiveKit secrets, or any o
 
 
 
+### Render database connection requirement
+
+Render cannot reach this project's direct Supabase database host over IPv6. The production release runner now requires `SUPABASE_DB_POOLER_URL` and validates that it is this project's IPv4-compatible **Session Pooler** connection string on port `5432` before any database or Edge Function deployment. Configure the value as a secret on the Render `tikora-backend-v2-tgs5` service, sourced from Supabase Dashboard → Project Settings → Database → Connection string → Session pooler. Use the Session Pooler (not the transaction pooler or direct IPv6 host). The runner continues to use `SUPABASE_ACCESS_TOKEN` for its approved Edge Function deployment calls. Never commit or print the connection string or database password.
+
 ### GameWave permission release gate
 
 The production backend checks `TIKORA_GAMEWAVE_MIGRATION_RELEASE_VERSION` (when configured) against the reviewed migration version `20261228024000` before the Supabase CLI is installed or any database/function deployment begins. This is a non-secret release guard, not a credential. It must never be set to an unreviewed migration number.

@@ -28,8 +28,10 @@ test('Trust & Safety Centre uses existing audited moderation operations', async 
 test('Trust & Safety documentation records external release gates honestly', async () => {
   const audit = await readFile(auditPath, 'utf8')
   const compliance = await readFile(compliancePath, 'utf8')
-  assert.match(audit, /not yet passed repository CI/)
-  assert.match(audit, /not deployed/)
+  assert.match(audit, /Trust & Safety UI has passed repository CI/)
+  assert.match(audit, /Administrator static site is deployed/)
+  assert.match(audit, /not been tested with an owner session/)
+  assert.match(audit, /SUPABASE_DB_POOLER_URL/)
   assert.match(compliance, /Google Play submission is not certified ready/)
   assert.match(compliance, /Legal approval is an external dependency/)
 })

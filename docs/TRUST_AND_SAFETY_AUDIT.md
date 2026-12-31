@@ -3,7 +3,8 @@
 **Audit date:** 2026-12-31  
 **Production project:** TIKORA Supabase project `wqakxkumflxptmhwktoz`  
 **Source repository:** `ravaunrichards/Tikora`  
-**Working branch:** `feat/trust-safety-centre`
+**Merged implementation:** `5716436668dfe2de20348b68ecce62ee62dd96c8`  
+**Current release-fix branch:** `fix/render-supabase-session-pooler`
 
 ## Repository authority and reference inventory
 
@@ -54,12 +55,12 @@ Read-only checks against the connected production Supabase project on 2026-12-31
 | Public tables | 371 |
 | Public tables with RLS enabled | 371 |
 | Public RLS policies | 467 |
-| Migration history rows | 274 |
-| Latest migration version | `20261229230020` |
+| Migration history rows | 275 |
+| Latest migration version | `20261231061645` |
 | Deployed Edge Functions | 47 / 47 `ACTIVE` |
 | Critical Supabase security findings | 0 |
 
-The production migration history currently ends at `249_Nightstream_Creator_Follows`. Older maintenance documents that describe 82 migrations and 17 Edge Functions are historical snapshots and must not be used as the current production inventory.
+The production migration history now includes `250_Account_Deletion_Preflight.sql` at version `20261231061645`. Older maintenance documents that describe 82 migrations and 17 Edge Functions are historical snapshots and must not be used as the current production inventory.
 
 The security advisor still returns four warning categories:
 
@@ -68,11 +69,11 @@ The security advisor still returns four warning categories:
 3. Leaked-password protection disabled.
 4. `pg_net` installed in the `public` schema.
 
-These are not automatically equivalent to exploitable vulnerabilities. Review function-by-function authorization and grants before changing them. The Supabase project control available in this session does not expose the Auth password-protection setting, so it has not been changed. No production migrations, secrets, financial records or user data were modified during this audit.
+These are not automatically equivalent to exploitable vulnerabilities. Review function-by-function authorization and grants before changing them. The Supabase project control available in this session does not expose the Auth password-protection setting, so it has not been changed. No secrets, financial records or user rows were modified. One additive service-role-only function migration (migration 250) was applied through the Supabase management connection; it created no tables and changed no existing data.
 
 ## Administrator deployment topology
 
-The Render service `tikora-administrator` is an active static site at `https://tikora-administrator.onrender.com`, connected to `ravaunrichards/Tikora`, with root directory `administrator-portal`, branch `main`, and automatic deploys on commits. Its current live deployment is commit `6d62cf3471da9a1a419e2c4307ebc1f9feb71d59`. The feature branch is not deployed; merging the reviewed PR is required to trigger this service's configured production deployment. No Render environment-variable values were read or changed. The `tikora-backend-v2-tgs5` Render service is also connected to this repository on `main`, root directory `infrastructure/rebuild-v2`, with `autoDeploy=checksPass`. Its existing `postinstall` release runner materializes the verified migration manifest, performs a remote dry-run, applies only missing migrations, verifies history, and deploys only functions listed in `supabase/functions/deploy-manifest.json`. The service has the required `SUPABASE_ACCESS_TOKEN` and Supabase key names configured; values were not read. The updated `delete-tikora-account` function is already in that approved deploy manifest, so the merged migration and function update will use the existing guarded release path after main CI succeeds.
+The Render static site `tikora-administrator` is live at `https://tikora-administrator.onrender.com` from commit `353f585d1899d005817ee7d900f3e384d995f561`; the public shell responds and retains its secure owner sign-in gate. The authenticated Trust & Safety view has not been tested with an owner session. The Render backend service `tikora-backend-v2-tgs5` is configured on `main` with `autoDeploy=checksPass`, but its deployment attempt `dep-dcqv67g473hc73cbi17g` failed before database writes because Render's direct Supabase database route resolved to IPv6, which this Render network cannot reach. The new migration was applied separately through the Supabase management connection. The approved Edge Function `delete-tikora-account` is active at version 197 with `verify_jwt=true` and includes the preflight call. The Render service does not currently have `SUPABASE_DB_POOLER_URL`; this release-fix branch adds explicit support for the IPv4 Supabase Session Pooler connection string on port 5432. The owner must add that value as a Render secret before the guarded backend release runner can complete future database pushes. No environment-variable values were read or changed.
 
 ## Gaps that remain explicit
 
@@ -84,13 +85,13 @@ This branch is an owner-facing operational queue, not proof that every Trust & S
 - Draft Community Guidelines, Terms of Use framework and Child Safety Standards have been added under `docs/legal/`. They are not public or approved: legal entity/contact placeholders remain, and the designated child-safety contact, counsel-approved CSAM escalation route and operational response evidence have not been verified.
 - Automated fraud scoring, device-risk correlation and account-takeover detection have not been established as production features. Provider-supplied financial cases and event records are not a substitute for these controls.
 - No final Jamaica legal opinion, OIC registration evidence, approved privacy notice, Data Protection Officer determination or current DPIA was supplied or verified.
-- The Trust & Safety UI has not yet passed repository CI, a production browser session, or role-by-role end-to-end tests. It is not deployed.
+- The Trust & Safety UI has passed repository CI and the Administrator static site is deployed. The public shell is reachable, but the authenticated Trust & Safety screen has not been verified with an authorized owner session, and role-by-role end-to-end tests have not been run.
 
 ## Account deletion safety finding
 
-The current production `delete-tikora-account` Edge Function requires prior deactivation and username confirmation. It removes media from four storage prefixes before calling Auth user deletion. A read-only production foreign-key audit found 41 `NO ACTION/RESTRICT` references to `auth.users` and 20 to `public.profiles`. These references are important for financial, business, moderation and audit history and may prevent a hard delete. In the current deployed function, such a failure can occur after media cleanup has already begun.
+The production `delete-tikora-account` Edge Function (version 197, `verify_jwt=true`) requires prior deactivation and username confirmation. It now calls `preflight_tikora_account_deletion` before media cleanup. A read-only production foreign-key audit found 41 `NO ACTION/RESTRICT` references to `auth.users` and 20 to `public.profiles`. The preflight checks these references and returns a generic 409 before media cleanup if retained records exist. Function privileges were verified: `service_role` can execute it; `authenticated` and `anon` cannot. A read-only service-role test with a non-existent UUID returned zero blockers. No real user identifier or user record was used for that test.
 
-This branch adds migration `250_Account_Deletion_Preflight.sql` and updates the Edge Function to check for existing restrictive references before deleting media. The new RPC is read-only and executable only by `service_role`; it returns a generic 409 response before any media or account data is removed when retained references exist. This is a safety improvement, not a complete account-deletion solution: retained records still require a legally approved retention/anonymization process, and the migration/Edge Function change has not yet been deployed or verified against production. A separate storage inventory found nine buckets in production. The current function only cleans the `tikora-media` bucket's `posts`, `comments`, `profiles` and `stories` prefixes; deletion/retention mappings for `gamewave-replays`, `lead-broadcast-media`, `nightstream-media`, `short-drama-videos`, `tikora-audio`, `tikora-live-covers`, `tikora-replays` and `tikora-verification-evidence` are not verified. Some buckets may contain shared, creator, evidence or legally retained assets, so they must not be blindly purged.
+Migration `250_Account_Deletion_Preflight.sql` is applied in production at version `20261231061645`, and the Edge Function preflight is deployed. This prevents known restrictive foreign-key references from causing media cleanup to start before the hard delete is rejected. It does not complete account deletion: retained records still require a legally approved retention/anonymization process. A separate storage inventory found nine buckets in production. The function only cleans the `tikora-media` bucket's `posts`, `comments`, `profiles` and `stories` prefixes; deletion/retention mappings for `gamewave-replays`, `lead-broadcast-media`, `nightstream-media`, `short-drama-videos`, `tikora-audio`, `tikora-live-covers`, `tikora-replays` and `tikora-verification-evidence` are not verified. Some buckets may contain shared, creator, evidence or legally retained assets, so they must not be blindly purged. The external account-deletion request URL is also missing.
 
 ## Enforcement principles
 
