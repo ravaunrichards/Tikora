@@ -32,6 +32,7 @@ with adjectives as (
 ), numbered as (
   select id, row_number() over (order by id)::integer as rn
   from public.gifts
+  where active = true
 ), original_names as (
   select
     numbered.id,
@@ -41,16 +42,25 @@ with adjectives as (
   from numbered
   cross join adjectives
   cross join nouns
+), inactive_numbered as (
+  select id, row_number() over (order by id)::integer as rn
+  from public.gifts
+  where active = false
+), branded_names as (
+  select id, tikora_name as new_name from original_names
+  union all
+  select id, 'TIKORA Archive Gift ' || lpad(rn::text, 3, '0') as new_name
+  from inactive_numbered
 )
 update public.gifts as gift
 set
-  name = original_names.tikora_name,
+  name = branded_names.new_name,
   image_url = null,
   source_url = null,
   catalogue_source = 'TIKORA_ORIGINAL',
   source_updated_at = null
-from original_names
-where gift.id = original_names.id;
+from branded_names
+where gift.id = branded_names.id;
 
 do $$
 declare
