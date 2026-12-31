@@ -8,7 +8,7 @@ test('shared mobile shell keeps the main canvas full width', async () => {
   const css = await read('../src/responsive-shell.css')
   assert.match(css, /Final mobile viewport contract/)
   assert.match(css, /\.app-frame,\s*\.app-frame > \.app-main\s*\{[^}]*width:\s*100%\s*!important/s)
-  assert.match(css, /\.app-frame > \.app-main > \.main-content\s*\{[^}]*width:\s*100%\s*!important/s)
+  assert.match(css, /\.app-frame:not\(\.tikora-feature-fullscreen\) > \.app-main > \.main-content\s*\{[^}]*width:\s*100%\s*!important/s)
   assert.match(css, /position:\s*fixed\s*!important/)
   assert.match(css, /width:\s*min\(320px, 86vw\)\s*!important/)
 })
