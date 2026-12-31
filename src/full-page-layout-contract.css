@@ -121,6 +121,7 @@ body,
     max-width: 100% !important;
     min-width: 0 !important;
     margin: 0 !important;
+    padding-bottom: max(88px, calc(72px + env(safe-area-inset-bottom))) !important;
     overflow-x: clip !important;
   }
 
