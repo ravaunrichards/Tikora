@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { leagueTiers } from './data'
+import { leagueTiers, tikoraRankingRibbonAsset, tikoraRankingRibbonFallback, tikoraRankingRibbonModelAsset } from './data'
+import Tikora3DModelViewer from './Tikora3DModelViewer'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import './rankings.css'
 import { TikoraIcon3D } from './TikoraIcon3D'
@@ -61,17 +62,6 @@ type RankingsProps = {
   onOpenLiveRoom: (roomId: string) => void
 }
 
-const DAILY_BADGES = [
-  'Screenshot_20261112_021224_TikTok(1).png',
-  'Screenshot_20261112_021224_TikTok(2).png',
-  'Screenshot_20261112_021309_TikTok(1).png',
-  'Screenshot_20261112_021309_TikTok(2).png',
-  'Screenshot_20261112_021333_TikTok(1).png',
-  'Screenshot_20261112_021343_TikTok(1).png',
-  'Screenshot_20261112_021355_TikTok(1).png',
-  'Screenshot_20261112_021407_TikTok(1).png',
-]
-
 const LEAGUE_DIVISIONS = ['D5', 'D4', 'D3', 'D2', 'D1', 'C5', 'C4', 'C3', 'C2', 'C1', 'B5', 'B4', 'B3', 'B2', 'B1', 'A3', 'A2', 'A1'] as const
 
 const LEAGUE_PROMOTION_PATHS = [
@@ -83,6 +73,15 @@ const LEAGUE_PROMOTION_PATHS = [
 
 const numberFormat = new Intl.NumberFormat('en-US')
 
+function RankingRibbon({ position }: { position: number }) {
+  const modelUrl = tikoraRankingRibbonModelAsset(position)
+  const previewUrl = tikoraRankingRibbonAsset(position)
+  return <span className="tikora-ranking-ribbon" role="img" aria-label={'TIKORA rank number ' + position}>
+    {modelUrl
+      ? <Tikora3DModelViewer src={modelUrl} posterUrl={previewUrl} alt={'TIKORA ranking ribbon number ' + position} autoRotate={false} className="tikora-ranking-ribbon-model" />
+      : <img src={previewUrl} alt="" loading="lazy" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = tikoraRankingRibbonFallback(position) }} />}
+  </span>
+}
 function number(value: number | null | undefined) {
   return numberFormat.format(Number(value ?? 0))
 }
@@ -148,7 +147,7 @@ function RankingRow({
   const positionStyle = position <= 3 ? 'ranking-position-' + position : 'ranking-position-other'
   return (
     <div className={'ranking-row' + (position <= 3 ? ' ranking-row-top' : '')}>
-      <span className={'ranking-position ' + positionStyle}>{position <= 3 ? 'No. ' + position : position}</span>
+      <span className={'ranking-position ' + positionStyle}><RankingRibbon position={position} /></span>
       <CreatorAvatar name={name} url={avatarUrl} userId={userId} />
       <span className="ranking-creator-copy">
         <strong>{name}</strong>
@@ -294,7 +293,7 @@ export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery, onOpe
               <div className="ranking-podium" aria-label="Daily top three creators">
                 {dailyRows.slice(0, 3).map((row) => (
                   <article className={'ranking-podium-card ranking-podium-' + row.ranking_position} key={row.creator_id}>
-                    <span className="ranking-podium-place">No. {row.ranking_position}</span>
+                    <span className="ranking-podium-place"><RankingRibbon position={Number(row.ranking_position)} /> <span>No. {row.ranking_position}</span></span>
                     <CreatorAvatar name={row.display_name} url={row.avatar_url} userId={row.creator_id} />
                     <strong>{row.display_name}</strong>
                     <small>@{row.username.replace(/^@/, '')}</small>
@@ -310,9 +309,9 @@ export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery, onOpe
             </>
           ) : <p className="ranking-empty">No gifts have been recorded for today’s ranking yet.</p>}
           <div className="ranking-badge-reference">
-            <div><strong>Daily ranking badges</strong><span>Badge artwork from the permanent Tikora UI/UX reference collection.</span></div>
+            <div><strong>TIKORA ranking ribbons</strong><span>Original TIKORA rank emblems with readable position numbers.</span></div>
             <div className="ranking-badge-strip">
-              {DAILY_BADGES.map((name) => <img key={name} src={'https://cdn.jsdelivr.net/gh/ravaunrichards/Tikora-UI-UX-References@main/references/Crop%20References/Daily%20Ranking%20Badge/png/' + encodeURIComponent(name)} alt="Daily ranking badge reference" loading="lazy" />)}
+              {Array.from({ length: 8 }, (_, index) => index + 1).map((position) => <RankingRibbon key={position} position={position} />)}
             </div>
           </div>
         </section>
@@ -343,7 +342,7 @@ export default function Rankings({ onOpenLiveDirectory, onOpenGiftGallery, onOpe
               {currentTier.fragments.map((fragment) => <div className="league-fragment-card" key={fragment.value}><span>◇ {fragment.value}</span><strong>{fragment.range}</strong></div>)}
             </div>
             <div className="league-reference-image">
-              <img src={currentTier.reference} alt={currentTier.name + ' fragment rules from the supplied reference'} loading="lazy" />
+              <img src={currentTier.artwork} alt={currentTier.name + ' original TIKORA league crest'} loading="lazy" />
               <span>Original {currentTier.name} reference</span>
             </div>
             <div className="league-promotion-paths">

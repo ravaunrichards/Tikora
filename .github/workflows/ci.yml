@@ -192,6 +192,9 @@ jobs:
       - name: Validate complete gift catalogue and artwork references
         run: npm run check:gift-catalogue
 
+      - name: Validate original TIKORA gift names, artwork and recognition ribbons
+        run: npm run check:tikora-gift-branding
+
       - name: Validate LIVE goal lifecycle wiring
         run: npm run check:gift-goals
 
