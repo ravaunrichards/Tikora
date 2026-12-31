@@ -20,7 +20,7 @@ A server-side category matcher recognizes common vocabulary and aliases across p
 
 ## Diversity and safety
 
-For You, Explore, and Trending apply a creator-frequency penalty after the first result from a creator, helping the feed introduce more eligible creators. Following and Friends retain chronological ordering. All feed variants preserve account status, block, private-account, audience visibility, feedback, and pagination safeguards. Personalization opt-out disables viewer-specific interest, content-vibe, relationship, and history-affinity multipliers while retaining platform safety and aggregate ranking integrity.
+For You, Explore, and Trending apply a creator-frequency penalty after the first result from a creator, helping the feed introduce more eligible creators. Following and Friends retain chronological ordering. All feed variants preserve account status, block, private-account, audience visibility, feedback, and pagination safeguards. Personalization opt-out disables viewer-specific interest, content-vibe, relationship, and history-affinity multipliers and gates all five personal-history signal queries, while retaining platform safety and aggregate ranking integrity.
 
 ## Preferences
 
