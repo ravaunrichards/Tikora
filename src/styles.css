@@ -5003,3 +5003,12 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
   line-height: 1;
   text-align: center;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .live-gift-effect-media.gift-animation-tikora-spark,
+  .live-gift-effect-media.gift-animation-tikora-burst,
+  .live-gift-effect-media.gift-animation-tikora-arrival,
+  .live-gift-effect-media.gift-animation-tikora-cinematic {
+    animation: none !important;
+  }
+}
