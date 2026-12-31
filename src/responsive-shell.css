@@ -816,14 +816,14 @@ html[data-tikora-theme="light"] .app-frame.tikora-feature-fullscreen .immersive-
     margin-left: 0 !important;
   }
 
-  .app-frame > .app-main {
+  .app-frame:not(.tikora-feature-fullscreen) > .app-main {
     display: flex !important;
     flex-direction: column !important;
     position: relative !important;
     overflow-x: clip !important;
   }
 
-  .app-frame > .app-main > .main-content {
+  .app-frame:not(.tikora-feature-fullscreen) > .app-main > .main-content {
     box-sizing: border-box !important;
     width: 100% !important;
     max-width: 100% !important;
