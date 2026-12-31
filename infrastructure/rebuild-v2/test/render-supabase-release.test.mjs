@@ -51,12 +51,16 @@ test('the Supabase CLI is pinned for the isolated backend release workspace', ()
   assert.equal(SUPABASE_CLI_VERSION, '3.6.0')
 })
 
-test('Render production migrations require this project\'s IPv4 Session Pooler URL', () => {
+test('Render production migrations accept this project\'s direct URL and IPv4 Session Pooler URL', () => {
   const poolerUrl = 'postgresql://postgres.wqakxkumflxptmhwktoz:encoded%21password@aws-0-us-east-1.pooler.supabase.com:5432/postgres?sslmode=require'
+  const directUrl = 'postgresql://postgres:encoded%21password@db.wqakxkumflxptmhwktoz.supabase.co:5432/postgres'
   assert.equal(SUPABASE_DB_POOLER_URL_ENV, 'SUPABASE_DB_POOLER_URL')
   assert.equal(resolveSupabaseDatabasePoolerUrl({
     [SUPABASE_DB_POOLER_URL_ENV]: poolerUrl,
   }), poolerUrl)
+  assert.equal(resolveSupabaseDatabasePoolerUrl({
+    [SUPABASE_DB_POOLER_URL_ENV]: directUrl,
+  }), directUrl)
   assert.equal(resolveSupabaseDatabasePoolerUrl({
     [SUPABASE_DB_POOLER_URL_ENV]: 'postgresql://postgres.wqakxkumflxptmhwktoz:pa@ss#word@aws-0-ca-central-1.pooler.supabase.com:5432/postgres?sslmode=require',
   }), 'postgresql://postgres.wqakxkumflxptmhwktoz:pa%40ss%23word@aws-0-ca-central-1.pooler.supabase.com:5432/postgres?sslmode=require')
@@ -66,9 +70,9 @@ test('Render production migrations require this project\'s IPv4 Session Pooler U
   )
   assert.throws(
     () => resolveSupabaseDatabasePoolerUrl({
-      [SUPABASE_DB_POOLER_URL_ENV]: 'postgresql://postgres:password@db.wqakxkumflxptmhwktoz.supabase.co:5432/postgres',
+      [SUPABASE_DB_POOLER_URL_ENV]: 'postgresql://postgres:password@db.otherproject.supabase.co:5432/postgres',
     }),
-    /failed safe preflight checks: pooler_host, project_username/,
+    /failed safe preflight checks: database_host/,
   )
   assert.throws(
     () => resolveSupabaseDatabasePoolerUrl({
