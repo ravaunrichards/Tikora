@@ -20,6 +20,43 @@ export const REQUIRED_GAMEWAVE_MIGRATIONS = Object.freeze([
 export const REQUIRED_GAMEWAVE_MIGRATION_RELEASE_VERSION = '20261228070000'
 export const GAMEWAVE_MIGRATION_RELEASE_VERSION_ENV = 'TIKORA_GAMEWAVE_MIGRATION_RELEASE_VERSION'
 
+export const SUPABASE_DB_POOLER_URL_ENV = 'SUPABASE_DB_POOLER_URL'
+
+export function resolveSupabaseDatabasePoolerUrl(env = process.env) {
+  const raw = env[SUPABASE_DB_POOLER_URL_ENV]
+  if (typeof raw !== 'string' || raw.trim() === '') {
+    throw new Error(
+      SUPABASE_DB_POOLER_URL_ENV +
+      ' is required for Render production releases. Configure the IPv4-compatible Supabase Session Pooler connection string (port 5432). No database or function deployment was attempted.',
+    )
+  }
+
+  let parsed
+  try {
+    parsed = new URL(raw.trim())
+  } catch {
+    throw new Error(
+      SUPABASE_DB_POOLER_URL_ENV +
+      ' must be a valid percent-encoded PostgreSQL Session Pooler connection string. No database or function deployment was attempted.',
+    )
+  }
+
+  const username = decodeURIComponent(parsed.username)
+  const validProtocol = parsed.protocol === 'postgres:' || parsed.protocol === 'postgresql:'
+  const validHost = parsed.hostname.endsWith('.pooler.supabase.com')
+  const validSessionPort = parsed.port === '5432'
+  const validDatabase = parsed.pathname === '/postgres'
+  const validProject = username === 'postgres.' + PRODUCTION_SUPABASE_PROJECT_REF
+  if (!validProtocol || !validHost || !validSessionPort || !validDatabase || !validProject || !parsed.password || parsed.hash) {
+    throw new Error(
+      SUPABASE_DB_POOLER_URL_ENV +
+      ' must target this TIKORA project using the Supabase Session Pooler on port 5432. Do not use the direct IPv6 database host or transaction pooler. No database or function deployment was attempted.',
+    )
+  }
+
+  return raw.trim()
+}
+
 const scriptDirectory = dirname(fileURLToPath(import.meta.url))
 const serviceRoot = resolve(scriptDirectory, '..')
 const repositoryRoot = resolve(serviceRoot, '../..')
@@ -128,6 +165,16 @@ async function main() {
     throw new Error('SUPABASE_ACCESS_TOKEN is missing from the TIKORA Backend Render service environment. No database or function deployment was attempted.')
   }
 
+  const databasePoolerUrl = resolveSupabaseDatabasePoolerUrl()
+  const databaseTarget = '--remote=' + databasePoolerUrl
+  const databasePooler = new URL(databasePoolerUrl)
+  console.log(JSON.stringify({
+    event: 'tikora_supabase_database_transport_selected',
+    transport: 'session_pooler',
+    host: databasePooler.hostname,
+    port: databasePooler.port,
+  }))
+
   const { entries } = await loadVerifiedMigrationSet()
   const configuredGameWaveMigrationVersion =
     resolveGameWaveMigrationReleaseVersion()
@@ -169,13 +216,13 @@ async function main() {
     await run(cliPath, ['--version'], cliWorkdir)
 
     console.log('Checking current production migration history before any database write.')
-    await run(cliPath, ['migration', 'list', '--remote=' + PRODUCTION_SUPABASE_PROJECT_REF], cliWorkdir)
-    await run(cliPath, ['db', 'push', '--dry-run', '--include-all', '--remote=' + PRODUCTION_SUPABASE_PROJECT_REF], cliWorkdir)
+    await run(cliPath, ['migration', 'list', databaseTarget], cliWorkdir)
+    await run(cliPath, ['db', 'push', '--dry-run', '--include-all', databaseTarget], cliWorkdir)
 
     console.log('Applying only the manifest-verified migrations missing from production history.')
-    await run(cliPath, ['db', 'push', '--include-all', '--remote=' + PRODUCTION_SUPABASE_PROJECT_REF, '--yes'], cliWorkdir)
-    await run(cliPath, ['migration', 'list', '--remote=' + PRODUCTION_SUPABASE_PROJECT_REF], cliWorkdir)
-    await run(cliPath, ['db', 'push', '--dry-run', '--include-all', '--remote=' + PRODUCTION_SUPABASE_PROJECT_REF], cliWorkdir)
+    await run(cliPath, ['db', 'push', '--include-all', databaseTarget, '--yes'], cliWorkdir)
+    await run(cliPath, ['migration', 'list', databaseTarget], cliWorkdir)
+    await run(cliPath, ['db', 'push', '--dry-run', '--include-all', databaseTarget], cliWorkdir)
 
     for (const functionName of functionNames) {
       console.log('Deploying approved Supabase Edge Function: ' + functionName)
