@@ -26,6 +26,6 @@ test('account deletion checks retained references before removing media or auth 
   assert.ok(mediaCleanup > preflight, 'Preflight must run before media cleanup')
   assert.ok(authDeletion > mediaCleanup, 'Auth deletion must remain after media cleanup')
   assert.match(source, /deletionBlockers\.length > 0/)
-  assert.match(source, /status: 409/)
+  assert.match(source, /response\(409,/)
   assert.match(source, /No account media or account data was removed/)
 })
