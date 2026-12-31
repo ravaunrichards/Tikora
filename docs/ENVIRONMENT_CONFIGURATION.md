@@ -65,6 +65,16 @@ The shared server module pins sandbox traffic to `https://api-m.sandbox.paypal.c
 - Cash-in enable flags must remain `false` until the separate PayPal pay-in capability has passed sandbox tests, the cash-in webhook is registered, and legal/regulatory approvals are complete. Do not reuse coin-wallet checkout flags as cash-in authorization.
 - Keep sandbox and live values distinct. Do not mix live credentials into preview or test services.
 
+### NCB Jamaica eCommerce (Powertranz)
+NCB's published eCommerce page identifies Powertranz as the processor for its Standard Payment Gateway and Hosted Payment Page. It lists Visa and Mastercard (and Lynk as a separate accepted payment method), tokenization, 3-D Secure, CVV2/CVC2/CID and AVS checks, recurring billing, and transaction operations including pre-authorization, capture, reversal and refund. The actual developer guide and merchant-specific integration details are supplied during NCB onboarding; do not infer API routes, authentication headers, webhook signing, terminal identifiers or environment URLs from generic NCB_* names.
+
+- Canonical checkout integration target: the NCB-approved Powertranz Standard Gateway or Hosted Payment Page, selected with NCB/Powertranz.
+- The .env.example file contains the requested NCB_* application placeholders, all disabled and non-secret. These are not a claim that the fields map one-to-one to Powertranz credentials.
+- Keep all actual provider credentials in Supabase Edge Function secrets or another approved server-side secret store. Never set them on static Render sites, browser bundles, or VITE_* variables.
+- Do not mark ncb-jamaica or powertranz as adapter-available, verified, or checkout-enabled until the approved technical guide is implemented, merchant credentials are provisioned, webhook verification and idempotency tests pass, and NCB authorizes production.
+- P2P transfers, wallet withdrawals, and marketplace/creator payouts are separate regulated capabilities; merchant checkout approval does not authorize them.
+- NCB's public application guidance lists business documentation, a formal request, NCB JMD and/or USD business accounts, and signed merchant application/agreement forms. Confirm the precise checklist and eligibility with Merchant Services.
+
 ### Additional exact-name compatibility variables found in Render
 The 18-service Render key-name audit also found these exact keys. They are included in `.env.example` with safe placeholders; do not assume every service consumes every alias.
 
