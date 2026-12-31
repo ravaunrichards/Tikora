@@ -31,7 +31,7 @@ for (const fragment of [
   'original_animation_key',
   'on conflict (gift_id) do nothing',
   'where active = true',
-  'row_number() over (order by id)',
+  'row_number() over (order by id collate "C")',
   'name = branded_names.new_name',
   'image_url = null',
   'source_url = null',
