@@ -28,6 +28,7 @@ import {
   giftArtworkAsset,
   giftArtworkFallback,
   tikoraGiftDisplayName,
+  tikoraGiftAnimationKey,
   tikoraRankingRibbonAsset,
   tikoraRankingRibbonFallback,
   gifterProgressionReference,
@@ -206,8 +207,6 @@ type GiftCatalogueRow = {
   animation_key: string
   sound_key: string | null
   combo_window_seconds: number
-  image_url: string | null
-  source_url: string | null
 }
 
 async function fetchActiveGiftCatalogue(client: NonNullable<typeof supabase>) {
@@ -215,7 +214,7 @@ async function fetchActiveGiftCatalogue(client: NonNullable<typeof supabase>) {
   const rows: GiftCatalogueRow[] = []
   for (let from = 0; from < 10000; from += pageSize) {
     const page = await client.from('gifts')
-      .select('id, name, emoji, coin_cost, tier, category, animation_key, sound_key, combo_window_seconds, image_url, source_url')
+      .select('id, name, emoji, coin_cost, tier, category, animation_key, sound_key, combo_window_seconds')
       .eq('active', true)
       .order('display_order', { ascending: true })
       .range(from, from + pageSize - 1)
@@ -2512,7 +2511,7 @@ function App() {
           coins: Number(item.coin_cost),
           tier: item.tier,
           category: item.category ?? undefined,
-          animationKey: item.animation_key,
+          animationKey: tikoraGiftAnimationKey(Number(item.coin_cost)),
           soundKey: item.sound_key,
           comboWindowSeconds: item.combo_window_seconds,
         }))
