@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { giftArtworkAsset, giftArtworkFallback, type Gift } from './data'
+import { giftArtworkAsset, giftArtworkFallback, giftModelAsset, type Gift } from './data'
+import Tikora3DModelViewer from './Tikora3DModelViewer'
 import './gift-gallery.css'
 import { TikoraIcon3D } from './TikoraIcon3D'
 
@@ -205,8 +206,14 @@ export default function GiftGallery({
           <section className="gift-gallery-detail" role="dialog" aria-modal="true" aria-labelledby="gift-gallery-detail-title">
             <button type="button" className="gift-gallery-detail-close" onClick={() => setSelectedGift(null)} aria-label="Close gift details">×</button>
             <div className="gift-gallery-detail-art">
-              <img src={giftArtworkAsset(selectedGift.id, selectedGift.coins)} alt={selectedGift.name} onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = giftArtworkFallback(selectedGift.id, selectedGift.coins) }} />
+              <Tikora3DModelViewer
+                src={giftModelAsset(selectedGift.id)}
+                posterUrl={giftArtworkAsset(selectedGift.id, selectedGift.coins)}
+                alt={selectedGift.name + ' TIKORA concept model'}
+                className="gift-gallery-detail-model"
+              />
             </div>
+            <p className="gift-gallery-prototype-note">Interactive 3D concept preview · one of five original TIKORA prototypes, not a final gift-specific model.</p>
             <span className="gift-gallery-eyebrow">GIFT DETAILS</span>
             <h2 id="gift-gallery-detail-title">{selectedGift.name}</h2>
             <p className="gift-gallery-detail-price"><TikoraIcon3D name="coin" size={15} /> {formatCoins(selectedGift.coins)} coins</p>
