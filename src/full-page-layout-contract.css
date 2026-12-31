@@ -130,7 +130,7 @@ body,
     position: fixed !important;
     inset: 0 auto 0 0 !important;
     z-index: 1201 !important;
-    display: flex !important;
+    display: none !important;
     box-sizing: border-box !important;
     width: min(320px, 86vw) !important;
     max-width: 86vw !important;
@@ -144,6 +144,7 @@ body,
   }
 
   .app-frame:not(.tikora-feature-fullscreen).mobile-nav-open > #tikora-primary-sidebar {
+    display: flex !important;
     transform: translateX(0) !important;
     visibility: visible !important;
     opacity: 1 !important;
