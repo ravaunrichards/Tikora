@@ -53,7 +53,7 @@ Official references:
 
 ## Render database release connection
 
-The Render backend release runner initially attempted the direct Supabase database host and failed because the Render network cannot reach the required IPv6 route. The attempt failed before database writes. The additive migration was applied through the Supabase management connection, and the approved Edge Function is active. This branch adds support for the `SUPABASE_DB_POOLER_URL` secret and validates that it targets this project's Supabase Session Pooler on port 5432. The owner must add the actual Session Pooler connection string as a secret in the Render `tikora-backend-v2-tgs5` service environment before the guarded Render migration runner can complete future releases. Do not paste the database password into chat or commit it to the repository.
+The Render backend release runner initially attempted the direct Supabase database host and failed because the Render network cannot reach the required IPv6 route. The attempt failed before database writes. The additive migration was applied through the Supabase management connection, and the approved Edge Function is active. The merged Render release runner (PR #743) now requires `SUPABASE_DB_POOLER_URL` and validates that it targets this project's Supabase Session Pooler on port 5432. The owner must add the actual Session Pooler connection string as a secret in the Render `tikora-backend-v2-tgs5` service environment before the guarded Render migration runner can complete future releases. Do not paste the database password into chat or commit it to the repository.
 
 ## Account deletion
 
