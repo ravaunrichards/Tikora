@@ -186,20 +186,20 @@ viewer_signal_tokens as (
   from (
     select p.topic token, case when v.completed then 3.0 else 1.0 end weight
     from public.post_view_events v join public.posts p on p.id = v.post_id
-    where v.user_id = auth.uid() and v.last_viewed_at >= now() - interval '30 days'
+    where (select personalized from viewer) and v.user_id = auth.uid() and v.last_viewed_at >= now() - interval '30 days'
       and (v.watch_ms >= 8000 or v.completed)
     union all
     select p.topic, 4.0 from public.post_likes l join public.posts p on p.id = l.post_id
-    where l.user_id = auth.uid() and l.created_at >= now() - interval '90 days'
+    where (select personalized from viewer) and l.user_id = auth.uid() and l.created_at >= now() - interval '90 days'
     union all
     select p.topic, 5.0 from public.post_bookmarks b join public.posts p on p.id = b.post_id
-    where b.user_id = auth.uid() and b.created_at >= now() - interval '90 days'
+    where (select personalized from viewer) and b.user_id = auth.uid() and b.created_at >= now() - interval '90 days'
     union all
     select p.topic, 4.0 from public.post_reposts r join public.posts p on p.id = r.post_id
-    where r.user_id = auth.uid() and r.created_at >= now() - interval '90 days'
+    where (select personalized from viewer) and r.user_id = auth.uid() and r.created_at >= now() - interval '90 days'
     union all
     select p.topic, 3.0 from public.comments c join public.posts p on p.id = c.post_id
-    where c.author_id = auth.uid() and c.created_at >= now() - interval '90 days'
+    where (select personalized from viewer) and c.author_id = auth.uid() and c.created_at >= now() - interval '90 days'
   ) signal
   where nullif(trim(coalesce(signal.token, '')), '') is not null
   group by lower(trim(signal.token))
