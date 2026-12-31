@@ -144,7 +144,7 @@ await copyFile(musicLibraryPluginSource, musicLibraryPluginTarget)
 if (!mainActivity.includes('registerPlugin(TikoraMusicLibraryPlugin.class)')) {
   const activityOnCreate = '        super.onCreate(savedInstanceState);'
   if (!mainActivity.includes(activityOnCreate)) throw new Error('Generated MainActivity onCreate hook was not found for music library registration.')
-  mainActivity = mainActivity.replace(activityOnCreate, '        registerPlugin(TikoraMusicLibraryPlugin.class);\\n' + activityOnCreate)
+  mainActivity = mainActivity.replace(activityOnCreate, '        registerPlugin(TikoraMusicLibraryPlugin.class);\n' + activityOnCreate)
   await writeFile(mainActivityPath, mainActivity, 'utf8')
 }
 
