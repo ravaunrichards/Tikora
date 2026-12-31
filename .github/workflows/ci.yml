@@ -10,6 +10,7 @@ on:
 permissions:
   contents: read
   statuses: write
+  checks: write
 
 concurrency:
   group: tikora-ci-${{ github.event.pull_request.number || github.ref }}-${{ github.sha }}
@@ -503,6 +504,19 @@ jobs:
           COMMIT_SHA: ${{ github.sha }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
+          payload="$(jq -n \
+            --arg name "TIKORA Render deployment gate" \
+            --arg sha "$COMMIT_SHA" \
+            --arg url "$RUN_URL" \
+            --arg title "TIKORA CI and browser smoke passed" \
+            --arg summary "The full TIKORA build, database migration validation, regression suite and responsive browser smoke passed. Render may deploy this exact commit." \
+            '{name:$name,head_sha:$sha,status:"completed",conclusion:"success",details_url:$url,output:{title:$title,summary:$summary}}')"
+          curl --fail-with-body --silent --show-error \
+            -X POST "https://api.github.com/repos/${REPOSITORY}/check-runs" \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            -d "$payload"
           curl --fail-with-body --silent --show-error \
             -X POST "https://api.github.com/repos/${REPOSITORY}/statuses/${COMMIT_SHA}" \
             -H "Authorization: Bearer ${GH_TOKEN}" \
