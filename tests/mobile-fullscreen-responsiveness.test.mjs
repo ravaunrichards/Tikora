@@ -38,6 +38,6 @@ test('administrator tables retain intentional local horizontal scrolling', async
 test('immersive feature workspaces are not forced into the standard mobile shell layout', async () => {
   const css = await read('../src/responsive-shell.css')
   const finalContract = css.slice(css.indexOf('Final mobile viewport contract'))
-  assert.match(finalContract, /\\.app-frame:not\\(\\.tikora-feature-fullscreen\\) > \\.app-main\\s*\\{[^}]*display:\\s*flex/s)
-  assert.match(finalContract, /\\.app-frame:not\\(\\.tikora-feature-fullscreen\\) > \\.app-main > \\.main-content/)
+  assert.match(finalContract, /\.app-frame:not\(\.tikora-feature-fullscreen\) > \.app-main\s*\{[^}]*display:\s*flex/s)
+  assert.match(finalContract, /\.app-frame:not\(\.tikora-feature-fullscreen\) > \.app-main > \.main-content/)
 })
