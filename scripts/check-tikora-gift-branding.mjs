@@ -21,7 +21,7 @@ assert.equal(gifts.length, 1687)
 assert.equal(new Set(gifts.map((gift) => gift.id)).size, 1687)
 assert.equal(new Set(gifts.map((gift) => gift.name)).size, 1687)
 assert.equal(new Set(gifts.map((gift) => gift.coins)).size, 161)
-assert.doesNotMatch(catalogSource, /livecade\.io|tiktokcdnTikora-UI-UX-References/i)
+assert.doesNotMatch(catalogSource, /livecade\.io|tiktokcdn|Tikora-UI-UX-References/i)
 assert.doesNotMatch(catalogSource, /imageUrl|image_url|sourceUrl|source_url|referenceUrl/)
 
 for (const fragment of [
