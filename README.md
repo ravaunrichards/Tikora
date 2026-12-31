@@ -30,6 +30,7 @@ Permanent Tikora reference repositories are internal-only development inputs. Th
 
 - [Trust & Safety implementation audit](docs/TRUST_AND_SAFETY_AUDIT.md) — existing platform controls, owner operations centre, production evidence and explicit gaps.
 - [Google Play and Jamaica compliance register](docs/PLAY_STORE_AND_JAMAICA_COMPLIANCE.md) — UGC moderation, child-safety, account deletion, billing and Jamaica Data Protection Act release requirements.
+- [Draft Terms of Use](docs/legal/TERMS_OF_USE_DRAFT.md), [Community Guidelines](docs/legal/COMMUNITY_GUIDELINES_DRAFT.md), and [Child Safety Standards](docs/legal/CHILD_SAFETY_STANDARDS_DRAFT.md) — require owner contact details and legal approval before publication.
 
 These registers distinguish implemented controls from external approvals and unverified release gates.
 
