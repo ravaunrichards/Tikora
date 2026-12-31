@@ -37,10 +37,14 @@ export async function assertDirectDatabaseIpv4Available(hostname, lookupIpv4 = r
 }
 
 export function resolveSupabaseDatabasePoolerUrl(env = process.env) {
-  const raw = env[SUPABASE_DB_POOLER_URL_ENV]
+  // This backend service has historically been configured with the VITE_-prefixed
+  // key. The value is consumed only by this server-side release hook (never
+  // injected into the browser bundle); prefer the canonical server-side name.
+  const raw = [env[SUPABASE_DB_POOLER_URL_ENV], env.VITE_SUPABASE_DB_POOLER_URL]
+    .find((value) => typeof value === 'string' && value.trim() !== '')
   if (typeof raw !== 'string' || raw.trim() === '') {
     throw new Error(
-      SUPABASE_DB_POOLER_URL_ENV +
+      SUPABASE_DB_POOLER_URL_ENV + ' (or VITE_SUPABASE_DB_POOLER_URL for existing Render configurations)' +
       ' is required for Render production releases. Configure the Supabase database connection string for this project (direct with IPv4 add-on, or shared Session Pooler on port 5432). No database or function deployment was attempted.',
     )
   }

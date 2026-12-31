@@ -75,11 +75,18 @@ test('Render production migrations accept this project\'s direct URL and IPv4 Se
     [SUPABASE_DB_POOLER_URL_ENV]: directUrl,
   }), directUrl)
   assert.equal(resolveSupabaseDatabasePoolerUrl({
+    VITE_SUPABASE_DB_POOLER_URL: poolerUrl,
+  }), poolerUrl, 'the existing backend Render key is accepted server-side')
+  assert.equal(resolveSupabaseDatabasePoolerUrl({
+    [SUPABASE_DB_POOLER_URL_ENV]: directUrl,
+    VITE_SUPABASE_DB_POOLER_URL: poolerUrl,
+  }), directUrl, 'the canonical server-side key takes precedence when both are configured')
+  assert.equal(resolveSupabaseDatabasePoolerUrl({
     [SUPABASE_DB_POOLER_URL_ENV]: 'postgresql://postgres.wqakxkumflxptmhwktoz:pa@ss#word@aws-0-ca-central-1.pooler.supabase.com:5432/postgres?sslmode=require',
   }), 'postgresql://postgres.wqakxkumflxptmhwktoz:pa%40ss%23word@aws-0-ca-central-1.pooler.supabase.com:5432/postgres?sslmode=require')
   assert.throws(
     () => resolveSupabaseDatabasePoolerUrl({}),
-    /SUPABASE_DB_POOLER_URL is required/,
+    /SUPABASE_DB_POOLER_URL \(or VITE_SUPABASE_DB_POOLER_URL for existing Render configurations\) is required/,
   )
   assert.throws(
     () => resolveSupabaseDatabasePoolerUrl({
