@@ -4,7 +4,8 @@
 **Production project:** TIKORA Supabase project `wqakxkumflxptmhwktoz`  
 **Source repository:** `ravaunrichards/Tikora`  
 **Merged implementation:** `5716436668dfe2de20348b68ecce62ee62dd96c8`  
-**Current release-fix branch:** `fix/render-supabase-session-pooler`
+**Merged release-fix:** PR #743, commit `52eb7c87f187697554da5869ebcbb175733f3be3`  
+**Current security-hardening branch:** `fix/anon-security-definer-grants`
 
 ## Repository authority and reference inventory
 
