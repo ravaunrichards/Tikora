@@ -6,6 +6,7 @@ import NavigationAccordion, { type NavigationAccordionCategory, type NavigationA
 import CommerceWorkspace, { type CommerceScreen } from './CommerceWorkspace'
 import LiveViewerModerationPanel from './LiveViewerModerationPanel'
 import { ProfileAvatar } from './ProfileAvatar'
+import Tikora3DModelViewer from './Tikora3DModelViewer'
 import ProfileLayoutStudio from './ProfileLayoutStudio'
 import { DEFAULT_PROFILE_LAYOUT, isProfileLayoutId, type ProfileLayoutId } from './profile-layouts'
 import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
@@ -23,6 +24,7 @@ import {
   gifterRewardsReference,
   gifterLevelThresholds as defaultGifterLevelThresholds,
   gifterLevelBadgeAsset,
+  gifterLevelBadgeModelAsset,
   gifterLevelDisplayName,
   gifterLevelBadgeFallback,
   giftArtworkAsset,
@@ -30,6 +32,7 @@ import {
   tikoraGiftDisplayName,
   tikoraGiftAnimationKey,
   tikoraRankingRibbonAsset,
+  tikoraRankingRibbonModelAsset,
   tikoraRankingRibbonFallback,
   gifterProgressionReference,
   defaultAvatarReference,
@@ -8261,11 +8264,28 @@ function App() {
             <div className="eyebrow">GIFTER PROGRESSION</div>
             <div className="level-emblem">
               {gifterLevel > 0
-                ? <img className="level-emblem-art" src={gifterLevelBadgeAsset(gifterLevel)} alt={'Gifter level ' + gifterLevel + ' · ' + gifterLevelDisplayName(gifterLevel) + ' badge'} onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = gifterLevelBadgeFallback(gifterLevel) }} />
+                ? <Tikora3DModelViewer
+                    src={gifterLevelBadgeModelAsset(gifterLevel) ?? ''}
+                    posterUrl={gifterLevelBadgeAsset(gifterLevel)}
+                    alt={'Gifter level ' + gifterLevel + ' · ' + gifterLevelDisplayName(gifterLevel) + ' badge'}
+                    className="level-emblem-model"
+                    autoRotate={false}
+                  />
                 : <span className="level-emblem-placeholder">✧</span>}
               <span>LV {gifterLevel}</span>
             </div>
-            {dailyCreatorRankingPosition !== null && <div className="profile-daily-ranking-ribbon"><img src={tikoraRankingRibbonAsset(dailyCreatorRankingPosition)} alt={'TIKORA daily ranking position ' + dailyCreatorRankingPosition} onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = tikoraRankingRibbonFallback(dailyCreatorRankingPosition) }} /><span>DAILY RANK · NO. {dailyCreatorRankingPosition}</span></div>}
+            {dailyCreatorRankingPosition !== null && <div className="profile-daily-ranking-ribbon">
+              {tikoraRankingRibbonModelAsset(dailyCreatorRankingPosition)
+                ? <Tikora3DModelViewer
+                    src={tikoraRankingRibbonModelAsset(dailyCreatorRankingPosition) ?? ''}
+                    posterUrl={tikoraRankingRibbonAsset(dailyCreatorRankingPosition)}
+                    alt={'TIKORA daily ranking position ' + dailyCreatorRankingPosition}
+                    className="profile-ranking-ribbon-model"
+                    autoRotate={false}
+                  />
+                : <img src={tikoraRankingRibbonAsset(dailyCreatorRankingPosition)} alt={'TIKORA daily ranking position ' + dailyCreatorRankingPosition} onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = tikoraRankingRibbonFallback(dailyCreatorRankingPosition) }} />}
+              <span>DAILY RANK · NO. {dailyCreatorRankingPosition}</span>
+            </div>}
             <h2>{gifterLevel > 0 ? gifterLevelDisplayName(gifterLevel) : 'Earn your first gifter badge'}</h2>
             <p>{!session ? 'Sign in to view and manage your Gifter Level Up Program.' : !gifterProgramReady ? 'Gifter progression is unavailable until the server program is configured.' : gifterProgramEnrolled ? 'Each gift adds its coin value to your Gifter Level total while you are enrolled. Reach the next coin target to unlock your next badge.' : 'Your previous progress is preserved while opted out.'}</p>
             <div className="progress-track"><span style={{ width: nextLevelProgress + '%' }} /></div>
