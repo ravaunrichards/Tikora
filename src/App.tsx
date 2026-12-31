@@ -20,10 +20,10 @@ import {
   creators,
   gifts,
   initialPosts,
-  giftCatalogueReference,
   gifterRewardsReference,
   gifterLevelThresholds as defaultGifterLevelThresholds,
   gifterLevelBadgeAsset,
+  giftArtworkAsset,
   gifterProgressionReference,
   defaultAvatarReference,
   type Creator,
@@ -2487,8 +2487,6 @@ function App() {
           animationKey: item.animation_key,
           soundKey: item.sound_key,
           comboWindowSeconds: item.combo_window_seconds,
-          imageUrl: item.image_url ?? undefined,
-          sourceUrl: item.source_url ?? undefined,
         }))
         setGiftCatalog(mapped)
         setGiftCatalogError(mapped.length ? '' : 'No active LIVE gifts are configured in the catalogue.')
@@ -9199,10 +9197,10 @@ function App() {
             {giftCatalogError && <p className="gift-catalog-error">{giftCatalogError}</p>}
             {!giftCatalogLoading && !giftCatalogError && <p className="gift-catalog-count">Showing {visibleGiftCatalog.length.toLocaleString()} of {filteredGiftCatalog.length.toLocaleString()} matching gifts ({giftCatalog.length.toLocaleString()} loaded).</p>}
             {!giftCatalogLoading && !giftCatalogError && filteredGiftCatalog.length === 0 && <p className="gift-catalog-empty">No gifts match that search. Try another name, coin price or price band.</p>}
-            {!giftCatalogLoading && !giftCatalogError && <div className="gift-grid">{visibleGiftCatalog.map((gift) => <div key={gift.id} className="gift-card-wrap"><button className="gift-card" disabled={giftSending} onClick={() => void sendGift(gift)}><span className={'gift-emoji gift-animation-' + (gift.animationKey || 'gift-pop')}>{gift.imageUrl ? <img className="gift-image" src={gift.imageUrl} alt="" loading="lazy" decoding="async" /> : gift.emoji}</span><strong>{gift.name}</strong><small><TikoraIcon3D name="coin" size={15} /> {(gift.coins * giftQuantity).toLocaleString()}</small></button><button className={favoriteGifts.includes(gift.id) ? 'gift-favorite active' : 'gift-favorite'} aria-label={favoriteGifts.includes(gift.id) ? 'Remove from favourites' : 'Add to favourites'} onClick={() => toggleFavoriteGift(gift.id)}>{favoriteGifts.includes(gift.id) ? '★' : '☆'}</button></div>)}</div>}
+            {!giftCatalogLoading && !giftCatalogError && <div className="gift-grid">{visibleGiftCatalog.map((gift) => <div key={gift.id} className="gift-card-wrap"><button className="gift-card" disabled={giftSending} onClick={() => void sendGift(gift)}><span className={'gift-emoji gift-animation-' + (gift.animationKey || 'gift-pop')}><img className="gift-image" src={giftArtworkAsset(gift.id, gift.coins)} alt="" loading="lazy" decoding="async" /></span><strong>{gift.name}</strong><small><TikoraIcon3D name="coin" size={15} /> {(gift.coins * giftQuantity).toLocaleString()}</small></button><button className={favoriteGifts.includes(gift.id) ? 'gift-favorite active' : 'gift-favorite'} aria-label={favoriteGifts.includes(gift.id) ? 'Remove from favourites' : 'Add to favourites'} onClick={() => toggleFavoriteGift(gift.id)}>{favoriteGifts.includes(gift.id) ? '★' : '☆'}</button></div>)}</div>}
             {!giftCatalogLoading && !giftCatalogError && filteredGiftCatalog.length > visibleGiftCatalog.length && <button className="gift-load-more" onClick={() => setGiftVisibleLimit((limit) => Math.min(limit + 72, filteredGiftCatalog.length))}>Load more gifts · {(filteredGiftCatalog.length - visibleGiftCatalog.length).toLocaleString()} remaining</button>}
             {giftSending && <p className="gift-catalog-status">Processing gift securely…</p>}
-            {giftTab === 'All gifts' && <div className="gift-reference-card"><div className="eyebrow">REFERENCE COLLECTION ARTWORK</div><img src={giftCatalogueReference} alt="Reference gift collection artwork" loading="lazy" /></div>}
+            
             <div className="top-gifters-panel"><div className="eyebrow">TOP GIFTERS IN THIS LIVE</div><div className="top-gifters-row">{liveTopGifters.length ? liveTopGifters.map((gifter, index) => <div key={gifter.gifterId}><span>{['🥇','🥈','🥉'][index] ?? '★'}</span>{(gifter.gifterLevel ?? 0) > 0 && <img className="live-gifter-level-badge" src={gifterLevelBadgeAsset(gifter.gifterLevel ?? 0)} alt={'Gifter level ' + (gifter.gifterLevel ?? 0)} /> }<strong>{gifter.displayName}</strong><small><TikoraIcon3D name="coin" size={14} /> {gifter.totalCoins.toLocaleString()} coins · {gifter.totalGifts} gifts</small></div>) : <div className="top-gifters-empty">Gifts sent during this LIVE will appear here.</div>}</div></div>
             <p className="demo-caption">{session && walletSynced ? 'Gifts are processed through Tikora’s secure wallet ledger. Coin purchases and cash payouts are not enabled.' : 'Sign in and synchronize a real Tikora wallet to send gifts. Offline gifts and preview coins are disabled.'}</p>
           </div></div>}
