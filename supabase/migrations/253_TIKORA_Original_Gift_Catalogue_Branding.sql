@@ -10,18 +10,20 @@ create table if not exists public.tikora_gift_catalogue_branding_backup (
   original_source_url text,
   original_catalogue_source text,
   original_source_updated_at date,
+  original_animation_key text,
   preserved_at timestamptz not null default now()
 );
 
+alter table public.tikora_gift_catalogue_branding_backup add column if not exists original_animation_key text;
 alter table public.tikora_gift_catalogue_branding_backup enable row level security;
 revoke all on public.tikora_gift_catalogue_branding_backup from public, anon, authenticated;
 grant all on public.tikora_gift_catalogue_branding_backup to service_role;
 
 insert into public.tikora_gift_catalogue_branding_backup (
   gift_id, original_name, original_image_url, original_source_url,
-  original_catalogue_source, original_source_updated_at
+  original_catalogue_source, original_source_updated_at, original_animation_key
 )
-select id, name, image_url, source_url, catalogue_source, source_updated_at
+select id, name, image_url, source_url, catalogue_source, source_updated_at, animation_key
 from public.gifts
 on conflict (gift_id) do nothing;
 
@@ -58,7 +60,13 @@ set
   image_url = null,
   source_url = null,
   catalogue_source = 'TIKORA_ORIGINAL',
-  source_updated_at = null
+  source_updated_at = null,
+  animation_key = case
+    when gift.coin_cost >= 10000 then 'tikora-cinematic'
+    when gift.coin_cost >= 1000 then 'tikora-arrival'
+    when gift.coin_cost >= 100 then 'tikora-burst'
+    else 'tikora-spark'
+  end
 from branded_names
 where gift.id = branded_names.id;
 
@@ -95,5 +103,7 @@ comment on column public.gifts.image_url is
   'Reserved for approved TIKORA-owned gift artwork. Third-party reference URLs are not served.';
 comment on column public.gifts.source_url is
   'No third-party reference source URL is exposed by the production gift catalogue.';
+comment on column public.gifts.animation_key is
+  'Original TIKORA animation preset selected by coin price band; wallet and coin-cost rules are unchanged.';
 comment on column public.gifts.catalogue_source is
   'TIKORA_ORIGINAL marks the independently branded catalogue; original reference metadata is retained in the restricted backup table.';
