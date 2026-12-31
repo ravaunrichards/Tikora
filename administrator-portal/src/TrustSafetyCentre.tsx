@@ -27,10 +27,13 @@ type FinancialCase = {
 }
 
 const date = (value: string) => new Date(value).toLocaleString()
-const amount = (value: number | null, currency: string | null) =>
-  value == null ? 'Amount not supplied' : new Intl.NumberFormat(undefined, {
-    style: 'currency', currency: currency || 'USD', maximumFractionDigits: 2,
+const amount = (value: number | null, currency: string | null) => {
+  if (value == null) return 'Amount not supplied'
+  const currencyCode = currency && /^[A-Z]{3}$/.test(currency) ? currency : 'USD'
+  return new Intl.NumberFormat(undefined, {
+    style: 'currency', currency: currencyCode, maximumFractionDigits: 2,
   }).format(value)
+}
 
 export default function TrustSafetyCentre({
   db,
