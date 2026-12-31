@@ -178,7 +178,7 @@ export default function GiftGallery({
               <article className="gift-gallery-card" key={gift.id}>
                 <button type="button" className="gift-gallery-card-main" onClick={() => openGift(gift)} aria-label={`View ${gift.name}, ${formatCoins(gift.coins)} coins`}>
                   <span className="gift-gallery-art">
-                    <img src={giftArtworkAsset(gift.id, gift.coins)} alt="" loading="lazy" decoding="async" />
+                    <img src={giftArtworkAsset(gift.id, gift.coins)} alt="" loading="lazy" decoding="async" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = giftArtworkFallback(gift.id, gift.coins) }} />
                   </span>
                   <strong title={gift.name}>{gift.name}</strong>
                   <span className="gift-gallery-price"><TikoraIcon3D name="coin" size={14} /> {formatCoins(gift.coins)}</span>
