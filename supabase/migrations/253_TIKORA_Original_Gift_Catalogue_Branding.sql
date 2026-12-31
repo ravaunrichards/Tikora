@@ -32,7 +32,7 @@ with adjectives as (
 ), nouns as (
   select ARRAY['Bloom','Crown','Heart','Comet','Lantern','Feather','Star','Rose','Pearl','Phoenix','Prism','Voyage','Halo','Chalice','Scepter','Orchid','Dream','Echo','Petal','Emblem','Aurora','Wings','Beacon','Serenade','Treasure','Garden','Constellation','Compass','Flame','Dove','Cascade','Mirage','Melody','Crystal','Jewel','Medallion','Talisman','Vortex','Orbit','Symphony','Sanctuary','Monarch','Dragon','Leviathan','Voyager','Eclipse','Radiance','Gleam','Enigma','Oasis','Swan','Panther','Stallion','Tiger','Falcon','Lotus','Iris','Trophy','Crescent','Stardust','Sundial','Tempest','Meridian','Legacy']::text[] as words
 ), numbered as (
-  select id, row_number() over (order by id)::integer as rn
+  select id, row_number() over (order by id collate "C")::integer as rn
   from public.gifts
   where active = true
 ), original_names as (
@@ -45,7 +45,7 @@ with adjectives as (
   cross join adjectives
   cross join nouns
 ), inactive_numbered as (
-  select id, row_number() over (order by id)::integer as rn
+  select id, row_number() over (order by id collate "C")::integer as rn
   from public.gifts
   where active = false
 ), branded_names as (
