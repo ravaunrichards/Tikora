@@ -41,7 +41,15 @@ export function resolveSupabaseDatabasePoolerUrl(env = process.env) {
     )
   }
 
-  const username = decodeURIComponent(parsed.username)
+  let username
+  try {
+    username = decodeURIComponent(parsed.username)
+  } catch {
+    throw new Error(
+      SUPABASE_DB_POOLER_URL_ENV +
+      ' must use valid percent-encoded credentials. No database or function deployment was attempted.',
+    )
+  }
   const validProtocol = parsed.protocol === 'postgres:' || parsed.protocol === 'postgresql:'
   const validHost = parsed.hostname.endsWith('.pooler.supabase.com')
   const validSessionPort = parsed.port === '5432'
