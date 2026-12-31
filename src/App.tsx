@@ -25,6 +25,7 @@ import {
   gifterLevelBadgeAsset,
   giftArtworkAsset,
   tikoraGiftDisplayName,
+  tikoraRankingRibbonAsset,
   gifterProgressionReference,
   defaultAvatarReference,
   type Creator,
@@ -172,7 +173,7 @@ type GuardianRankRow = { creatorId: string; creatorDisplayName: string; gifterId
 type LiveRankingTab = 'Top viewers' | 'Guardian'
 type StudioTab = 'Overview' | 'Publishing' | 'Effects & filters' | 'Stickers & GIFs' | 'Fan Club' | 'Livo assistant' | 'Recordings' | 'Camera & media'
 type NotificationItem = { id: string; title: string; detail: string; time: string; kind: 'social' | 'live' | 'reward' | 'system'; read: boolean }
-type PublicCreatorProfile = { id: string; username: string; displayName: string; bio: string; avatarUrl: string; coverUrl: string; profileTheme: 'ocean' | 'sunset' | 'midnight' | 'forest'; profileWallpaper: 'aurora' | 'coast' | 'gradient' | 'minimal'; profileLayout: ProfileLayoutId; verified: boolean; verificationCategories?: string[]; livePro: boolean; isAdmin: boolean; gifterLevel: number }
+type PublicCreatorProfile = { id: string; username: string; displayName: string; bio: string; avatarUrl: string; coverUrl: string; profileTheme: 'ocean' | 'sunset' | 'midnight' | 'forest'; profileWallpaper: 'aurora' | 'coast' | 'gradient' | 'minimal'; profileLayout: ProfileLayoutId; verified: boolean; verificationCategories?: string[]; livePro: boolean; isAdmin: boolean; gifterLevel: number; rankingPosition: number | null }
 type PublicProfilePost = { id: string; caption: string; topic: string; createdAt: string; dateLabel?: string; mediaUrl?: string; mediaType?: 'image' | 'video' }
 type PublicProfileCounts = { friends: number | null; followers: number | null; following: number | null; subscribers: number | null; posts: number | null; likes: number | null }
 // Registered profile metrics are loaded from Supabase; unavailable subscription data remains null.
@@ -4081,6 +4082,7 @@ function App() {
         livePro: false,
         isAdmin: false,
         gifterLevel: 0,
+        rankingPosition: null,
       })
       setPublicCreatorPosts(initialPosts.filter((post) => post.creatorId === creator.id).map((post) => ({
         id: post.id,
@@ -4127,7 +4129,7 @@ function App() {
         return
       }
 
-      const [relationshipCountsResult, postsResult, verificationResult, verificationBadgesResult, likesResult, liveProResult, friendsResult, adminResult, repostsResult, likedPostsResult, publicGifterBadgesResult] = await Promise.all([
+      const [relationshipCountsResult, postsResult, verificationResult, verificationBadgesResult, likesResult, liveProResult, friendsResult, adminResult, repostsResult, likedPostsResult, publicGifterBadgesResult, dailyCreatorRankingsResult] = await Promise.all([
         client.rpc('get_tikora_public_profile_relationship_counts', { p_profile_id: profile.id }),
         client.from('posts')
           .select('id, body, topic, media_path, media_type, created_at', { count: 'exact' })
@@ -4144,6 +4146,7 @@ function App() {
         client.from('post_reposts').select('created_at, posts!inner(id, body, topic, media_path, media_type, created_at, visibility, status)').eq('user_id', profile.id).eq('posts.visibility', 'public').eq('posts.status', 'published').order('created_at', { ascending: false }).limit(24),
         client.from('post_likes').select('created_at, posts!inner(id, body, topic, media_path, media_type, created_at, visibility, status)').eq('user_id', profile.id).eq('posts.visibility', 'public').eq('posts.status', 'published').order('created_at', { ascending: false }).limit(24),
         client.rpc('get_tikora_public_gifter_badges', { p_user_ids: [profile.id], p_surface: 'profile' }),
+        client.rpc('get_tikora_daily_creator_rankings', { p_limit: 100 }),
       ])
       if (requestId !== publicProfileRequest.current) return
       if (postsResult.error) throw postsResult.error
@@ -4185,6 +4188,8 @@ function App() {
       if (requestId !== publicProfileRequest.current) return
 
       const displayName = profile.display_name || profile.username || 'Tikora creator'
+      const dailyRankRow = dailyCreatorRankingsResult.error ? undefined : (dailyCreatorRankingsResult.data ?? []).find((row: { creator_id: string }) => row.creator_id === profile.id)
+      const dailyRankPosition = dailyRankRow ? Number((dailyRankRow as { ranking_position: number }).ranking_position) : null
       setPublicCreatorProfile({
         id: profile.id,
         username: profile.username,
@@ -4200,6 +4205,7 @@ function App() {
         livePro: Boolean(liveProResult.data),
         isAdmin: !adminResult.error && adminResult.data === true,
         gifterLevel: publicGifterBadgesResult.error ? 0 : Number(publicGifterBadgesResult.data?.[0]?.level ?? 0),
+        rankingPosition: dailyRankPosition && dailyRankPosition > 0 ? dailyRankPosition : null,
       })
       setPublicCreatorPosts(mappedPosts)
       setPublicCreatorReposts(mappedReposts)
@@ -8064,7 +8070,7 @@ function App() {
               <div className="public-profile-badges">
                 {profile.livePro && <span className="public-profile-live-pro">LIVE PRO</span>}
                 {profile.isAdmin && <span className="public-profile-admin-badge">ADMIN</span>}
-                {profile.gifterLevel > 0 && <span className="public-profile-gifter-badge"><img src={gifterLevelBadgeAsset(profile.gifterLevel)} alt={'Gifter level ' + profile.gifterLevel} /><span>GIFTER LV {profile.gifterLevel}</span></span>}
+                {profile.gifterLevel > 0 && <span className="public-profile-gifter-badge"><img src={gifterLevelBadgeAsset(profile.gifterLevel)} alt={'Gifter level ' + profile.gifterLevel} /><span>GIFTER LV {profile.gifterLevel}</span></span>}{profile.rankingPosition !== null && <span className="public-profile-ranking-badge"><img src={tikoraRankingRibbonAsset(profile.rankingPosition)} alt={'TIKORA ranking position ' + profile.rankingPosition} /><span>NO. {profile.rankingPosition}</span></span>}
               </div>
               <p className="public-profile-bio">{profile.bio || 'Creator on Tikora.'}</p>
             </div>
