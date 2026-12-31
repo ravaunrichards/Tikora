@@ -74,6 +74,12 @@ test('Render production migrations require this project\'s IPv4 Session Pooler U
   )
   assert.throws(
     () => resolveSupabaseDatabasePoolerUrl({
+      [SUPABASE_DB_POOLER_URL_ENV]: 'postgresql://postgres.%ZZ:password@aws-0-us-east-1.pooler.supabase.com:5432/postgres',
+    }),
+    /valid percent-encoded credentials/,
+  )
+  assert.throws(
+    () => resolveSupabaseDatabasePoolerUrl({
       [SUPABASE_DB_POOLER_URL_ENV]: 'postgresql://postgres.wqakxkumflxptmhwktoz:password@aws-0-us-east-1.pooler.supabase.com:6543/postgres',
     }),
     /Session Pooler on port 5432/,
