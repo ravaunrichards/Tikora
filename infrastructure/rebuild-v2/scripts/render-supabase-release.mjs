@@ -40,7 +40,7 @@ export function resolveSupabaseDatabasePoolerUrl(env = process.env) {
     // Supabase passwords may contain URI-reserved characters. Recover only the
     // password portion (using the final @ as the user-info/host boundary),
     // percent-encode it, and never print or otherwise expose the credential.
-    const match = candidate.match(/^(postgres(?:ql)?:\/\/)([^:@/?#]+):(.+)@([^/?#]+)(\/[^?#]*)?(\\?[^#]*)?$/i)
+    const match = candidate.match(/^(postgres(?:ql)?:\/\/)([^:@/?#]+):(.+)@([^/?#]+)(\/[^?#]*)?(\?[^#]*)?$/i)
     if (match) {
       const [, scheme, usernamePart, passwordPart, hostPart, pathPart = '/postgres', queryPart = ''] = match
       const encodedPassword = encodeURIComponent(passwordPart).replace(/%25([0-9a-f]{2})/gi, '%$1')
@@ -63,7 +63,7 @@ export function resolveSupabaseDatabasePoolerUrl(env = process.env) {
   // password as URL delimiters instead of throwing. Detect that malformed
   // authority and safely rebuild the password segment before validation.
   if (!parsed.hostname.endsWith('.pooler.supabase.com') || parsed.hash) {
-    const match = input.match(/^(postgres(?:ql)?:\/\/)([^:@/?#]+):(.+)@([^/?#]+)(\/[^?#]*)?(\\?[^#]*)?$/i)
+    const match = input.match(/^(postgres(?:ql)?:\/\/)([^:@/?#]+):(.+)@([^/?#]+)(\/[^?#]*)?(\?[^#]*)?$/i)
     if (match) {
       const [, scheme, usernamePart, passwordPart, hostPart, pathPart = '/postgres', queryPart = ''] = match
       const encodedPassword = encodeURIComponent(passwordPart).replace(/%25([0-9a-f]{2})/gi, '%$1')
