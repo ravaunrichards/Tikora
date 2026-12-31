@@ -127,4 +127,4 @@ assert.match(publicProfileCss, /\.public-profile-ranking-badge/)
 assert.match(styles, /\.profile-daily-ranking-ribbon/)
 assert.doesNotMatch(referenceExtraction, /Level_Badges_01-50_Individual|gifter-levels\/level_/)
 
-console.log('Verified original 1,687-gift catalogue, unchanged coin-price points, reversible database backup, original 50-level gifter names and thresholds, original 3D gift/badge/ribbon mappings, profile ranking display, and removal of selected third-party production assets.')
+console.log('Verified original 1,687-gift catalogue, unchanged coin-price points, reversible database backup, original 50-level gifter names and thresholds, five original 3D gift prototype mappings, 50-level badge artwork, and numbered ranking ribbons, profile ranking display, and removal of selected third-party production assets.')
