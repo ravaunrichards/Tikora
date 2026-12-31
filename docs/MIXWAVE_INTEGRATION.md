@@ -47,3 +47,13 @@ This must run before Vite/TypeScript builds. GitHub Actions and Render deploymen
 MixWave Chat remains a separate repository nested inside the MixWave repository. The TIKORA host passes its existing authenticated Supabase client and current user ID into the integrated workspace. Direct messages reuse `public.dm_messages`; group conversations reuse `dm_group_conversations`, `dm_group_conversation_members` and `dm_group_messages`. Group creation calls the existing protected `create_tikora_group_conversation` RPC. Existing RLS policies and Supabase Realtime remain authoritative. No second authentication provider, Supabase project, messaging schema or LiveKit project is created.
 
 The current Chat implementation supports one-to-one and group text messaging, realtime updates, direct-message read receipts, private image/video/audio attachments, one-to-one voice/video calling and group voice/video call UI. Live multi-account/device tests, signed-URL expiry and revocation tests, a server-enforced Chat-specific attachment size limit, communities, moderation UI, end-to-end encryption and DJ broadcast chat remain incomplete or unverified.
+
+## Direct device music access
+
+The shared MixWave music browser supports permission-scoped, read-only folder browsing. In a supported desktop/mobile Chromium browser it uses the File System Access API; in the TIKORA Android app the host registers the native TikoraMusicLibrary Capacitor plugin and exposes it to the shared MixWave module.
+
+Android folder selection uses the system Storage Access Framework. Only the selected folder receives a persisted read-only URI grant. The plugin enumerates audio files and reads basic metadata locally. When a user loads a track, MixWave obtains that one file through Capacitor's local file bridge and decodes it in the browser audio engine. The original file is never modified and no music file is uploaded.
+
+The plugin is registered by scripts/prepare-android.mjs and must be included in every Android build. USB OTG and SD-card access depend on the connected device and its document provider. Browser folder permissions may need to be renewed after a removable drive is disconnected. iOS native folder browsing is not included in this change; iOS users retain individual-file selection through the system file picker.
+
+The TIKORA host exposes the plugin only when Capacitor reports the Android platform. The standalone MixWave build remains independent of Capacitor and uses the browser folder API where supported.
