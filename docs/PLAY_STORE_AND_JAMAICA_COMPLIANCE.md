@@ -55,7 +55,7 @@ Official references:
 
 Google Play requires an app that supports account creation to provide a readily discoverable in-app account deletion path and an external web resource where users can request deletion. Freezing or deactivating an account is not deletion. Necessary retention for security, fraud prevention or legal compliance must be clearly disclosed.
 
-TIKORA's in-app account deletion foundation and `delete-tikora-account` Edge Function exist, but the external deletion-request URL, production reachability, deletion coverage across all module data, and retention exceptions must be tested and entered into Play Console. A successful in-app deactivation must never be represented as completed deletion.
+TIKORA's in-app account deletion foundation and `delete-tikora-account` Edge Function exist, but the repository audit did not find a dedicated external account-deletion web route. The external deletion-request URL, production reachability, deletion coverage across all module data, and retention exceptions must be implemented/tested and entered into Play Console. A successful in-app deactivation must never be represented as completed deletion.
 
 Official references:
 - Google Play account deletion requirements: https://support.google.com/googleplay/android-developer/answer/10144311
@@ -65,7 +65,7 @@ Official references:
 
 For Play-distributed Android apps, Google Play Billing is generally required for digital goods and services sold in-app, including virtual currency and subscriptions, unless a specific policy exception or eligible alternative-billing programme applies to the developer, product and region.
 
-TIKORA's web checkout providers (including PayPal and WiPay) do not automatically authorize external checkout for digital coins or gifts inside the Play-distributed Android app. Implement and verify Google Play Billing for affected Android digital purchases, or document the exact applicable policy exception before release. Keep web and Android payment routing separate where required. Do not silently change existing web checkout.
+TIKORA's web checkout providers (including PayPal and WiPay) do not automatically authorize external checkout for digital coins or gifts inside the Play-distributed Android app. Implement and verify Google Play Billing for affected Android digital purchases, or document the exact applicable policy exception before release. Keep web and Android payment routing separate where required. Do not silently change existing web checkout. The current repository package and file-tree audit found no Google Play Billing / in-app purchase dependency or Android billing integration. Therefore Android digital-goods billing is an implementation gap, not a verified capability.
 
 Official references:
 - Google Play Payments policy: https://support.google.com/googleplay/android-developer/answer/9858738
