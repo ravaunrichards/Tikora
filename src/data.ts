@@ -253,6 +253,13 @@ export function tikoraRankingRibbonAsset(position: number) {
   return 'https://raw.githubusercontent.com/ravaunrichards/Tikora_Original_Assets/main/assets/badges-achievements/generated/rank-ribbon-' + String(safePosition).padStart(3, '0') + '/preview.png'
 }
 
+export function tikoraGiftAnimationKey(coinCost: number) {
+  if (coinCost >= 10000) return 'tikora-cinematic'
+  if (coinCost >= 1000) return 'tikora-arrival'
+  if (coinCost >= 100) return 'tikora-burst'
+  return 'tikora-spark'
+}
+
 /** Original TIKORA vector fallback while the 3D gift library is loading or unavailable. */
 export function giftArtworkFallback(giftId: string, coinCost: number) {
   const hash = stableHash(giftId)
