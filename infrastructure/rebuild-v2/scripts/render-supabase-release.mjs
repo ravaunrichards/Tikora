@@ -134,6 +134,16 @@ function run(command, args, cwd, baseEnv = process.env) {
   })
 }
 
+export function sanitizeInstallEnvironment(env = process.env) {
+  const installEnv = { ...env }
+  for (const key of Object.keys(installEnv)) {
+    if (/(TOKEN|SECRET|PASSWORD|PRIVATE|CREDENTIAL|API_KEY|CLIENT_KEY|SERVICE_ROLE|DATABASE_URL|DB_URL|POOLER)/i.test(key)) {
+      delete installEnv[key]
+    }
+  }
+  return installEnv
+}
+
 export const EDGE_FUNCTION_DEPLOY_MAX_ATTEMPTS = 3
 
 export async function retryTransientOperation(
@@ -204,10 +214,7 @@ async function main() {
   try {
     await mkdir(cliRoot, { recursive: true })
     console.log('Installing pinned Supabase CLI into the temporary release workspace without exposing service secrets to npm scripts.')
-    const installEnv = { ...process.env }
-    for (const key of Object.keys(installEnv)) {
-      if (/(TOKEN|SECRET|PASSWORD|PRIVATE|CREDENTIAL|API_KEY|CLIENT_KEY|SERVICE_ROLE)/i.test(key)) delete installEnv[key]
-    }
+    const installEnv = sanitizeInstallEnvironment(process.env)
     await run('npm', ['install', '--prefix', cliRoot, '--no-save', '--no-package-lock', '--no-audit', '--no-fund', 'supabase@' + SUPABASE_CLI_VERSION], repositoryRoot, installEnv)
     if (!existsSync(cliPath)) throw new Error('Pinned Supabase CLI binary was not installed into the temporary release workspace.')
 
