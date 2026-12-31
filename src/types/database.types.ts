@@ -4023,6 +4023,7 @@ export type Database = {
       }
       user_recommendation_preferences: {
         Row: {
+          content_vibes: string[]
           interest_topics: string[]
           region_code: string | null
           regional_rankings_opt_in: boolean
@@ -4031,6 +4032,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          content_vibes?: string[]
           interest_topics?: string[]
           region_code?: string | null
           regional_rankings_opt_in?: boolean
@@ -4038,6 +4040,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          content_vibes?: string[]
           interest_topics?: string[]
           region_code?: string | null
           regional_rankings_opt_in?: boolean
@@ -5779,6 +5782,16 @@ export type Database = {
       reset_tikora_recommendation_preferences: {
         Args: Record<PropertyKey, never>
         Returns: boolean
+      }
+      set_tikora_adaptive_feed_preferences: {
+        Args: {
+          p_content_vibes?: string[] | null
+          p_interest_topics?: string[] | null
+          p_personalized_content?: boolean | null
+          p_region_code?: string | null
+          p_regional_rankings_opt_in?: boolean | null
+        }
+        Returns: Json
       }
       respond_tikora_call: {
         Args: { p_action: string; p_call_id: string }
