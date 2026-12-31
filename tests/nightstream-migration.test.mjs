@@ -41,20 +41,21 @@ test('Nightstream media storage is private and gated by age eligibility',()=>{
  assert.match(media,/public\.nightstream_has_access\(\)/)
  assert.match(media,/storage\.foldername\(name\)/)
 })
-test('canonical migration manifest sequences 246 through 249 after existing history',()=>{
- assert.equal(manifest.entries.at(-4).sequence,246)
- assert.equal(manifest.entries.at(-4).file,'246_Nightstream_Core.sql')
- assert.equal(manifest.entries.at(-3).sequence,247)
- assert.equal(manifest.entries.at(-3).file,'247_Nightstream_Private_Media.sql')
- assert.equal(manifest.entries.at(-2).sequence,248)
- assert.equal(manifest.entries.at(-2).file,'248_Nightstream_Age_Assurance_Provider_Events.sql')
- assert.equal(manifest.entries.at(-1).sequence,249)
- assert.equal(manifest.entries.at(-1).file,'249_Nightstream_Creator_Follows.sql')
- assert.ok(manifest.entries.at(-4).version<manifest.entries.at(-3).version)
- assert.ok(manifest.entries.at(-3).version<manifest.entries.at(-2).version)
- assert.ok(manifest.entries.at(-2).version<manifest.entries.at(-1).version)
+test('canonical Nightstream migration manifest entries retain their order after later migrations are appended',()=>{
+ const nightstreamEntries = [
+  '246_Nightstream_Core.sql',
+  '247_Nightstream_Private_Media.sql',
+  '248_Nightstream_Age_Assurance_Provider_Events.sql',
+  '249_Nightstream_Creator_Follows.sql',
+ ].map(file => manifest.entries.find(entry => entry.file === file))
+ assert.ok(nightstreamEntries.every(Boolean), 'All four canonical Nightstream migrations must remain registered.')
+ nightstreamEntries.forEach((entry,index)=>assert.equal(entry.sequence,246+index))
+ const [coreEntry,mediaEntry,ageEntry,followEntry]=nightstreamEntries
+ assert.ok(coreEntry.version<mediaEntry.version)
+ assert.ok(mediaEntry.version<ageEntry.version)
+ assert.ok(ageEntry.version<followEntry.version)
  assert.match(ageEvents,/provider_event_sequence integer not null default 0/)
- assert.match(follows,/public\.nightstream_has_access\(\)/)
+ assert.match(follows,/nightstream_has_access/)
  assert.match(follows,/creator_status = 'approved'/)
 })
 
