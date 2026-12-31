@@ -73,6 +73,8 @@ The post-migration Supabase Security Advisor snapshot reports zero critical find
 
 Migration 251 is now applied in production. It removes anonymous execution from four LIVE trigger-only functions and the admin-status helper while preserving authenticated/service-role execution. It also filters private and inactive accounts from the public division leaderboard. The remaining eight anon-executable functions are public live/leaderboard/fan-club/gifter-badge read surfaces and still require a privacy review. The 284 authenticated-executable SECURITY DEFINER functions require a function-by-function authorization review; their count alone does not prove exploitability. The Supabase project controls available in this session do not expose the Auth leaked-password setting, so it has not been changed.
 
+High-impact RPC spot checks found the sampled administrator, finance, payout, role-management, promotional-coin, wallet-exchange, gift-sending and POS sale functions bind authorization to the authenticated caller and/or an explicit super-admin, owner, permission-assignment or organization-role check. The wallet exchange and team-gift paths also use idempotency controls. This is a targeted review, not a complete audit of all 284 authenticated-executable SECURITY DEFINER functions; those still require function-by-function review and regression coverage.
+
 No secrets, financial records or user rows were modified. Migrations 250 and 251 were applied through the Supabase management connection; only function definitions and grants changed.
 
 ## Administrator deployment topology
