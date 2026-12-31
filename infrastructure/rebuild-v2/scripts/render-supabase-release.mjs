@@ -35,14 +35,14 @@ export function resolveSupabaseDatabasePoolerUrl(env = process.env) {
   // Parse the PostgreSQL URI by its final user-info separator. Passwords can
   // contain reserved characters such as @, #, ?, /, and :; encode the password
   // without changing already-valid %XX escapes. Never log this value.
-  const match = input.match(/^(postgres(?:ql)?:\/\/)([^:@/?#]+):(.+)@([^/?#]+)(\/[^?#]*)?(\?[^#]*)?$/i)
+  const match = input.match(/^(postgres(?:ql)?:\/\/)([^:@/?#]+)(?::(.*))?@([^/?#]+)(\/[^?#]*)?(\?[^#]*)?$/i)
   if (!match) {
     throw new Error(
       SUPABASE_DB_POOLER_URL_ENV +
       ' must be a valid PostgreSQL Session Pooler connection string. The URL could not be parsed safely; no credential values were logged and no database or function deployment was attempted.',
     )
   }
-  const [, scheme, usernamePart, passwordPart, hostPart, pathPart = '/postgres', queryPart = ''] = match
+  const [, scheme, usernamePart, passwordPart = '', hostPart, pathPart = '/postgres', queryPart = ''] = match
   const encodedPassword = encodeURIComponent(passwordPart).replace(/%25([0-9a-f]{2})/gi, '%$1')
   const candidate = scheme + usernamePart + ':' + encodedPassword + '@' + hostPart + pathPart + queryPart
   let parsed
