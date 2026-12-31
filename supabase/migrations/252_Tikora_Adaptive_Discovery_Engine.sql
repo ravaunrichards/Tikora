@@ -20,8 +20,8 @@ begin
         and content_vibes <@ array['funny','uplifting','calm','learning','energetic','creative']::text[]
       );
   end if;
-end
-$$;
+end;
+$;
 
 create or replace function private.tikora_recommendation_text_matches(
   p_content text,
@@ -90,6 +90,12 @@ begin
   end if;
   if p_content_vibes is not null and cardinality(p_content_vibes) > 3 then
     raise exception 'Choose no more than three content vibes';
+  end if;
+  if p_content_vibes is not null and exists (
+    select 1 from unnest(p_content_vibes) requested_vibe
+    where lower(trim(requested_vibe)) <> all(array['funny','uplifting','calm','learning','energetic','creative']::text[])
+  ) then
+    raise exception 'Choose only supported content vibes';
   end if;
   if v_region is not null and v_region !~ '^[A-Z]{2}(-[A-Z0-9]{1,3})?$' then
     raise exception 'Use an ISO region code such as JM or JM-01';
