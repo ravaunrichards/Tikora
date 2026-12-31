@@ -349,7 +349,9 @@ export const gifterLevelNames = [
 ] as const
 
 export function gifterLevelDisplayName(level: number) {
-  return gifterLevelNames[Math.max(0, Math.min(49, Math.floor(level) - 1))] ?? 'Supporter'
+  const safeLevel = Math.floor(level)
+  if (safeLevel < 1 || safeLevel > 50) return 'Supporter'
+  return gifterLevelNames[safeLevel - 1]
 }
 
 /** Cumulative gift-coin thresholds for TIKORA's original 50-level gifter progression. */
