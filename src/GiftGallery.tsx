@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import type { Gift } from './data'
+import { giftArtworkAsset, type Gift } from './data'
 import './gift-gallery.css'
 import { TikoraIcon3D } from './TikoraIcon3D'
 
@@ -116,7 +116,7 @@ export default function GiftGallery({
         </div>
         <div className="gift-gallery-signature-grid">
           {signatureGifts.map((gift) => <button type="button" className="gift-gallery-signature-card" key={gift.id} onClick={() => openGift(gift)}>
-            <div className="gift-gallery-signature-art">{gift.imageUrl ? <img src={gift.imageUrl} alt="" loading="lazy" /> : <span>{gift.emoji}</span>}</div>
+            <div className="gift-gallery-signature-art"><img src={giftArtworkAsset(gift.id, gift.coins)} alt="" loading="lazy" decoding="async" /></div>
             <span><strong>{gift.name}</strong><small>{formatCoins(gift.coins)} coins · {gift.tier}</small></span>
             <i>View gift →</i>
           </button>)}
@@ -178,7 +178,7 @@ export default function GiftGallery({
               <article className="gift-gallery-card" key={gift.id}>
                 <button type="button" className="gift-gallery-card-main" onClick={() => openGift(gift)} aria-label={`View ${gift.name}, ${formatCoins(gift.coins)} coins`}>
                   <span className="gift-gallery-art">
-                    {gift.imageUrl ? <img src={gift.imageUrl} alt="" loading="lazy" decoding="async" /> : <span>{gift.emoji || '🎁'}</span>}
+                    <img src={giftArtworkAsset(gift.id, gift.coins)} alt="" loading="lazy" decoding="async" />
                   </span>
                   <strong title={gift.name}>{gift.name}</strong>
                   <span className="gift-gallery-price"><TikoraIcon3D name="coin" size={14} /> {formatCoins(gift.coins)}</span>
@@ -198,14 +198,14 @@ export default function GiftGallery({
         </>
       )}
 
-      <p className="gift-gallery-footnote">Catalogue snapshot captured December 14, 2026 from the third-party gift-list reference linked in Tikora's documentation. Coin values are Tikora gift-coin prices, not cash values. Gift artwork is loaded from its reference source; usage rights should be confirmed before commercial redistribution.</p>
+      <p className="gift-gallery-footnote">Original TIKORA gift artwork is generated from the TIKORA catalogue identity. Coin values are virtual gift-coin prices, not cash values.</p>
 
       {selectedGift && (
         <div className="gift-gallery-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedGift(null) }}>
           <section className="gift-gallery-detail" role="dialog" aria-modal="true" aria-labelledby="gift-gallery-detail-title">
             <button type="button" className="gift-gallery-detail-close" onClick={() => setSelectedGift(null)} aria-label="Close gift details">×</button>
             <div className="gift-gallery-detail-art">
-              {selectedGift.imageUrl ? <img src={selectedGift.imageUrl} alt={selectedGift.name} /> : <span>{selectedGift.emoji || '🎁'}</span>}
+              <img src={giftArtworkAsset(selectedGift.id, selectedGift.coins)} alt={selectedGift.name} />
             </div>
             <span className="gift-gallery-eyebrow">GIFT DETAILS</span>
             <h2 id="gift-gallery-detail-title">{selectedGift.name}</h2>
@@ -217,7 +217,7 @@ export default function GiftGallery({
             </label>
             <div className="gift-gallery-total"><span>Total</span><strong><TikoraIcon3D name="coin" size={15} /> {formatCoins(selectedGift.coins * quantity)}</strong></div>
             <button type="button" className="gift-gallery-send" onClick={sendSelectedGift}>{hasActiveLive ? 'Send during current LIVE' : 'Open LIVE to send this gift'} <span>→</span></button>
-            {selectedGift.sourceUrl && <a className="gift-gallery-source" href={selectedGift.sourceUrl} target="_blank" rel="noreferrer">View original gift reference</a>}
+            
             <p className="gift-gallery-detail-note">Sending a gift uses Tikora's existing secure LIVE wallet transaction. This gallery does not process coin purchases or cash payouts.</p>
           </section>
         </div>
