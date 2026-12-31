@@ -367,3 +367,71 @@
 .hybrid-list,.hybrid-products{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.hybrid-list>div{display:flex;align-items:center;gap:9px;min-width:0;padding:10px;border:1px solid #293955;border-radius:10px;background:#101a2b}.hybrid-list b{font-size:11px;overflow-wrap:anywhere;flex:1}.hybrid-list i{width:7px;height:7px;border-radius:50%;background:#7d8ca9;flex:0 0 7px}.hybrid-products{grid-template-columns:repeat(3,minmax(0,1fr))}.hybrid-products>div{display:grid;gap:6px}.hybrid-gate{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #293751}.hybrid-gate>div{display:grid;gap:4px;min-width:0}.hybrid-gate b{font-size:12px}.hybrid-gate small{font-size:10px;color:#91a0bd}
 @media(max-width:900px){.hybrid-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.hybrid-roles{grid-template-columns:repeat(2,minmax(0,1fr))}.hybrid-products{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.hybrid-targets,.hybrid-list,.hybrid-products,.hybrid-roles{grid-template-columns:minmax(0,1fr)}.hybrid-hero{align-items:flex-start}.hybrid-hero .hero-orb{display:none}.hybrid-gate{align-items:flex-start;flex-wrap:wrap}}
+
+/* Standalone Administrator Centre: viewport-safe full-width mobile layout. */
+html, body, #root {
+  width: 100%;
+  min-width: 320px;
+  max-width: 100%;
+}
+.app-shell {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+.app-shell > .main-area {
+  min-width: 0;
+  max-width: 100%;
+}
+.app-shell .panel,
+.app-shell .hero-panel,
+.app-shell .stat-grid,
+.app-shell .quick-grid,
+.app-shell .merchant-grid,
+.app-shell .analytics-grid {
+  min-width: 0;
+  max-width: 100%;
+}
+@media (max-width: 760px) {
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+  }
+  .app-shell > .sidebar {
+    position: relative;
+    inset: auto;
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
+  }
+  .app-shell > .main-area {
+    flex: 1 1 auto;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 14px clamp(10px, 3.5vw, 18px) 28px;
+  }
+  .app-shell .topbar,
+  .app-shell .top-actions {
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+  .app-shell .table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+  }
+  .app-shell input,
+  .app-shell select,
+  .app-shell textarea,
+  .app-shell button {
+    max-width: 100%;
+  }
+}

@@ -788,3 +788,109 @@ html[data-tikora-theme="light"] .app-frame.tikora-feature-fullscreen .immersive-
     font-size: 11px;
   }
 }
+
+/*
+ * Final mobile viewport contract.
+ *
+ * Legacy navigation overrides in styles.css used a permanently visible,
+ * fixed-width phone sidebar and subtracted that width from .app-main. That
+ * produced the half-screen/side-column rendering reported on phones.
+ * The responsive shell owns mobile navigation; content always owns the full
+ * viewport and the sidebar is an off-canvas drawer.
+ */
+@media (max-width: 760px) {
+  html,
+  body,
+  #root {
+    width: 100%;
+    min-width: 320px;
+    max-width: 100%;
+  }
+
+  .app-frame,
+  .app-frame > .app-main {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin-left: 0 !important;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .app-main {
+    display: flex !important;
+    flex-direction: column !important;
+    position: relative !important;
+    overflow-x: clip !important;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .app-main > .main-content {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin-left: 0 !important;
+  }
+
+  .app-frame .home-layout,
+  .app-frame .home-layout > *,
+  .app-frame .page-stack,
+  .app-frame .primary-column,
+  .app-frame .right-column,
+  .app-frame .wallet-card,
+  .app-frame .wallet-card > * {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .app-frame .home-layout,
+  .app-frame .right-column {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  /* Do not let legacy persistent-sidebar rules shrink the content canvas. */
+  .app-frame:not(.tikora-feature-fullscreen) > .sidebar {
+    position: fixed !important;
+    inset: 0 auto 0 0 !important;
+    width: min(320px, 86vw) !important;
+    max-width: 86vw !important;
+    margin: 0 !important;
+  }
+
+  .app-frame:not(.tikora-feature-fullscreen) > .mobile-nav {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .app-frame iframe,
+  .app-frame .embedded-app,
+  .app-frame .module-frame {
+    max-width: 100%;
+  }
+}
+
+/* Standalone and embedded administrator views share the same viewport rules. */
+@media (max-width: 760px) {
+  .app-shell,
+  .app-shell > .main-area,
+  .app-shell > .sidebar {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .app-shell > .main-area,
+  .app-shell .panel,
+  .app-shell .hero-panel,
+  .app-shell .stat-grid,
+  .app-shell .quick-grid {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .app-shell .panel,
+  .app-shell .hero-panel {
+    overflow-wrap: anywhere;
+  }
+}
