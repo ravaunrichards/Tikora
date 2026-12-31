@@ -59,6 +59,24 @@ export function resolveSupabaseDatabasePoolerUrl(env = process.env) {
     }
   }
 
+  // URL() can silently reinterpret raw @, #, or ? characters in a
+  // password as URL delimiters instead of throwing. Detect that malformed
+  // authority and safely rebuild the password segment before validation.
+  if (!parsed.hostname.endsWith('.pooler.supabase.com') || parsed.hash) {
+    const match = input.match(/^(postgres(?:ql)?:\\/\\/)([^:@/?#]+):(.+)@([^/?#]+)(\\/[^?#]*)?(\\?[^#]*)?$/i)
+    if (match) {
+      const [, scheme, usernamePart, passwordPart, hostPart, pathPart = '/postgres', queryPart = ''] = match
+      const encodedPassword = encodeURIComponent(passwordPart).replace(/%25([0-9a-f]{2})/gi, '%$1')
+      const normalized = scheme + usernamePart + ':' + encodedPassword + '@' + hostPart + pathPart + queryPart
+      try {
+        parsed = new URL(normalized)
+        candidate = normalized
+      } catch {
+        // Keep the original parse result; the strict checks below will reject it.
+      }
+    }
+  }
+
   let username
   try {
     username = decodeURIComponent(parsed.username)
