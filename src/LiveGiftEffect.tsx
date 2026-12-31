@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import './live-gift-effect.css'
+import Tikora3DModelViewer from './Tikora3DModelViewer'
 
 export type LiveGiftAsset = {
   assetType: '2d' | '3d' | 'cinematic' | 'fullscreen'
@@ -44,6 +45,16 @@ function mediaKind(value: string | null): 'video' | 'image' | 'unsupported' {
   return 'unsupported'
 }
 
+function glbModel(value: string | null): string | null {
+  if (!value) return null
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' && url.pathname.toLowerCase().endsWith('.glb') ? url.toString() : null
+  } catch {
+    return null
+  }
+}
+
 export default function LiveGiftEffect({ giftName, emoji, asset, durationMs, detail, artworkUrl, fallbackArtworkUrl, animationKey }: Props) {
   const [mediaFailed, setMediaFailed] = useState(false)
   const [artworkFailed, setArtworkFailed] = useState(false)
@@ -54,6 +65,7 @@ export default function LiveGiftEffect({ giftName, emoji, asset, durationMs, det
   const kind = mediaKind(assetUrl)
   const previewKind = mediaKind(previewUrl)
   const type = asset?.assetType ?? (artwork ? '3d' : '2d')
+  const modelUrl = type === '3d' ? glbModel(assetUrl) : null
   const displayUrl = !mediaFailed && assetUrl && kind !== 'unsupported'
     ? assetUrl
     : !mediaFailed && previewUrl && previewKind !== 'unsupported'
@@ -73,7 +85,14 @@ export default function LiveGiftEffect({ giftName, emoji, asset, durationMs, det
     <div className={'live-gift-effect live-gift-effect-' + type} style={{ animationDuration: boundedDuration + 'ms' }} aria-label={giftName + ' gift animation'}>
       <div className="live-gift-effect-glow" />
       <div className={"live-gift-effect-media gift-animation-" + safeAnimationKey}>
-        {displayUrl && displayKind === 'video' ? (
+        {modelUrl ? (
+          <Tikora3DModelViewer
+            src={modelUrl}
+            posterUrl={previewKind === 'image' ? previewUrl : artwork ?? fallbackArtwork}
+            alt={giftName + ' TIKORA 3D gift model'}
+            autoRotate
+          />
+        ) : displayUrl && displayKind === 'video' ? (
           <video key={displayUrl} src={displayUrl} autoPlay muted playsInline preload="auto" onError={() => setMediaFailed(true)} />
         ) : displayUrl && displayKind === 'image' ? (
           <img src={displayUrl} alt="" onError={() => { if (displayUrl === artwork) setArtworkFailed(true); else setMediaFailed(true) }} />
