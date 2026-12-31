@@ -285,7 +285,7 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
   { id: 'meetwave', icon: 'meetwave', label: 'MeetWave' },
   { id: 'academy', icon: 'academy', label: 'Academy' },
   { id: 'media-player', icon: 'audio', label: 'Media Player' },
-  { id: 'lensewave', icon: 'camera', label: 'LenseWave' },
+  { id: 'lensewave', icon: 'image', label: 'LenseWave' },
   { id: 'nexora', icon: 'settings', label: 'NEXORA OS' },
 
   { id: 'network', icon: 'analytics', label: 'Tikora Network' },
@@ -319,7 +319,7 @@ const additionalMenuDestinations: NavigationAccordionItem[] = [
   { id: 'live', icon: 'live', label: 'Live Streaming', description: 'Discover active public broadcasts and join a LIVE room.' },
   { id: 'fan-club', icon: 'friends', label: 'Fan Club', description: 'Connect with your creator communities.' },
   { id: 'studio', icon: 'studio', label: 'Tikora Studio', description: 'Create, edit and manage creator content in your TIKORA workspace.' },
-  { id: 'lensewave', icon: 'camera', label: 'LenseWave', description: 'Professional camera capture, creator effects and photo/video studio.' },
+  { id: 'lensewave', icon: 'image', label: 'LenseWave', description: 'Professional camera capture, creator effects and photo/video studio.' },
   { id: 'business', icon: 'business', label: 'Business Center', description: 'Manage your brand and business presence.' },
   { id: 'business-suite', icon: 'analytics', label: 'Business Suite', description: 'Review business activity and creator operations.' },
   { id: 'promote', icon: 'sparkles', label: 'Promote', description: 'Build a promotion plan for your content.' },
