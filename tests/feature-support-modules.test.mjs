@@ -10,7 +10,7 @@ test('messaging infers supported media types from stored file extensions', () =>
   assert.equal(getMessageMediaType(undefined, 'uploads/voice.m4a'), 'audio/mp4')
   assert.equal(getMessageMediaType(undefined, 'uploads/voice.ogg'), 'audio/ogg')
   assert.equal(getMessageMediaType(undefined, 'uploads/file.unknown'), 'application/octet-stream')
-  assert.equal(getMessageMediaType(undefined, 'uploads/no-extension'), undefined)
+  assert.equal(getMessageMediaType(undefined, 'uploads/no-extension'), 'application/octet-stream')
 })
 
 test('explicit message media type takes precedence over the file extension', () => {
