@@ -12,7 +12,7 @@ type Device = { id: string; device_key_hash: string; device_name: string; platfo
 
 const db = supabase as any
 const DEVICE_KEY = 'tikora:device-key:v1'
-const MAX_FILE_BYTES = 100 * 1024 * 1024
+const MAX_FILE_BYTES = 100 * 1024 * 1024 - 64
 const MAGIC = new Uint8Array([84, 75, 67, 76, 79, 85, 68, 1])
 
 function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
@@ -323,6 +323,8 @@ export default function SettingsServicesCenter({ session, onNotify }: {
     try {
       const result = await supabase!.storage.from('tikora-cloud').download(file.storage_path)
       if (result.error) throw result.error
+      const checksum = await digestHex(await result.data.arrayBuffer())
+      if (checksum !== file.checksum_sha256) throw new Error('Cloud file integrity check failed. The encrypted object does not match its saved SHA-256 checksum.')
       const plain = await decryptFile(result.data, passphrase, file.content_type)
       downloadBlob(plain, file.original_name)
       setPassphrase('')
