@@ -28,7 +28,6 @@ export type TikoraDeviceSettingsSurface =
   | 'battery'
   | 'battery_usage'
   | 'home'
-  | 'search'
   | 'security'
   | 'emergency_sos'
   | 'captioning'
