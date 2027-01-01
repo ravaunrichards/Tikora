@@ -270,3 +270,47 @@
     padding-inline: 10px;
   }
 }
+
+
+/* Marketplace, Buyer Centre and Seller Centre replace the normal dashboard
+   canvas. Keep their embedded React application edge-to-edge on every device. */
+.app-frame.tikora-feature-fullscreen-marketplace {
+  width: 100vw;
+  max-width: none;
+  min-width: 0;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  background: #faf9f6;
+}
+.app-frame.tikora-feature-fullscreen-marketplace > .app-main {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+}
+.app-frame.tikora-feature-fullscreen-marketplace > .app-main > .main-content {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.app-frame.tikora-feature-fullscreen-marketplace .app-shell {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  min-height: 100%;
+  margin: 0;
+}
