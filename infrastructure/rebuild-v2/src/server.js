@@ -12,26 +12,7 @@ const MAX_BODY=1024*1024;
 
 
 
-,options={}){
- const timeoutMs=options.timeoutMs||20000,retries=Number.isInteger(options.retries)?options.retries:1,retryStatuses=options.retryStatuses||[502,503,504],retryDelayMs=options.retryDelayMs??750;
- let lastError;
- for(let attempt=0;attempt<=retries;attempt++){
-  try{
-   const response=await fetcher(url,{...init,signal:AbortSignal.timeout(timeoutMs)});
-   if(attempt<retries&&retryStatuses.includes(response.status)){
-    try{await response.body?.cancel();}catch{}
-    await delay(retryDelayMs);
-    continue;
-   }
-   return response;
-  }catch(error){
-   lastError=error;
-   if(attempt>=retries)throw error;
-   await delay(retryDelayMs);
-  }
- }
- throw lastError||new Error("upstream_request_failed");
-}
+
 
 
 function makeServer(options={}){
@@ -48,12 +29,8 @@ function makeServer(options={}){
  async function edge(fn,authorization,payload){const r=await fetcher(base+"/functions/v1/"+fn,{method:"POST",headers:{apikey:anon,authorization,"content-type":"application/json"},body:JSON.stringify(payload),signal:AbortSignal.timeout(15000)});return {status:r.status,body:await r.text()};}
  async function domain(req,res,url,id,domainRole=role){
   const auth=await userFor(req);if(auth.error)return send(res,auth.status,{error:auth.error,requestId:id},id);
- async function domain(req,res,url,id,domainRole=role){
-  const auth=await userFor(req);if(auth.error)return send(res,auth.status,{error:auth.error,requestId:id},id);
-  let result;
-    const jsonBody=async()=>{try{const raw=await bodyOf(req);return raw.length?JSON.parse(raw.toString("utf8")):{};}catch{return null;}};
+  const jsonBody=async()=>{try{const raw=await bodyOf(req);return raw.length?JSON.parse(raw.toString("utf8")):{};}catch{return null;}};
   const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
   const handler=featureModules[domainRole];
   if(!handler)return send(res,404,{error:"route_not_found",service:domainRole,requestId:id},id);
   const result=await handler({req,res,url,id,domainRole,auth,env,fetcher,rest,rpc,edge,send,parse,bodyOf,crypto,jsonBody,uuidPattern});
