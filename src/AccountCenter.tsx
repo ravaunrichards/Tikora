@@ -123,6 +123,7 @@ export function AccountLegacyCenter({ session, onNotify }: BaseProps) {
     let cancelled = false
     setSavedContactId(null)
     setSavedContactUsername('')
+    setContactUsername('')
     setSavedConsentStatus('none')
     setIncomingNominations([])
     if (!session || !legacyDb) { setLoading(false); return }
@@ -149,7 +150,10 @@ export function AccountLegacyCenter({ session, onNotify }: BaseProps) {
         setSavedConsentStatus(own.contact_consent_status ?? (own.legacy_contact_user_id ? 'pending' : 'none'))
         if (own.legacy_contact_user_id) {
           const { data: profile } = await legacyDb.from('profiles').select('username').eq('id', own.legacy_contact_user_id).maybeSingle()
-          if (!cancelled) setSavedContactUsername(profile?.username ?? '')
+          if (!cancelled) {
+            setSavedContactUsername(profile?.username ?? '')
+            setContactUsername(profile?.username ?? '')
+          }
         }
       }
       const nominations = incomingResult.data ?? []
