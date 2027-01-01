@@ -1,13 +1,13 @@
 "use strict";
-const {handleIdentity}=require("./modules/identity");
-const {handleSocial}=require("./modules/social");
-const {handleNotifications}=require("./modules/notifications");
-const {handleCommerce}=require("./modules/commerce");
-const {handleLive}=require("./modules/live");
-const {handleMedia}=require("./modules/media");
-const {handleMessaging}=require("./modules/messaging");
-const {handleModeration}=require("./modules/moderation");
-const {handleAdmin}=require("./modules/admin");
+const {handleIdentity}=require("./identity");
+const {handleSocial}=require("./social");
+const {handleNotifications}=require("./notifications");
+const {handleCommerce}=require("./commerce");
+const {handleLive}=require("./live");
+const {handleMedia}=require("./media");
+const {handleMessaging}=require("./messaging");
+const {handleModeration}=require("./moderation");
+const {handleAdmin}=require("./admin");
 const featureModules=Object.freeze({
  identity:handleIdentity,
  social:handleSocial,
@@ -17,6 +17,6 @@ const featureModules=Object.freeze({
  media:handleMedia,
  messaging:handleMessaging,
  moderation:handleModeration,
- admin:handleAdmin,
+ admin:handleAdmin
 });
 module.exports={featureModules};
