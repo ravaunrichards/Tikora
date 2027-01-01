@@ -32,10 +32,10 @@
 :root[data-tikora-high-contrast="true"] .sp-setting-copy small,
 :root[data-tikora-high-contrast="true"] .sp-helper-note,
 :root[data-tikora-high-contrast="true"] .sp-group-heading small{color:#c7d0e3}
-:root[data-tikora-large-touch-targets="true"] .app-frame button,
-:root[data-tikora-large-touch-targets="true"] .app-frame select,
-:root[data-tikora-large-touch-targets="true"] .app-frame input,
-:root[data-tikora-large-touch-targets="true"] .app-frame textarea{min-height:44px}
+:root[data-tikora-large-touch-targets="true"] #root button,
+:root[data-tikora-large-touch-targets="true"] #root select,
+:root[data-tikora-large-touch-targets="true"] #root input,
+:root[data-tikora-large-touch-targets="true"] #root textarea{min-height:44px}
 :root[data-tikora-reduced-motion="true"] *,
 :root[data-tikora-reduced-motion="true"] *::before,
 :root[data-tikora-reduced-motion="true"] *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
