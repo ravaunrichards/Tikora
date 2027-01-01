@@ -11,7 +11,7 @@ test('owner Trust & Safety Centre is integrated into the Members & Trust navigat
   const portal = await readFile(portalPath, 'utf8')
   assert.match(portal, /import \{ TrustSafetyCentre \} from '\.\/modules\/safety'/)
   const safetyModule = await readFile(new URL('../administrator-portal/src/modules/safety/index.ts', import.meta.url), 'utf8')
-  assert.match(safetyModule, /export \{ default as TrustSafetyCentre \} from '\.\.\/TrustSafetyCentre'/)
+  assert.ok(safetyModule.includes("export { default as TrustSafetyCentre } from '../../TrustSafetyCentre'"))
   assert.match(portal, /\['trust-safety','Trust & Safety'/)
   assert.match(portal, /items:\['accounts','verification','livepro','appeals','trust-safety'\]/)
   assert.match(portal, /tab==='trust-safety'&&<TrustSafetyCentre/)
