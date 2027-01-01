@@ -53,3 +53,5 @@
 
 .creator-centre-analytics-group{margin-top:16px}.creator-centre-analytics-group>strong{color:#edf0fa;font-size:11px}.creator-centre-analytics-group .creator-centre-metrics{margin-top:8px}.creator-centre-analytics-group .account-center-metrics>div{min-width:0}.creator-centre-analytics-group .account-center-metrics strong{font-size:20px}
 @media(max-width:620px){.creator-centre-analytics-group .account-center-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.creator-centre-analytics-group .account-center-metrics>div:last-child:nth-child(odd){grid-column:1/-1}}
+
+.account-center-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.account-center-actions .button{flex:1;min-width:130px}
