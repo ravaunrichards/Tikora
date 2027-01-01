@@ -81,7 +81,7 @@ const connectionGroups: ConnectionGroup[] = [
 ]
 
 function batteryText(value: number | null, suffix: string) {
-  return value === null || !Number.isFinite(value) ? 'Unavailable' : \`\${value}\${suffix}\`
+  return value === null || !Number.isFinite(value) ? 'Unavailable' : String(value) + suffix
 }
 
 export default function DeviceConnectionsCenter({ onNotify }: { onNotify: (message: string) => void }) {
