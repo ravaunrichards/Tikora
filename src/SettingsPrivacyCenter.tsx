@@ -30,6 +30,7 @@ const defaultPreferences: Record<string, PreferenceValue> = {
   smsNotifications: false, notificationsFromTikoraAccounts: true,
   familyPairingUpdates: true, breakReminders: true,
   autoplay: true, dataSaver: false, reducedMotion: false, displayTheme: 'system',
+  fontScale: 'normal', highContrast: false, largeTouchTargets: false,
   contactDiscovery: true, locationBasedSuggestions: false, personalizedAds: true,
   filterKeywords: '', mutedAccounts: '', selectedTopics: ['Entertainment', 'Music', 'Gaming', 'Education', 'Lifestyle'],
 }
@@ -173,6 +174,24 @@ const categories: Category[] = [
       ] },
     ],
   },
+  {
+    id: 'accessibility', title: 'Accessibility', description: 'Adjust TIKORA readability, contrast, motion and touch access while keeping system accessibility controls under your device settings.',
+    groups: [
+      { title: 'Vision', description: 'These preferences apply to the TIKORA interface and synchronize with your account.', controls: [
+        { kind: 'select', key: 'fontScale', label: 'TIKORA font size', description: 'Increase text sizing in the TIKORA app. Device-wide font size remains controlled by Android or iOS.', options: [
+          { value: 'normal', label: 'Standard' }, { value: 'large', label: 'Large' }, { value: 'extra-large', label: 'Extra large' },
+        ] },
+        { kind: 'toggle', key: 'highContrast', label: 'High contrast', description: 'Increase contrast of TIKORA panels, borders and secondary text.' },
+      ] },
+      { title: 'Physical and motor', description: 'Make common TIKORA controls easier to activate.', controls: [
+        { kind: 'toggle', key: 'largeTouchTargets', label: 'Larger touch targets', description: 'Increase minimum size and spacing for TIKORA buttons and form controls.' },
+        { kind: 'toggle', key: 'reducedMotion', label: 'Reduce motion', description: 'Reduce TIKORA transitions and animation effects.' },
+      ] },
+      { title: 'Hearing', description: 'Use Android/iOS system captions, hearing-device and audio accessibility controls where available. TIKORA does not replace those system services.', controls: [] },
+      { title: 'Speech', description: 'Caller-name announcements are available in communication preferences. Speech recognition and voice access remain device-managed.', controls: [] },
+      { title: 'Accessories', description: 'Use the TIKORA Connections screen to open supported Bluetooth, keyboard and connected-device settings.', controls: [] },
+    ],
+  },
 ]
 
 const topics = ['Entertainment', 'Music', 'Gaming', 'Education', 'Lifestyle', 'Sports', 'Technology', 'Food', 'Travel', 'Comedy', 'Beauty', 'News']
@@ -278,6 +297,14 @@ export default function SettingsPrivacyCenter({
   }, [])
 
   useEffect(() => { void refreshStorage() }, [refreshStorage])
+  useEffect(() => {
+    const root = document.documentElement
+    root.dataset.tikoraFontScale = String(preferences.fontScale ?? 'normal')
+    root.dataset.tikoraHighContrast = preferences.highContrast === true ? 'true' : 'false'
+    root.dataset.tikoraLargeTouchTargets = preferences.largeTouchTargets === true ? 'true' : 'false'
+    root.dataset.tikoraReducedMotion = preferences.reducedMotion === true ? 'true' : 'false'
+  }, [preferences.fontScale, preferences.highContrast, preferences.largeTouchTargets, preferences.reducedMotion])
+
 
   const persist = useCallback((next: Record<string, PreferenceValue>) => {
     if (!session || !supabase) return
@@ -456,7 +483,7 @@ export default function SettingsPrivacyCenter({
       <p className="sp-helper-note">Recently deleted content, Family Pairing and some privacy actions require dedicated product workflows and server-side enforcement. These are not represented as completed by preference switches.</p>
     </section>
 
-    <section className="panel-card sp-category-card">
+    <section className="panel-card sp-category-card" id="settings-site-storage">
       <div className="sp-category-heading"><div><span className="eyebrow">DEVICE STORAGE</span><h3>Free up space</h3><p>Review browser-reported storage for this TIKORA site and clear separate local data types.</p></div><button type="button" className="button button-soft" onClick={() => void refreshStorage()}>Refresh</button></div>
       <div className="sp-storage-summary"><div><strong>{storageUsage === null ? 'Unavailable' : formatBytes(storageUsage)}</strong><small>Used on this site origin</small></div><div><strong>{storageQuota === null ? 'Unavailable' : formatBytes(storageQuota)}</strong><small>Estimated site quota</small></div><div><strong>{usagePercent}%</strong><small>Estimated usage</small></div></div>
       <div className="sp-storage-track" role="img" aria-label={storageUsage === null ? 'Storage usage unavailable' : usagePercent + ' percent of estimated site storage used'}><span style={{ width: usagePercent + '%' }} /></div>
