@@ -84,7 +84,8 @@ values
   ('card-replacement','cards','Card Replacement','Request assistance replacing a damaged, lost, stolen or expired issuer card.','partner_required','{"requires_issuer_replacement_api":true,"reasons":["damaged","lost","stolen","expired"]}'::jsonb),
   ('rewards-points','rewards','TIKORA Rewards','Track and redeem TIKORA reward points under published program rules.','planned','{"points_rules_require_admin_configuration":true}'::jsonb),
   ('refer-earn','rewards','Refer & Earn','Earn points for eligible verified referrals under published anti-fraud rules.','planned','{"reward_amount_requires_admin_configuration":true,"fraud_controls_required":true}'::jsonb),
-  ('tikora-loyalty','loyalty','TIKORA Loyalty','Earn status and benefits through a transparent loyalty programme.','planned','{"tiers_and_benefits_require_admin_configuration":true}'::jsonb)
+  ('tikora-loyalty','loyalty','TIKORA Loyalty','Earn status and benefits through a transparent loyalty programme.','planned','{"tiers_and_benefits_require_admin_configuration":true}'::jsonb),
+  ('customer-feedback','support','Give Us Your Opinion','Collect customer feedback and product suggestions for TIKORA Financial.','planned','{"customer_contact_consent_required":true}'::jsonb)
 on conflict (product_key) do nothing;
 
 alter table public.tikora_financial_products enable row level security;
