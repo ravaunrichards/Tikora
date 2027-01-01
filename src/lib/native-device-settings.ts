@@ -27,6 +27,8 @@ export type TikoraDeviceSettingsSurface =
   | 'headphone_safety'
   | 'battery'
   | 'battery_usage'
+  | 'home'
+  | 'search'
   | 'security'
   | 'emergency_sos'
   | 'captioning'
