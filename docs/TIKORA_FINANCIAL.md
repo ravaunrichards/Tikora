@@ -31,7 +31,7 @@ The initial interest form does not collect TRN, bank credentials, card numbers, 
 
 ## Marketplace Shopping Destination
 
-The separate ravaunrichards/MarketPlace repository adds a curated directory of official external website links across international shopping, fashion, finance-market information, gift cards, event tickets, travel, groceries and courier services. External orders, payments, shipping, customs, refunds and merchant terms remain with the external provider.
+The separate ravaunrichards/MarketPlace repository adds a curated directory of official external website links across international shopping, fashion, finance-market information, gift cards, event tickets, travel, groceries and courier services. Marketplace PR #4 has been merged; the TIKORA branch gitlink now points to the verified Marketplace commit ab2080da8c1cbbc46a9e2dfe3f95b3eeb59ca10e. External orders, payments, shipping, customs, refunds and merchant terms remain with the external provider.
 
 ## Provider and regulatory gates
 
