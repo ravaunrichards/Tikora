@@ -14,7 +14,7 @@ const surfaces = [
   'security', 'emergency_sos', 'captioning', 'accessibility', 'date_time',
   'language', 'notifications', 'app_details', 'apps', 'data_roaming',
   'network_selection', 'my_number', 'wifi_calling', 'mobile_network',
-  'carrier_services', 'sim_pin', 'esim',
+  'carrier_services', 'sim_pin', 'esim', 'home', 'search',
 ]
 const checks = [
   ['Android settings bridge exposes an allow-listed surface type', surfaces.every((surface) => bridge.includes("'" + surface + "'"))],
