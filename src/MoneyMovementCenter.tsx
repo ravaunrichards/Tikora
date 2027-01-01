@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './lib/supabase';
+import FinancialProductsHub from './FinancialProductsHub';
 import './money-movement-center.css';
 
 type TransferRow = {
@@ -26,8 +27,8 @@ type CashAccountRow = {
   balance: number | null;
 };
 
-type PayHarborTab = 'overview' | 'accounts' | 'transfers' | 'statements' | 'cards' | 'services';
-type Props = { session: Session | null; onClose: () => void };
+type PayHarborTab = 'products' | 'overview' | 'accounts' | 'transfers' | 'statements' | 'cards' | 'services';
+type Props = { session: Session | null; onClose: () => void; onNavigate?: (screen: string) => void };
 
 function money(value: number, currency: string) {
   try { return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(value); }
@@ -71,7 +72,9 @@ function shortDate(value: string) {
 }
 
 const navigation: { id: PayHarborTab; label: string; description: string }[] = [
+  { id: 'products', label: 'Financial Hub', description: 'Payments, products and services' },
   { id: 'overview', label: 'Overview', description: 'Your financial snapshot' },
+
   { id: 'accounts', label: 'Accounts', description: 'Cash ledger accounts' },
   { id: 'transfers', label: 'Transfers', description: 'Fund and move settled cash' },
   { id: 'statements', label: 'Statements', description: 'Filter and export activity' },
@@ -79,9 +82,9 @@ const navigation: { id: PayHarborTab; label: string; description: string }[] = [
   { id: 'services', label: 'Services', description: 'Financial partner products' },
 ];
 
-export default function MoneyMovementCenter({ session, onClose }: Props) {
+export default function MoneyMovementCenter({ session, onClose, onNavigate }: Props) {
   const db = supabase as any;
-  const [tab, setTab] = useState<PayHarborTab>('overview');
+  const [tab, setTab] = useState<PayHarborTab>('products');
   const [showCardBack, setShowCardBack] = useState(false);
   const [currency, setCurrency] = useState('JMD');
   const [balance, setBalance] = useState<number | null>(null);
@@ -317,10 +320,10 @@ export default function MoneyMovementCenter({ session, onClose }: Props) {
       <header className="money-movement-header">
         <div className="money-movement-brand">
           <span className="money-movement-eyebrow">TIKORA FINANCIAL SERVICES</span>
-          <h1>PayHarbor</h1>
-          <p>One secure place to understand and manage your TIKORA cash activity.</p>
-          <p className="money-movement-tagline">Your Money. Your Harbor.</p>
-          <span className="money-movement-category">Personal finance workspace</span>
+          <h1>TIKORA Financial</h1>
+          <p>One secure place for payments, protection, savings, credit and everyday financial services.</p>
+          <p className="money-movement-tagline">Your money. Your lifestyle. Your future.</p>
+          <span className="money-movement-category">Jamaica first · Built for global expansion</span>
         </div>
         <button type="button" className="money-movement-close" onClick={onClose}>Back to Tikora</button>
       </header>
@@ -335,6 +338,8 @@ export default function MoneyMovementCenter({ session, onClose }: Props) {
 
       {error && <p className="money-movement-error payharbor-feedback" role="alert">{error}</p>}
       {message && <p className="money-movement-success payharbor-feedback" role="status">{message}</p>}
+
+      {tab === 'products' && <FinancialProductsHub session={session} onOpenTransfers={() => setTab('transfers')} onNavigate={(screen) => onNavigate ? onNavigate(screen) : onClose()} />}
 
       {tab === 'overview' && <>
         <div className="money-movement-grid">
