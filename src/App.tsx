@@ -4,7 +4,7 @@ import { Stories, DiscoveryHub } from './modules/social'
 import { TikTokStyleCreateMark, CreationMenu, FanClub, MediaPublishingStudio, ShortDrama, LeadBroadcastFeature } from './modules/creator'
 import { type RoomLayout, type GuestLayoutSettings, type CoHostArrangement, type LiveVideoQuality, arrangementFromDatabase, liveModeFromDatabase, audienceFromDatabase, videoQualityFromDatabase, layoutFromDatabase, defaultGuestLayoutSettings, mergeGuestLayoutSettings, guestSeatCapacityForLayout, TikoraLiveVideoStage, GameWaveDock, GiftGallery, Rankings, LiveOperationsCenter, VideoGiftTray, LiveGiftEffect, LiveRewardDrops, MeetWave, TikoraGameWaveFeature, StreamBayFeature } from './modules/live'
 import { getMessageMediaType, InboxTools, defaultInboxPreferences, playInboxAlertTone, type InboxPreferences, MessagesComposer, CallCenter, GroupCallCenter, PhoneCenter, CalendarCenter, ContactsCenter, GroupMessagingCenter } from './modules/messaging'
-import { resolveTikoraEffectFilter, OfflineVideos, AudioLibrary, AudioAssetAdmin, TikoraVisionFeature, TikoraThemesFeature, MediaPlayer, MediaVideoEditor, MediaPhotoEditor, WallpaperHomeScreen, applyTikoraSavedAppearance } from './modules/media'
+import { uploadTikoraDataUrl, getTikoraSignedMediaUrl, resolveTikoraEffectFilter, OfflineVideos, AudioLibrary, AudioAssetAdmin, TikoraVisionFeature, TikoraThemesFeature, MediaPlayer, MediaVideoEditor, MediaPhotoEditor, WallpaperHomeScreen, applyTikoraSavedAppearance } from './modules/media'
 import { CommerceWorkspace, type CommerceScreen, WalletTopUp, MoneyMovementCenter, TikoraWalletCenter } from './modules/commerce'
 import { BusinessAccount, BusinessSuite, Promote, NexoraFeature } from './modules/business'
 import { Brand, PageHeading, ScreenRenderBoundary, NavigationAccordion, type NavigationAccordionCategory, type NavigationAccordionItem, Tikora3DModelViewer, Faq, ScreenTime, SettingsPrivacyCenter, SettingsDeviceHub, SettingsServicesCenter, DeviceConnectionsCenter, ModesRoutinesCenter, type ModeSettings, TikoraNetworkFeature, TikoraIcon3D, TIKORA_ICON_LIBRARY } from './modules/platform'
@@ -353,55 +353,9 @@ const studioNotificationSeed: NotificationItem[] = []
 const liveComments: { name: string; text: string }[] = []
 
 
-async function uploadTikoraDataUrl(
-  client: NonNullable<typeof supabase>,
-  userId: string,
-  folder: 'posts' | 'comments' | 'profiles',
-  dataUrl: string,
-): Promise<string> {
-  const response = await fetch(dataUrl)
-  if (!response.ok) throw new Error('Could not read the selected media file')
-  const blob = await response.blob()
-  const extensionByType: Record<string, string> = {
-    'image/jpeg': 'jpg',
-    'image/png': 'png',
-    'image/webp': 'webp',
-    'image/gif': 'gif',
-    'video/mp4': 'mp4',
-    'video/webm': 'webm',
-    'audio/mpeg': 'mp3',
-    'audio/mp3': 'mp3',
-    'audio/mp4': 'm4a',
-    'audio/x-m4a': 'm4a',
-    'audio/m4a': 'm4a',
-    'audio/aac': 'aac',
-    'audio/x-aac': 'aac',
-    'audio/wav': 'wav',
-    'audio/x-wav': 'wav',
-    'audio/wave': 'wav',
-    'audio/ogg': 'ogg',
-    'audio/webm': 'webm',
-  }
-  const mediaType = blob.type.split(';')[0].trim().toLowerCase()
-  const extension = extensionByType[mediaType]
-  if (!extension) throw new Error('This media format is not supported by Tikora storage')
-  const path = folder + '/' + userId + '/' + crypto.randomUUID() + '.' + extension
-  const { error } = await client.storage.from('tikora-media').upload(path, blob, {
-    contentType: mediaType,
-    upsert: false,
-  })
-  if (error) throw error
-  return path
-}
 
-async function getTikoraSignedMediaUrl(
-  client: NonNullable<typeof supabase>,
-  path: string,
-): Promise<string> {
-  const { data, error } = await client.storage.from('tikora-media').createSignedUrl(path, 3600)
-  if (error) throw error
-  return data.signedUrl
-}
+
+
 
 function LiveKitLocalPreview({
   room,

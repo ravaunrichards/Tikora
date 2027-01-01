@@ -45,3 +45,10 @@ test('LIVE owns room settings, database mappers and related domain types',()=>{
  assert.doesNotMatch(app,/function arrangementFromDatabase\(/)
  assert.doesNotMatch(app,/function mergeGuestLayoutSettings\(/)
 })
+
+test('Media storage adapters are exposed only through the Media feature API',()=>{
+ assert.match(media,/export \{ uploadTikoraDataUrl, getTikoraSignedMediaUrl, resolveTikoraMediaExtension \} from '\.\/storage'/)
+ assert.ok(fs.existsSync('src/modules/media/storage.ts'))
+ assert.doesNotMatch(app,/async function uploadTikoraDataUrl\(/)
+ assert.doesNotMatch(app,/async function getTikoraSignedMediaUrl\(/)
+})

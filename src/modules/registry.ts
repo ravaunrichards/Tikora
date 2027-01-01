@@ -80,7 +80,7 @@ export const FEATURE_MODULES = [
     dependencies: ["identity"],
     implementationStatus: "compatibility-facade",
     legacyImplementationFiles: ["src/OfflineVideos.tsx", "src/AudioLibrary.tsx", "src/AudioAssetAdmin.tsx", "src/MediaPlayer.tsx", "src/MediaVideoEditor.tsx", "src/MediaPhotoEditor.tsx", "src/TikoraVisionFeature.tsx", "src/TikoraThemesFeature.tsx", "src/WallpaperHomeScreen.tsx"],
-    ownedSupportFiles: ["src/modules/media/effects.ts"],
+    ownedSupportFiles: ["src/modules/media/effects.ts", "src/modules/media/storage.ts"],
   },
   {
     id: "commerce",
