@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-function PageHeading({ eyebrow, title, subtitle, action }: {
+export default function PageHeading({ eyebrow, title, subtitle, action }: {
   eyebrow?: string
   title: string
   subtitle?: string

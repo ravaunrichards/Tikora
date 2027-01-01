@@ -1,4 +1,4 @@
-function TikTokStyleCreateMark() {
+export default function TikTokStyleCreateMark() {
   return (
     <svg
       className="tiktok-create-mark"
