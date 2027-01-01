@@ -18,7 +18,7 @@ test('TIKORA Cloud encrypts user files in-browser before upload and never stores
 
 test('Family groups use explicit invitations, consent and owner-controlled supervision preferences', () => {
   for (const name of ['tikora_family_groups', 'tikora_family_members', 'tikora_family_invitations']) assert.ok(migration.includes(name))
-  assert.match(services, /invitation must accept it before joining/)
+  assert.match(services, /Members must accept before joining/)
   assert.match(services, /respondInvitation/)
   assert.match(services, /Enable supervision/)
   assert.match(migration, /daily_screen_time_limit_minutes/)
