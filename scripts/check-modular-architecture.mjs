@@ -14,7 +14,7 @@ if(screens.length!==66||new Set(screens).size!==screens.length)errors.push('All 
 for(const m of modules){
  const entry='src/modules/'+m.id+'/index.ts';if(!fs.existsSync(path.join(root,entry)))errors.push(m.id+': missing public entrypoint')
  for(const d of m.dependencies)if(!ids.has(d))errors.push(m.id+': unknown dependency '+d)
- for(const file of m.owned){if(!fs.existsSync(path.join(root,file)))errors.push(m.id+': missing feature-owned implementation '+file);else{const component=path.basename(file).replace(/\\.tsx?$/,'');if(!read(file).includes('export default function '+component+'('))errors.push(m.id+': owned component must use a default export: '+file)}}
+ for(const file of m.owned){if(!fs.existsSync(path.join(root,file)))errors.push(m.id+': missing feature-owned implementation '+file);else{const component=path.basename(file).replace(/\.tsx?$/,'');if(!read(file).includes('export default function '+component+'('))errors.push(m.id+': owned component must use a default export: '+file)}}
  if(!['compatibility-facade','external-submodule'].includes(m.status))errors.push(m.id+': invalid implementation status')
  const facade=read(entry);if(/,\s*,/.test(facade))errors.push(m.id+': malformed consecutive comma in exports');for(const file of m.legacy){if(!fs.existsSync(path.join(root,file)))errors.push(m.id+': missing inventoried source '+file);const base=path.basename(file).replace(/\.(tsx?|jsx?)$/,'');if(!facade.includes('../../'+base))errors.push(m.id+': facade does not re-export '+file);const direct=new RegExp("from\\s+['\"]\\./"+base+"['\"]");if(direct.test(app))errors.push('App.tsx bypasses module facade for '+file)}
 }
