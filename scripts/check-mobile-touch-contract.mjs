@@ -18,6 +18,9 @@ for (const selector of ['html,', 'body,', '#root,', '.app-frame,', '.app-main,',
 assert.ok(touchCss.includes('touch-action: auto;'), 'The shared shell must preserve browser-native panning.')
 assert.ok(!/touch-action\s*:\s*none\s*;/.test(touchCss), 'The touch contract must never disable touch input.')
 assert.ok(touchCss.includes('-webkit-overflow-scrolling: touch;'), 'Nested scroll regions need momentum scrolling on supported WebKit browsers.')
+for (const selector of ['.room-chat-messages', '.wallet-modal-mini', '.multi-guest-modal', '.studio-tab-bar']) {
+  assert.ok(touchCss.includes(selector), 'Missing momentum-scroll coverage for existing scroll region: ' + selector)
+}
 assert.ok(touchCss.includes('[data-tikora-scroll-axis="y"]'), 'Explicit vertical scrollers must be supported.')
 assert.ok(touchCss.includes('touch-action: pan-y pinch-zoom;'), 'Explicit vertical scrollers must preserve vertical pan and zoom.')
 assert.ok(touchCss.includes('[data-tikora-scroll-axis="x"]'), 'Explicit horizontal scrollers must be supported.')

@@ -7,7 +7,7 @@ This contract applies to the shared TIKORA React application and its embedded mo
 ## Implemented behavior
 
 - Preserve browser-native panning and pinch zoom at the application-shell level. The shell must not globally set `touch-action: none`, `pan-y` or `pan-x`.
-- Enable momentum scrolling for the shared navigation and class/data-marked scroll regions on touch devices.
+- Enable momentum scrolling for the shared navigation, existing nested LIVE/chat/modal/recharge/studio scrollers, and class/data-marked scroll regions on touch devices.
 - Provide opt-in axis-specific scrollers through `data-tikora-scrollable="true"` and `data-tikora-scroll-axis="y|x"`. Vertical regions use `pan-y pinch-zoom`; horizontal regions use `pan-x pinch-zoom`.
 - Keep existing module-level gesture behavior intact, including GameWave dock scrolling and horizontally scrollable LIVE controls.
 - Use a 44px minimum target height for shared navigation and common action controls on coarse-pointer devices.

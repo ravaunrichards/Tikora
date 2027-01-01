@@ -24,14 +24,56 @@ body,
   .sidebar,
   .sidebar-nav,
   .main-content,
+  .studio-tab-bar,
+  .studio-filter-row,
+  .cohost-filter-tabs,
+  .goal-kind-tabs,
+  .recording-tabs,
+  .profile-content-tabs,
+  .league-tier-tabs,
+  .gift-tabs,
+  .multi-guest-modal,
+  .multi-guest-roster,
+  .gift-category-tabs,
+  .live-top-viewer-strip,
+  .fanclub-tabs,
+  .room-chat-messages,
+  .room-control-bar,
+  .gamewave-dock,
+  .recharge-page-shell,
+  .wallet-live-backdrop,
+  .wallet-modal-mini,
+  .wallet-package-list,
   [class*="scroll"],
   [class*="Scroll"],
   [data-tikora-scrollable="true"] {
     -webkit-overflow-scrolling: touch;
   }
 
-  .sidebar-nav {
+  .sidebar-nav,
+  .multi-guest-modal,
+  .multi-guest-roster,
+  .room-chat-messages,
+  .recharge-page-shell,
+  .wallet-live-backdrop,
+  .wallet-modal-mini,
+  .wallet-package-list {
     overscroll-behavior-y: contain;
+  }
+
+  .studio-tab-bar,
+  .studio-filter-row,
+  .cohost-filter-tabs,
+  .goal-kind-tabs,
+  .recording-tabs,
+  .profile-content-tabs,
+  .league-tier-tabs,
+  .gift-tabs,
+  .gift-category-tabs,
+  .live-top-viewer-strip,
+  .fanclub-tabs,
+  .room-control-bar {
+    overscroll-behavior-x: contain;
   }
 
   /* Explicit axis contracts are opt-in, so nested horizontal and vertical
