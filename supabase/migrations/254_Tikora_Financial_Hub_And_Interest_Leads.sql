@@ -185,7 +185,7 @@ comment on table public.tikora_financial_interest_lead_events is
 comment on table public.tikora_financial_products is
   'TIKORA Financial product catalogue. Partner-required and planned states are not represented as active regulated services.';
 
-do $
+do $financial_realtime$
 begin
   if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
      and not exists (
@@ -197,6 +197,6 @@ begin
     alter publication supabase_realtime add table public.tikora_financial_interest_leads;
   end if;
 end;
-$;
+$financial_realtime$;
 
 commit;
