@@ -6,7 +6,7 @@ import './settings-services-center.css'
 type Tab = 'family' | 'cloud' | 'devices'
 type FamilyGroup = { id: string; name: string; owner_user_id: string; status: string }
 type FamilyMember = { id: string; group_id: string; user_id: string; role: string; supervision_enabled: boolean; daily_screen_time_limit_minutes: number | null }
-type FamilyInvitation = { id: string; group_id: string; role: string; status: string; expires_at: string; invited_by: string }
+type FamilyInvitation = { id: string; group_id: string; invitee_user_id: string; role: string; status: string; expires_at: string; invited_by: string }
 type CloudFile = { id: string; storage_path: string; original_name: string; content_type: string; size_bytes: number; checksum_sha256: string; created_at: string }
 type Device = { id: string; device_key_hash: string; device_name: string; platform: string; device_type: string; last_active_at: string; location_sharing_enabled: boolean; location_updated_at: string | null; revoked_at: string | null }
 
@@ -104,6 +104,7 @@ export default function SettingsServicesCenter({ session, onNotify }: {
   const [groups, setGroups] = useState<FamilyGroup[]>([])
   const [members, setMembers] = useState<FamilyMember[]>([])
   const [invitations, setInvitations] = useState<FamilyInvitation[]>([])
+  const [outgoingInvitations, setOutgoingInvitations] = useState<FamilyInvitation[]>([])
   const [files, setFiles] = useState<CloudFile[]>([])
   const [devices, setDevices] = useState<Device[]>([])
   const [groupName, setGroupName] = useState('My Family')
@@ -121,7 +122,7 @@ export default function SettingsServicesCenter({ session, onNotify }: {
 
   const reload = useCallback(async () => {
     if (!userId || !db) {
-      setGroups([]); setMembers([]); setInvitations([]); setFiles([]); setDevices([])
+      setGroups([]); setMembers([]); setInvitations([]); setOutgoingInvitations([]); setFiles([]); setDevices([])
       return
     }
     setError('')
@@ -142,9 +143,13 @@ export default function SettingsServicesCenter({ session, onNotify }: {
     setFiles((fileResult.data ?? []) as CloudFile[])
     setDevices((deviceResult.data ?? []) as Device[])
     if (nextGroups.length) {
-      const result = await db.from('tikora_family_members').select('*').in('group_id', nextGroups.map((group) => group.id)).is('left_at', null)
-      if (result.error) setError(result.error.message)
+      const [result, outgoing] = await Promise.all([
+        db.from('tikora_family_members').select('*').in('group_id', nextGroups.map((group) => group.id)).is('left_at', null),
+        db.from('tikora_family_invitations').select('*').in('group_id', nextGroups.map((group) => group.id)).eq('status', 'pending').order('created_at', { ascending: false }),
+      ])
+      if (result.error || outgoing.error) setError(result.error?.message ?? outgoing.error?.message ?? 'Family data could not be loaded.')
       else {
+        setOutgoingInvitations((outgoing.data ?? []) as FamilyInvitation[])
         const nextMembers = (result.data ?? []) as FamilyMember[]
         setMembers(nextMembers)
         setMemberLimits(Object.fromEntries(nextMembers.map((member) => [member.id, String(member.daily_screen_time_limit_minutes ?? '')])))
@@ -152,6 +157,7 @@ export default function SettingsServicesCenter({ session, onNotify }: {
       }
     } else {
       setMembers([])
+      setOutgoingInvitations([])
     }
   }, [userId])
 
@@ -172,6 +178,42 @@ export default function SettingsServicesCenter({ session, onNotify }: {
       await reload()
       onNotify('TIKORA Family group created.')
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Family group could not be created.') }
+    finally { setBusy('') }
+  }
+
+  async function removeFamilyMember(member: FamilyMember) {
+    if (busy || member.role === 'owner') return
+    setBusy('remove-member-' + member.id); setError('')
+    try {
+      const result = await db.from('tikora_family_members').delete().eq('id', member.id).eq('group_id', member.group_id)
+      if (result.error) throw result.error
+      await reload()
+      onNotify(member.user_id === userId ? 'You left the TIKORA Family group.' : 'Family member removed.')
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Family membership could not be changed.') }
+    finally { setBusy('') }
+  }
+
+  async function revokeFamilyInvitation(invitation: FamilyInvitation) {
+    if (busy) return
+    setBusy('revoke-invite-' + invitation.id); setError('')
+    try {
+      const result = await db.from('tikora_family_invitations').update({ status: 'revoked' }).eq('id', invitation.id)
+      if (result.error) throw result.error
+      await reload()
+      onNotify('Family invitation revoked.')
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Family invitation could not be revoked.') }
+    finally { setBusy('') }
+  }
+
+  async function archiveFamilyGroup(group: FamilyGroup) {
+    if (busy) return
+    setBusy('archive-family-' + group.id); setError('')
+    try {
+      const result = await db.from('tikora_family_groups').update({ status: 'archived' }).eq('id', group.id)
+      if (result.error) throw result.error
+      await reload()
+      onNotify('Family group archived.')
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Family group could not be archived.') }
     finally { setBusy('') }
   }
 
@@ -362,7 +404,7 @@ export default function SettingsServicesCenter({ session, onNotify }: {
         <div className="ssc-inline"><input className="text-field" maxLength={60} value={groupName} onChange={(event) => setGroupName(event.target.value)} aria-label="Family group name" /><button className="button button-primary" type="button" disabled={!!busy || !groupName.trim() || groups.length > 0} onClick={() => void createGroup()}>{busy === 'create-family' ? 'Creating…' : groups.length ? 'Group created' : 'Create family group'}</button></div>
       </section>
       {groups.map((group) => <section className="panel-card ssc-card" key={group.id}>
-        <div className="ssc-card-heading"><div><h3>{group.name}</h3><p>Owner-managed family group</p></div><span className="ssc-count">{members.filter((member) => member.group_id === group.id).length} members</span></div>
+        <div className="ssc-card-heading"><div><h3>{group.name}</h3><p>Owner-managed family group</p></div><span className="ssc-count">{members.filter((member) => member.group_id === group.id).length} members</span><button className="button button-outline" type="button" disabled={!!busy} onClick={() => void archiveFamilyGroup(group)}>Archive group</button></div>
         <div className="ssc-invite-row"><input className="text-field" value={inviteUsername} onChange={(event) => setInviteUsername(event.target.value)} placeholder="TIKORA username" aria-label="Invite username" /><select className="text-field" value={inviteRole} onChange={(event) => setInviteRole(event.target.value)} aria-label="Invitation role"><option value="member">Member</option><option value="guardian">Guardian</option><option value="child">Child / supervised</option></select><button className="button button-primary" type="button" disabled={!!busy || !inviteUsername.trim()} onClick={() => void inviteMember(group)}>{busy === 'invite-family' ? 'Sending…' : 'Invite'}</button></div>
         <div className="ssc-list">{members.filter((member) => member.group_id === group.id).map((member) => <article key={member.id}>
           <div><strong>{member.user_id === userId ? 'You' : 'TIKORA member'}</strong><small>{member.role}</small></div>
@@ -371,7 +413,9 @@ export default function SettingsServicesCenter({ session, onNotify }: {
             <label>Daily app limit (minutes)<input className="text-field" type="number" min="1" max="1440" value={memberLimits[member.id] ?? ''} onChange={(event) => setMemberLimits((current) => ({ ...current, [member.id]: event.target.value }))} placeholder="No limit" /></label>
             <button className="button button-outline" type="button" disabled={!!busy} onClick={() => void saveMemberControls(member)}>Save controls</button>
           </div>}
+          {member.role !== 'owner' && <button className="button button-outline" type="button" disabled={!!busy} onClick={() => void removeFamilyMember(member)}>{member.user_id === userId ? 'Leave group' : 'Remove member'}</button>}
         </article>)}</div>
+        {outgoingInvitations.filter((invitation) => invitation.group_id === group.id).map((invitation) => <article className="ssc-outgoing-invite" key={invitation.id}><span>Pending invitation · {invitation.role}</span><button className="button button-outline" type="button" disabled={!!busy} onClick={() => void revokeFamilyInvitation(invitation)}>Revoke</button></article>)}
         <p className="ssc-note">Guardian invitations require the invited account to accept. Family controls store app-level supervision preferences; system-wide child restrictions require the child's device and OS family-control permissions. Guardian access does not expose private messages, payment credentials or private media.</p>
       </section>)}
       {invitations.map((invitation) => <section className="panel-card ssc-card" key={invitation.id}><h3>Family invitation</h3><p>Invitation to join as {invitation.role}. Expires {new Date(invitation.expires_at).toLocaleString()}.</p><div className="ssc-inline"><button className="button button-primary" type="button" disabled={!!busy} onClick={() => void respondInvitation(invitation, true)}>Accept</button><button className="button button-outline" type="button" disabled={!!busy} onClick={() => void respondInvitation(invitation, false)}>Decline</button></div></section>)}
