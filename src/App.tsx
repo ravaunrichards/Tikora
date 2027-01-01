@@ -77,6 +77,7 @@ import { AccountLegacyCenter, AccountSecurityCenter, MonetizationCenter, Verific
 import AccountSwitcherPanel from './AccountSwitcher'
 import SettingsPrivacyCenter from './SettingsPrivacyCenter'
 import SettingsDeviceHub from './SettingsDeviceHub'
+import SettingsServicesCenter from './SettingsServicesCenter'
 import ProfileViewsCenter, { ProfileViewTracker } from './ProfileViewsCenter'
 import { VerificationMembershipCenter } from './VerificationMembershipCenter'
 import InboxTools, { defaultInboxPreferences, playInboxAlertTone, type InboxPreferences } from './InboxTools'
@@ -120,12 +121,12 @@ import { TikoraIcon3D, TIKORA_ICON_LIBRARY } from './TikoraIcon3D'
 import WallpaperHomeScreen, { applyTikoraSavedAppearance } from './WallpaperHomeScreen'
 import './feature-fullscreen.css'
 
-type Screen = 'admin' | 'profile-layout-studio' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper' | 'meetwave' | 'gamewave' | 'mixwave' | 'mixwave-chat' | 'music-studio' | 'streambay' | 'academy' | 'short-drama' | 'recharge' | 'contacts' | 'phone' | 'calendar' | 'connections' | 'modes-routines' | 'network' | 'vision' | 'themes' | 'media-player' | 'money-movement' | 'nightream' | 'lead-broadcast' | 'wallet' | 'status' | 'marketplace' | 'buyer-centre' | 'seller-centre' | 'business-commerce' | 'services-marketplace' | 'commerce-orders' | 'tikpoint-pos' | 'pos-checkout' | 'pos-inventory' | 'pos-sales' | 'pos-customers' | 'pos-reports' | 'nexora' | 'lensewave' | 'pixelwave'
+type Screen = 'admin' | 'profile-layout-studio' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper' | 'meetwave' | 'gamewave' | 'mixwave' | 'mixwave-chat' | 'music-studio' | 'streambay' | 'academy' | 'short-drama' | 'recharge' | 'contacts' | 'phone' | 'calendar' | 'connections' | 'settings-services' | 'modes-routines' | 'network' | 'vision' | 'themes' | 'media-player' | 'money-movement' | 'nightream' | 'lead-broadcast' | 'wallet' | 'status' | 'marketplace' | 'buyer-centre' | 'seller-centre' | 'business-commerce' | 'services-marketplace' | 'commerce-orders' | 'tikpoint-pos' | 'pos-checkout' | 'pos-inventory' | 'pos-sales' | 'pos-customers' | 'pos-reports' | 'nexora' | 'lensewave' | 'pixelwave'
 const registeredScreens: readonly Screen[] = [
   'admin', 'profile-layout-studio', 'home', 'for-you', 'discover', 'fan-club', 'live', 'gifts', 'league',
   'inbox', 'profile', 'studio', 'notifications', 'faq', 'more', 'settings',
   'screen-time', 'activity-center', 'offline-videos', 'qr-code', 'business',
-  'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper', 'meetwave', 'gamewave', 'mixwave', 'mixwave-chat', 'music-studio', 'streambay', 'academy', 'short-drama', 'recharge', 'contacts', 'phone', 'calendar', 'connections', 'modes-routines', 'network', 'vision', 'themes', 'media-player', 'money-movement', 'wallet', 'status', 'nightream', 'lead-broadcast', 'marketplace', 'buyer-centre', 'seller-centre', 'business-commerce', 'services-marketplace', 'commerce-orders', 'tikpoint-pos', 'pos-checkout', 'pos-inventory', 'pos-sales', 'pos-customers', 'pos-reports', 'nexora', 'lensewave', 'pixelwave',
+  'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper', 'meetwave', 'gamewave', 'mixwave', 'mixwave-chat', 'music-studio', 'streambay', 'academy', 'short-drama', 'recharge', 'contacts', 'phone', 'calendar', 'connections', 'settings-services', 'modes-routines', 'network', 'vision', 'themes', 'media-player', 'money-movement', 'wallet', 'status', 'nightream', 'lead-broadcast', 'marketplace', 'buyer-centre', 'seller-centre', 'business-commerce', 'services-marketplace', 'commerce-orders', 'tikpoint-pos', 'pos-checkout', 'pos-inventory', 'pos-sales', 'pos-customers', 'pos-reports', 'nexora', 'lensewave', 'pixelwave',
 ]
 
 const immersiveScreens: ReadonlySet<Screen> = new Set([
@@ -134,7 +135,7 @@ const immersiveScreens: ReadonlySet<Screen> = new Set([
 
 // Features launched inside TIKORA reuse the one authenticated TIKORA session.
 // Standalone service entry points keep their own shared-provider handoff.
-const sessionRequiredScreens = new Set<Screen>(['meetwave', 'gamewave', 'mixwave', 'mixwave-chat', 'music-studio', 'streambay', 'academy', 'recharge', 'network', 'vision', 'money-movement', 'wallet', 'nightream', 'lead-broadcast', 'marketplace', 'buyer-centre', 'seller-centre', 'business-commerce', 'services-marketplace', 'commerce-orders', 'tikpoint-pos', 'pos-checkout', 'pos-inventory', 'pos-sales', 'pos-customers', 'pos-reports', 'nexora', 'lensewave', 'pixelwave'])
+const sessionRequiredScreens = new Set<Screen>(['meetwave', 'gamewave', 'mixwave', 'mixwave-chat', 'music-studio', 'streambay', 'academy', 'recharge', 'settings-services', 'network', 'vision', 'money-movement', 'wallet', 'nightream', 'lead-broadcast', 'marketplace', 'buyer-centre', 'seller-centre', 'business-commerce', 'services-marketplace', 'commerce-orders', 'tikpoint-pos', 'pos-checkout', 'pos-inventory', 'pos-sales', 'pos-customers', 'pos-reports', 'nexora', 'lensewave', 'pixelwave'])
 
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
 type LiveVideoQuality = TikoraVideoQuality
@@ -8822,6 +8823,7 @@ function App() {
           {screen === 'phone' && <PhoneCenter session={session} onOpenContacts={() => setScreen('contacts')} onNotify={notify} />}
           {screen === 'calendar' && <CalendarCenter session={session} peers={networkCreators.map((creator) => ({ id: creator.id, name: creator.name }))} onNotify={notify} />}
           {screen === 'connections' && <DeviceConnectionsCenter onNotify={notify} />}
+          {screen === 'settings-services' && <><PageHeading eyebrow="CONNECTED SERVICES" title="TIKORA Cloud, Family & Devices" subtitle="Manage encrypted cloud files, family membership and opt-in linked devices." /><SettingsServicesCenter session={session} onNotify={notify} /></>}
           {screen === 'business' && <BusinessAccount />}
           {screen === 'business-suite' && renderBusinessSuite()}
           {screen === 'promote' && renderPromote()}

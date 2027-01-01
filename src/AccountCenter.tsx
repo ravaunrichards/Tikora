@@ -111,42 +111,78 @@ export function AccountLegacyCenter({ session, onNotify }: BaseProps) {
   const [instructions, setInstructions] = useState('')
   const [savedContactId, setSavedContactId] = useState<string | null>(null)
   const [savedContactUsername, setSavedContactUsername] = useState('')
+  const [savedConsentStatus, setSavedConsentStatus] = useState('none')
+  const [incomingNominations, setIncomingNominations] = useState<Array<{ user_id: string; username: string; instructions: string }>>([])
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [responding, setResponding] = useState<string | null>(null)
   const [error, setError] = useState('')
+  const legacyDb = supabase as any
 
   useEffect(() => {
     let cancelled = false
     setSavedContactId(null)
     setSavedContactUsername('')
-    if (!session || !supabase) { setLoading(false); return }
+    setContactUsername('')
+    setSavedConsentStatus('none')
+    setIncomingNominations([])
+    if (!session || !legacyDb) { setLoading(false); return }
     setLoading(true)
-    void supabase.from('account_legacy_contacts').select('legacy_contact_user_id,instructions').eq('user_id', session.user.id).maybeSingle()
-      .then(async ({ data, error: loadError }) => {
-        if (cancelled) return
-        if (loadError) { setError('Account Legacy is not available yet. Apply Tikora migration 025.'); setLoading(false); return }
-        if (data) {
-          setSavedContactId(data.legacy_contact_user_id)
-          setInstructions(data.instructions ?? '')
-          if (data.legacy_contact_user_id) {
-            const { data: profile } = await supabase!.from('profiles').select('username').eq('id', data.legacy_contact_user_id).maybeSingle()
-            if (!cancelled) setSavedContactUsername(profile?.username ?? '')
-          } else if (!cancelled) {
-            setSavedContactUsername('')
+    void Promise.all([
+      legacyDb.from('account_legacy_contacts')
+        .select('legacy_contact_user_id,instructions,contact_consent_status,contact_accepted_at')
+        .eq('user_id', session.user.id).maybeSingle(),
+      legacyDb.from('account_legacy_contacts')
+        .select('user_id,instructions')
+        .eq('legacy_contact_user_id', session.user.id)
+        .eq('contact_consent_status', 'pending'),
+    ]).then(async ([ownResult, incomingResult]: any[]) => {
+      if (cancelled) return
+      if (ownResult.error || incomingResult.error) {
+        setError(ownResult.error?.message ?? incomingResult.error?.message ?? 'Account Legacy settings could not be loaded.')
+        setLoading(false)
+        return
+      }
+      const own = ownResult.data
+      if (own) {
+        setSavedContactId(own.legacy_contact_user_id)
+        setInstructions(own.instructions ?? '')
+        setSavedConsentStatus(own.contact_consent_status ?? (own.legacy_contact_user_id ? 'pending' : 'none'))
+        if (own.legacy_contact_user_id) {
+          const { data: profile } = await legacyDb.from('profiles').select('username').eq('id', own.legacy_contact_user_id).maybeSingle()
+          if (!cancelled) {
+            setSavedContactUsername(profile?.username ?? '')
+            setContactUsername(profile?.username ?? '')
           }
         }
-        if (!cancelled) setLoading(false)
-      })
+      }
+      const nominations = incomingResult.data ?? []
+      if (nominations.length) {
+        const { data: profiles } = await legacyDb.from('profiles').select('id,username').in('id', nominations.map((item: any) => item.user_id))
+        const names = new Map((profiles ?? []).map((profile: any) => [profile.id, profile.username]))
+        if (!cancelled) setIncomingNominations(nominations.map((item: any) => ({
+          user_id: item.user_id,
+          username: String(names.get(item.user_id) ?? 'TIKORA member'),
+          instructions: item.instructions ?? '',
+        })))
+      }
+      if (!cancelled) setLoading(false)
+    }).catch((loadError: unknown) => {
+      if (!cancelled) {
+        setError(loadError instanceof Error ? loadError.message : 'Account Legacy settings could not be loaded.')
+        setLoading(false)
+      }
+    })
     return () => { cancelled = true }
   }, [session?.user.id])
 
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!session || !supabase || saving) return
+    if (!session || !legacyDb || saving) return
     setSaving(true)
     setError('')
     try {
-      const { data, error: saveError } = await supabase.rpc('set_tikora_account_legacy_contact', {
+      const { data, error: saveError } = await legacyDb.rpc('set_tikora_account_legacy_contact', {
         p_contact_username: contactUsername.trim(),
         p_instructions: instructions.trim(),
       })
@@ -155,11 +191,13 @@ export function AccountLegacyCenter({ session, onNotify }: BaseProps) {
       if (!contactUsername.trim()) {
         setSavedContactId(null)
         setSavedContactUsername('')
+        setSavedConsentStatus('none')
       } else {
         setSavedContactUsername(contactUsername.trim().replace(/^@/, ''))
         setSavedContactId('saved')
+        setSavedConsentStatus('pending')
       }
-      onNotify(contactUsername.trim() ? 'Legacy contact saved.' : 'Legacy contact cleared.')
+      onNotify(contactUsername.trim() ? 'Legacy contact nomination saved. The contact must accept before being listed as a consenting contact.' : 'Legacy contact cleared.')
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : 'Legacy contact could not be saved.')
     } finally {
@@ -167,14 +205,47 @@ export function AccountLegacyCenter({ session, onNotify }: BaseProps) {
     }
   }
 
+  async function respondToNomination(userId: string, accept: boolean) {
+    if (!session || !legacyDb || responding) return
+    setResponding(userId)
+    setError('')
+    try {
+      const { error: responseError } = await legacyDb.from('account_legacy_contacts')
+        .update({
+          contact_consent_status: accept ? 'accepted' : 'declined',
+          contact_accepted_at: accept ? new Date().toISOString() : null,
+        })
+        .eq('user_id', userId)
+        .eq('legacy_contact_user_id', session.user.id)
+        .eq('contact_consent_status', 'pending')
+      if (responseError) throw responseError
+      setIncomingNominations((current) => current.filter((item) => item.user_id !== userId))
+      onNotify(accept ? 'You accepted the Legacy Contact nomination. This does not grant account access or transfer ownership.' : 'Legacy Contact nomination declined.')
+    } catch (responseError) {
+      setError(responseError instanceof Error ? responseError.message : 'Your Legacy Contact response could not be saved.')
+    } finally {
+      setResponding(null)
+    }
+  }
+
   return <div className="page-stack account-center-page">
+    {incomingNominations.map((nomination) => <section className="panel-card" key={nomination.user_id}>
+      <span className="eyebrow">LEGACY CONTACT REQUEST</span><h2>You've been nominated</h2>
+      <p className="studio-muted">@{nomination.username} nominated you as their TIKORA Legacy Contact.</p>
+      {nomination.instructions && <p className="account-center-note">Instructions: {nomination.instructions}</p>}
+      <p className="account-center-note">Accepting confirms that you are willing to be contacted for a separate identity and legal review if the account owner cannot manage their account. It does not give you login access, ownership, payment authority or private-message access.</p>
+      <div className="account-center-actions">
+        <button className="button button-primary" type="button" disabled={responding === nomination.user_id} onClick={() => void respondToNomination(nomination.user_id, true)}>Accept nomination</button>
+        <button className="button button-outline" type="button" disabled={responding === nomination.user_id} onClick={() => void respondToNomination(nomination.user_id, false)}>Decline</button>
+      </div>
+    </section>)}
     <section className="panel-card">
       <span className="eyebrow">ACCOUNT CONTINUITY</span><h2>Account Legacy</h2>
-      <p className="studio-muted">Nominate another Tikora username as a contact for a future account-legacy review.</p>
+      <p className="studio-muted">Nominate another TIKORA username as a trusted contact for a future, separately reviewed account-legacy process.</p>
       {!session ? <p className="account-center-note">Sign in to manage your legacy contact.</p> : loading ? <p className="account-center-note">Loading legacy settings…</p> : <>
-        <p className="account-center-note">{savedContactId ? 'Saved contact: @' + savedContactUsername : 'No legacy contact is currently nominated.'}</p>
+        <p className="account-center-note">{savedContactId ? 'Saved contact: @' + savedContactUsername + ' · consent: ' + savedConsentStatus : 'No legacy contact is currently nominated.'}</p>
         <form className="account-center-form" onSubmit={save}>
-          <label className="field-label" htmlFor="tikora-legacy-contact">Trusted Tikora username</label>
+          <label className="field-label" htmlFor="tikora-legacy-contact">Trusted TIKORA username</label>
           <input id="tikora-legacy-contact" className="text-field" maxLength={24} value={contactUsername} onChange={(event) => setContactUsername(event.target.value.replace(/^@/, '').replace(/[^a-zA-Z0-9_.]/g, ''))} placeholder="username (leave blank to clear)" />
           <label className="field-label" htmlFor="tikora-legacy-instructions">Instructions (optional)</label>
           <textarea id="tikora-legacy-instructions" className="text-area" rows={3} maxLength={1000} value={instructions} onChange={(event) => setInstructions(event.target.value)} placeholder="Add non-sensitive instructions for the review team." />
@@ -182,7 +253,7 @@ export function AccountLegacyCenter({ session, onNotify }: BaseProps) {
         </form>
       </>}
       {error && <p className="account-center-error" role="alert">{error}</p>}
-      <p className="account-center-note">This nomination does not grant account access, transfer ownership, authorize withdrawals or automatically memorialize/deactivate an account. Any future action requires a separate identity and legal review by Tikora. Do not put passwords, financial details or private documents here.</p>
+      <p className="account-center-note">Nomination and acceptance do not grant account access, transfer ownership, authorize withdrawals or automatically memorialize/deactivate an account. Any future action requires a separate identity and legal review by TIKORA. Do not put passwords, financial details or private documents here.</p>
     </section>
   </div>
 }

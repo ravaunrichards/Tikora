@@ -1574,6 +1574,20 @@
       "file": "254_Tikora_Financial_Hub_And_Interest_Leads.sql",
       "releaseNote": "TIKORA Financial product catalogue, consent-based customer-interest CRM, administrator workflow and audited access controls.",
       "gitBlobSha1": "188f0dbbff0b5804005fd69433a6a1cda26eb36f"
+    },
+    {
+      "sequence": 255,
+      "version": "20270101081200",
+      "file": "255_Settings_Cloud_Family_Device_Services.sql",
+      "releaseNote": "Add private TIKORA Cloud file metadata and bucket, consent-based device registry, and RLS-protected Family groups, members and invitations.",
+      "gitBlobSha1": "7218d56e4f80aedfef7cfb2fbbcdb69214f21939"
+    },
+    {
+      "sequence": 256,
+      "version": "20270101082500",
+      "file": "256_Legacy_Contact_Consent.sql",
+      "releaseNote": "Require explicit consent from a nominated Legacy Contact; preserve the separate legal/account review process.",
+      "gitBlobSha1": "19821103a34a0979a403b7ee2c53f363468062e3"
     }
   ]
 }
