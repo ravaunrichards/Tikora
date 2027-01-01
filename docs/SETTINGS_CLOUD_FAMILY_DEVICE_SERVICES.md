@@ -43,7 +43,7 @@ Removing a device from the TIKORA registry does not remotely revoke its operatin
 ## Existing settings preserved
 
 - Personal information and sign-in/security remain in the existing account and authentication screens.
-- Legacy Contact remains a nomination-only workflow; nomination does not grant account access, transfer ownership or trigger automatic memorialization.
+- Legacy Contact nominations now require explicit acceptance by the nominated TIKORA account. Acceptance does not grant account access, transfer ownership, authorize withdrawals or trigger automatic memorialization; any future action remains subject to a separate identity and legal review.
 - Payments and billing open the existing TIKORA Wallet and payment-provider workflows.
 - Shipping addresses and orders open the existing Marketplace buyer centre.
 - Mobile/SIM, battery, display, accessibility and emergency controls use Android system settings where supported. Carrier and OS restrictions still apply.
