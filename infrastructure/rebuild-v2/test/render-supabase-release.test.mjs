@@ -146,8 +146,11 @@ test('npm install environment excludes the pooler URL and all deployment credent
 test('Render migration commands use the validated pooler while Edge Function deployment uses the project ref', async () => {
   const { readFile } = await import('node:fs/promises')
   const source = await readFile(new URL('../scripts/render-supabase-release.mjs', import.meta.url), 'utf8')
-  assert.match(source, /const databaseTarget = '--remote=' \+ databasePoolerUrl/)
-  assert.match(source, /'migration', 'list', databaseTarget/)
+  assert.match(source, /let databaseTarget = null/)
+  assert.match(source, /for \(const candidate of databaseCandidates\)/)
+  assert.match(source, /'migration', 'list', '--remote=' \+ candidate\.url/)
+  assert.match(source, /databaseTarget = '--remote=' \+ candidate\.url/)
+  assert.match(source, /credentialSource: authenticatedCredentialSource/)
   assert.match(source, /'db', 'push', '--dry-run', '--include-all', databaseTarget/)
   assert.match(source, /'functions', 'deploy', functionName,/)
   assert.match(source, /'--remote=' \+ PRODUCTION_SUPABASE_PROJECT_REF/)
