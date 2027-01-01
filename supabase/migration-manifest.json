@@ -1580,7 +1580,7 @@
       "version": "20270101081200",
       "file": "255_Settings_Cloud_Family_Device_Services.sql",
       "releaseNote": "Add private TIKORA Cloud file metadata and bucket, consent-based device registry, and RLS-protected Family groups, members and invitations.",
-      "gitBlobSha1": "88597ddbbd117d435764be5e22c46e3e83ad20a6"
+      "gitBlobSha1": "7218d56e4f80aedfef7cfb2fbbcdb69214f21939"
     }
   ]
 }
