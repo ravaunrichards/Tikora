@@ -239,6 +239,33 @@ create policy tikora_cloud_storage_delete_own
   on storage.objects for delete to authenticated
   using (bucket_id = 'tikora-cloud' and (storage.foldername(name))[1] = (select auth.uid())::text);
 
+
+create or replace function private.archive_tikora_family_group_cleanup()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+set row_security = off
+as $function$
+begin
+  if old.status = 'active' and new.status = 'archived' then
+    update public.tikora_family_members
+      set left_at = coalesce(left_at, now())
+      where group_id = new.id and left_at is null;
+    update public.tikora_family_invitations
+      set status = 'revoked'
+      where group_id = new.id and status = 'pending';
+  end if;
+  return new;
+end;
+$function$;
+
+revoke all on function private.archive_tikora_family_group_cleanup() from public, anon, authenticated;
+
+create trigger tikora_family_group_archive_cleanup
+  after update of status on public.tikora_family_groups
+  for each row execute function private.archive_tikora_family_group_cleanup();
+
 comment on table public.tikora_family_groups is 'TIKORA Family group ownership and membership container. Child supervision is explicit and guardian-authorized.';
 comment on table public.tikora_registered_devices is 'Opt-in TIKORA device registry. Location is stored only when the owner explicitly enables sharing; registry removal is not OS-level remote sign-out.';
 comment on table public.tikora_cloud_files is 'Encrypted client-side TIKORA Cloud files. Object contents are AES-256-GCM encrypted before upload; recovery passphrases are never stored.';
