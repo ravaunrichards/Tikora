@@ -16,8 +16,11 @@ const meetWavePosition = navigationBlock[1].indexOf("id: 'meetwave'")
 if (gameWavePosition < 0 || meetWavePosition < 0 || gameWavePosition > meetWavePosition) {
   fail('GameWave must be a visible primary navigation destination immediately above MeetWave.')
 }
-if (!/type Screen = [^\n]*'gamewave'/.test(app) || !/registeredScreens: readonly Screen\[\] = \[([\s\S]*?)\]/.test(app)) {
-  fail('GameWave must be registered as a routable TIKORA screen.')
+const featureRegistry = readFileSync('src/modules/registry.ts', 'utf8')
+if (!/type Screen = ScreenId/.test(app)
+  || !/registeredScreens: readonly Screen\[\] = registeredFeatureScreens/.test(app)
+  || !/id: \"live\"[\s\S]*?screens: \[[^\]]*\"gamewave\"/.test(featureRegistry)) {
+  fail('GameWave must be registered as a routable TIKORA screen through the authoritative feature registry.')
 }
 
 for (const id of ['home', 'discover', 'league', 'gifts', 'inbox', 'profile', 'more']) {
