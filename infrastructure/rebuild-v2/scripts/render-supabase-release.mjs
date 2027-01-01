@@ -45,13 +45,15 @@ export function resolveSupabaseDatabasePoolerUrl(env = process.env) {
   // Transaction Pooler aliases are intentionally excluded: port 6543 is not
   // suitable for this migration release path.
   const configuredValues = [
-    env[SUPABASE_DB_POOLER_URL_ENV],
+    // Explicit Session Pooler settings must take precedence over legacy
+    // generic/direct variables, which may remain configured with stale URLs.
     env.SUPABASE_DB_POOLER_URL_SESSION,
     env.SUPABASE_DB_POOLER_URL_SESSION_POOLER,
     env.SUPABASE_DB_POOLER_URL_SESSIONS_POOLER,
     env.VITE_SUPABASE_DB_POOLER_URL_SESSION,
     env.VITE_SUPABASE_DB_POOLER_URL_SESSION_POOLER,
     env.VITE_SUPABASE_DB_POOLER_URL_SESSIONS_POOLER,
+    env[SUPABASE_DB_POOLER_URL_ENV],
     env.VITE_SUPABASE_DB_POOLER_URL,
     env.SUPABASE_DB_POOLER_URL_DIRECT,
     env.VITE_SUPABASE_DB_POOLER_URL_DIRECT,
