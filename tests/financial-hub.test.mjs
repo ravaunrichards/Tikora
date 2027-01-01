@@ -14,7 +14,7 @@ test('TIKORA Financial customer hub and product-interest workflow remain integra
     read('supabase/migrations/254_Tikora_Financial_Hub_And_Interest_Leads.sql'),
   ]);
 
-  for (const item of ['Send & Receive','Tap to Pay','Bill Payments','Jamaica Prepaid Mobile Top-up','Motor Insurance','Accident Medical Coverage','Investment Market','Auto Loans','Mortgage','Credit Cards','Savings & Chequing Accounts','Physical & Digital Cards','Card Replacement','Give Us Your Opinion','TIKORA Rewards','Refer & Earn','TIKORA Loyalty','TIKORA Shopping Destination']) {
+  for (const item of ['Send & Receive','Tap to Pay','Bill Payments','Jamaica Prepaid Mobile Top-up','Motor Insurance','Accident Medical Coverage','Investment Market','Auto Loans','Mortgage','Credit Cards','Savings & Chequing Accounts','Physical & Digital Cards','Card Replacement','Give Us Your Opinion','healthy financial habits from a young age','TIKORA Rewards','Refer & Earn','TIKORA Loyalty','TIKORA Shopping Destination']) {
     assert.ok(hub.includes(item), 'missing Financial feature: ' + item);
   }
   assert.ok(movement.includes("useState<PayHarborTab>('products')"));
