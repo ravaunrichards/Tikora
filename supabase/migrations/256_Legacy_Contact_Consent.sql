@@ -39,7 +39,9 @@ begin
   if new.legacy_contact_user_id is null then
     new.contact_consent_status := 'none';
     new.contact_accepted_at := null;
-  elsif tg_op = 'INSERT' or new.legacy_contact_user_id is distinct from old.legacy_contact_user_id then
+  elsif tg_op = 'INSERT'
+    or new.legacy_contact_user_id is distinct from old.legacy_contact_user_id
+    or old.contact_consent_status in ('accepted', 'declined') then
     new.contact_consent_status := 'pending';
     new.contact_accepted_at := null;
   end if;
@@ -50,7 +52,7 @@ $function$;
 revoke all on function private.sync_tikora_legacy_contact_consent() from public, anon, authenticated;
 
 create trigger sync_tikora_legacy_contact_consent
-  before insert or update of legacy_contact_user_id on public.account_legacy_contacts
+  before insert or update of legacy_contact_user_id, instructions on public.account_legacy_contacts
   for each row execute function private.sync_tikora_legacy_contact_consent();
 
 create policy account_legacy_contacts_contact_read
