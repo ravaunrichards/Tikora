@@ -1,8 +1,8 @@
 "use strict";
 
-/** Backend feature module: messaging. Owns its route handlers and application-facing operations. */
+/** messaging backend feature: routes and application operations owned by this module. */
 async function handleMessaging(ctx){
- const {req,res,url,id,auth,env,fetcher,rest,rpc,edge,send,parse,bodyOf,crypto,jsonBody,uuidPattern}=ctx;
+ const {req,res,url,id,domainRole,auth,env,fetcher,rest,rpc,edge,send,parse,bodyOf,crypto,jsonBody,uuidPattern}=ctx;
  let result;
  if(domainRole==="messaging"){
    if(req.method==="GET"&&url.pathname==="/v1/conversations"){
