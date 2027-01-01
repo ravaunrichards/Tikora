@@ -12,7 +12,7 @@ const expected = [
   ['dashboard', ['overview', 'profile-views', 'system']],
   ['members', ['accounts', 'verification', 'livepro', 'appeals', 'trust-safety']],
   ['community', ['nightream', 'gifters', 'gifts']],
-  ['payments', ['payharbor', 'merchants', 'finance', 'recharge']],
+  ['payments', ['payharbor', 'merchants', 'finance', 'financial-leads', 'recharge']],
   ['administration', ['workforce', 'approvals', 'notifications', 'audit', 'hybrid']],
 ]
 
@@ -21,7 +21,7 @@ assert.ok(navMatch, 'Admin Centre destination registry must exist.')
 const destinations = new Set(
   [...navMatch[1].matchAll(/\['([^']+)','([^']+)','([^']+)'\]/g)].map((match) => match[1]),
 )
-assert.equal(destinations.size, 20, 'All 20 Admin Centre destinations must remain registered.')
+assert.equal(destinations.size, 21, 'All 21 Admin Centre destinations must remain registered.')
 
 const categoriesMatch = portal.match(/const navCategories=\[([\s\S]*?)\] as const/)
 assert.ok(categoriesMatch, 'Admin Centre category registry must exist.')
