@@ -96,7 +96,8 @@ export function resolveSupabaseDatabasePoolerUrl(env = process.env, options = {}
   const [, scheme, usernamePart, embeddedPasswordPart = '', hostPart, pathPart = '/postgres', queryPart = ''] = match
   // Allow the database password to be stored once as a dedicated Render secret.
   // This safely overrides any stale/incorrect password embedded in the saved URL.
-  const separatePassword = env[SUPABASE_DB_PASSWORD_ENV]
+  const hasPasswordOverride = Object.prototype.hasOwnProperty.call(options, 'passwordOverride')
+  const separatePassword = hasPasswordOverride ? options.passwordOverride : env[SUPABASE_DB_PASSWORD_ENV]
   const hasSeparatePassword = typeof separatePassword === 'string' && separatePassword.length > 0
   const passwordPart = hasSeparatePassword ? separatePassword : embeddedPasswordPart
   // SUPABASE_DB_PASSWORD is a raw secret, not a URL component: encode every
@@ -171,6 +172,22 @@ export function resolveSupabaseDatabasePoolerUrlCandidates(env = process.env) {
 
   if (hasSeparatePassword) {
     addCandidate(resolveSupabaseDatabasePoolerUrl(env, { passwordEncoding: 'raw' }), 'SUPABASE_DB_PASSWORD_RAW')
+
+    const trimmedPassword = separatePassword.trim()
+    if (trimmedPassword && trimmedPassword !== separatePassword) {
+      addCandidate(resolveSupabaseDatabasePoolerUrl(env, { passwordOverride: trimmedPassword, passwordEncoding: 'raw' }), 'SUPABASE_DB_PASSWORD_TRIMMED')
+    }
+
+    const hasOuterQuotes = trimmedPassword.length >= 2 &&
+      ((trimmedPassword.startsWith('"') && trimmedPassword.endsWith('"')) ||
+       (trimmedPassword.startsWith("'") && trimmedPassword.endsWith("'")))
+    if (hasOuterQuotes) {
+      addCandidate(resolveSupabaseDatabasePoolerUrl(env, {
+        passwordOverride: trimmedPassword.slice(1, -1),
+        passwordEncoding: 'raw',
+      }), 'SUPABASE_DB_PASSWORD_STRIPPED_QUOTES')
+    }
+
     addCandidate(resolveSupabaseDatabasePoolerUrl(env, { passwordEncoding: 'preserve-percent-escapes' }), 'SUPABASE_DB_PASSWORD_URL_ENCODED')
   }
 
@@ -354,6 +371,17 @@ async function main() {
     await run(process.execPath, [migrationMaterializer, '--out', cliWorkdir], repositoryRoot)
     await run(cliPath, ['--version'], cliWorkdir)
 
+    const rawDatabasePassword = process.env[SUPABASE_DB_PASSWORD_ENV]
+    const trimmedDatabasePassword = typeof rawDatabasePassword === 'string' ? rawDatabasePassword.trim() : ''
+    const hasSurroundingQuotes = trimmedDatabasePassword.length >= 2 &&
+      ((trimmedDatabasePassword.startsWith('"') && trimmedDatabasePassword.endsWith('"')) ||
+       (trimmedDatabasePassword.startsWith("'") && trimmedDatabasePassword.endsWith("'")))
+    console.log(JSON.stringify({
+      event: 'tikora_supabase_database_credential_candidates_prepared',
+      candidateSources: databaseCandidates.map((candidate) => candidate.source),
+      secretHasOuterWhitespace: typeof rawDatabasePassword === 'string' && rawDatabasePassword !== trimmedDatabasePassword,
+      secretHasSurroundingQuotes: hasSurroundingQuotes,
+    }))
     console.log('Checking current production migration history before any database write.')
     let authenticatedCredentialSource = null
     let lastDatabaseConnectionError = null
