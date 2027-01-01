@@ -15,9 +15,15 @@ const DEVICE_KEY = 'tikora:device-key:v1'
 const MAX_FILE_BYTES = 100 * 1024 * 1024
 const MAGIC = new Uint8Array([84, 75, 67, 76, 79, 85, 68, 1])
 
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const copy = new Uint8Array(bytes.byteLength)
+  copy.set(bytes)
+  return copy.buffer
+}
+
 async function digestHex(value: ArrayBuffer | Uint8Array): Promise<string> {
   const bytes = value instanceof Uint8Array ? value : new Uint8Array(value)
-  const digest = await crypto.subtle.digest('SHA-256', bytes)
+  const digest = await crypto.subtle.digest('SHA-256', toArrayBuffer(bytes))
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
@@ -41,7 +47,7 @@ function platform(): Device['platform'] {
 async function deriveBackupKey(passphrase: string, salt: Uint8Array): Promise<CryptoKey> {
   const material = await crypto.subtle.importKey('raw', new TextEncoder().encode(passphrase), 'PBKDF2', false, ['deriveKey'])
   return crypto.subtle.deriveKey(
-    { name: 'PBKDF2', salt, iterations: 310000, hash: 'SHA-256' },
+    { name: 'PBKDF2', salt: toArrayBuffer(salt), iterations: 310000, hash: 'SHA-256' },
     material,
     { name: 'AES-GCM', length: 256 },
     false,
@@ -54,13 +60,13 @@ async function encryptFile(file: File, passphrase: string): Promise<{ blob: Blob
   const iv = crypto.getRandomValues(new Uint8Array(12))
   const key = await deriveBackupKey(passphrase, salt)
   const plaintext = await file.arrayBuffer()
-  const ciphertext = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plaintext)
+  const ciphertext = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: toArrayBuffer(iv) }, key, plaintext)
   const output = new Uint8Array(MAGIC.length + salt.length + iv.length + ciphertext.byteLength)
   output.set(MAGIC, 0)
   output.set(salt, MAGIC.length)
   output.set(iv, MAGIC.length + salt.length)
   output.set(new Uint8Array(ciphertext), MAGIC.length + salt.length + iv.length)
-  return { blob: new Blob([output], { type: 'application/octet-stream' }), checksum: await digestHex(output) }
+  return { blob: new Blob([toArrayBuffer(output)], { type: 'application/octet-stream' }), checksum: await digestHex(output) }
 }
 
 async function decryptFile(blob: Blob, passphrase: string, mimeType: string): Promise<Blob> {
@@ -71,7 +77,7 @@ async function decryptFile(blob: Blob, passphrase: string, mimeType: string): Pr
   const iv = data.slice(MAGIC.length + 16, MAGIC.length + 28)
   const ciphertext = data.slice(MAGIC.length + 28)
   const key = await deriveBackupKey(passphrase, salt)
-  const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ciphertext)
+  const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: toArrayBuffer(iv) }, key, toArrayBuffer(ciphertext))
   return new Blob([plaintext], { type: mimeType || 'application/octet-stream' })
 }
 
@@ -149,11 +155,11 @@ export default function SettingsServicesCenter({ session, onNotify }: {
     }
   }, [userId])
 
+  const currentDeviceKey = useMemo(() => getDeviceKey(), [])
   useEffect(() => { void reload() }, [reload])
   useEffect(() => { void digestHex(new TextEncoder().encode(currentDeviceKey)).then(setCurrentDeviceHash) }, [currentDeviceKey])
 
   const cloudBytes = useMemo(() => files.reduce((total, file) => total + file.size_bytes, 0), [files])
-  const currentDeviceKey = useMemo(() => getDeviceKey(), [])
 
   async function createGroup() {
     if (!userId || !groupName.trim() || busy) return
