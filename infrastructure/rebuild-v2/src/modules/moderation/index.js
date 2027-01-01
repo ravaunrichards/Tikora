@@ -1,8 +1,8 @@
 "use strict";
 
-/** Backend feature module: moderation. Owns its route handlers and application-facing operations. */
+/** moderation backend feature: routes and application operations owned by this module. */
 async function handleModeration(ctx){
- const {req,res,url,id,auth,env,fetcher,rest,rpc,edge,send,parse,bodyOf,crypto,jsonBody,uuidPattern}=ctx;
+ const {req,res,url,id,domainRole,auth,env,fetcher,rest,rpc,edge,send,parse,bodyOf,crypto,jsonBody,uuidPattern}=ctx;
  let result;
  if(domainRole==="moderation"){
    if(req.method==="POST"&&url.pathname==="/v1/reports"){
