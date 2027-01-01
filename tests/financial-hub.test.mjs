@@ -28,6 +28,7 @@ test('TIKORA Financial customer hub and product-interest workflow remain integra
   assert.ok(migration.includes('public.is_tikora_admin()'));
   assert.ok(migration.includes('tikora_financial_interest_lead_events'));
   assert.ok(migration.includes('one_open_lead_per_product'));
+  for (const key of ["tap-to-pay","bill-payments","jamaica-mobile-topup","motor-insurance","accident-medical-coverage","savings-account","investment-market","personal-loan","auto-loan","mortgage","credit-card","bank-accounts","physical-digital-cards","card-replacement","rewards-points","refer-earn","tikora-loyalty","customer-feedback"]) assert.ok(migration.includes("'" + key + "'"), 'missing seeded financial product: ' + key);
   assert.ok(migration.includes('card data'));
   assert.ok(!hub.includes('name="TRN"'));
   assert.ok(hub.includes('Do not submit TRN'));
