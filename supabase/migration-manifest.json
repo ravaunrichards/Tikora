@@ -1567,6 +1567,13 @@
       "file": "253_TIKORA_Original_Gift_Catalogue_Branding.sql",
       "releaseNote": "Preserve gift IDs and coin prices while replacing the complete active gift catalogue with unique TIKORA names and removing third-party runtime artwork URLs.",
       "gitBlobSha1": "1ec1758f086c1211308d6fb8a9ba438892d17163"
+    },
+    {
+      "sequence": 254,
+      "version": "20270101024200",
+      "file": "254_Tikora_Financial_Hub_And_Interest_Leads.sql",
+      "releaseNote": "TIKORA Financial product catalogue, consent-based customer-interest CRM, administrator workflow and audited access controls.",
+      "gitBlobSha1": "1ee4bf00a8c209c5d30142759a9531d1c1675d87"
     }
   ]
 }
