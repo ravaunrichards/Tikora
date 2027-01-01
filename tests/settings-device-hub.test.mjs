@@ -31,7 +31,7 @@ test('Settings Hub makes unsupported Apple cloud, family group and remote-find c
 test('in-app accessibility preferences have real applied font, contrast and touch-target effects', () => {
   for (const key of ['fontScale', 'highContrast', 'largeTouchTargets']) assert.ok(privacy.includes(key))
   for (const selector of ['data-tikora-font-scale', 'data-tikora-high-contrast', 'data-tikora-large-touch-targets']) assert.ok(styles.includes(selector))
-  assert.ok(privacy.includes('settings-accessibility'))
+  assert.ok(privacy.includes("id: 'accessibility'"))
 })
 
 test('Settings Hub is wired into the existing settings screen and preserves existing account workflows', () => {
