@@ -14,6 +14,7 @@ import './premium-experience.css'
 import './device-compatibility.css'
 import './responsive-shell.css'
 import './full-page-layout-contract.css'
+import './mobile-touch-contract.css'
 
 initializeTikoraDeviceCompatibility()
 

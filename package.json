@@ -109,7 +109,9 @@
     "check:admin-navigation": "node scripts/check-admin-navigation.mjs",
     "check:tikora-studio": "node scripts/check-tikora-studio.mjs",
     "check:promote": "node scripts/check-tikora-promote.mjs",
-    "check:full-page-layout": "node scripts/check-full-page-layout.mjs"
+    "check:full-page-layout": "node scripts/check-full-page-layout.mjs",
+    "check:live-viewport": "node scripts/check-live-viewport.mjs",
+    "check:mobile-touch": "node scripts/check-mobile-touch-contract.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.121.0",
