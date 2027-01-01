@@ -19,7 +19,7 @@ test('Legacy Contact nomination requires explicit acceptance by the nominated ac
 })
 
 test('Legacy Contact consent never grants account access or automatic ownership transfer', () => {
-  assert.match(account, /does not grant account access, transfer ownership/)
+  assert.match(account, /Nomination and acceptance do not grant account access, transfer ownership/)
   assert.match(migration, /does not grant account access or authorize transfer/)
   assert.match(migration, /contact_accepted_at is not null/)
 })
