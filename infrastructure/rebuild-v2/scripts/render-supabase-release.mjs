@@ -97,10 +97,15 @@ export function resolveSupabaseDatabasePoolerUrl(env = process.env) {
   // Allow the database password to be stored once as a dedicated Render secret.
   // This safely overrides any stale/incorrect password embedded in the saved URL.
   const separatePassword = env[SUPABASE_DB_PASSWORD_ENV]
-  const passwordPart = typeof separatePassword === 'string' && separatePassword.length > 0
-    ? separatePassword
-    : embeddedPasswordPart
-  const encodedPassword = encodeURIComponent(passwordPart).replace(/%25([0-9a-f]{2})/gi, '%$1')
+  const hasSeparatePassword = typeof separatePassword === 'string' && separatePassword.length > 0
+  const passwordPart = hasSeparatePassword ? separatePassword : embeddedPasswordPart
+  // SUPABASE_DB_PASSWORD is a raw secret, not a URL component: encode every
+  // reserved character, including literal percent-escape-looking text such
+  // as "%40". Only preserve existing %XX escapes when the source is the
+  // password component already embedded in a PostgreSQL URL.
+  const encodedPassword = hasSeparatePassword
+    ? encodeURIComponent(passwordPart)
+    : encodeURIComponent(passwordPart).replace(/%25([0-9a-f]{2})/gi, '%$1')
   const candidate = scheme + usernamePart + ':' + encodedPassword + '@' + hostPart + pathPart + queryPart
   let parsed
   try {
