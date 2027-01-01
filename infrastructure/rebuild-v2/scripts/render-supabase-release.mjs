@@ -37,15 +37,29 @@ export async function assertDirectDatabaseIpv4Available(hostname, lookupIpv4 = r
 }
 
 export function resolveSupabaseDatabasePoolerUrl(env = process.env) {
-  // This backend service has historically been configured with the VITE_-prefixed
-  // key. The value is consumed only by this server-side release hook (never
-  // injected into the browser bundle); prefer the canonical server-side name.
-  const raw = [env[SUPABASE_DB_POOLER_URL_ENV], env.VITE_SUPABASE_DB_POOLER_URL]
-    .find((value) => typeof value === 'string' && value.trim() !== '')
+  // Keep the canonical server-side variable first. Existing TIKORA Render
+  // services also store connection strings under explicit connection-mode
+  // aliases. Prefer Session Pooler (IPv4, port 5432) for the persistent
+  // Render release/migration job, then the legacy generic VITE_ alias, and
+  // finally the direct aliases (which still undergo the IPv4 preflight).
+  // Transaction Pooler aliases are intentionally excluded: port 6543 is not
+  // suitable for this migration release path.
+  const configuredValues = [
+    env[SUPABASE_DB_POOLER_URL_ENV],
+    env.SUPABASE_DB_POOLER_URL_SESSION_POOLER,
+    env.SUPABASE_DB_POOLER_URL_SESSIONS_POOLER,
+    env.VITE_SUPABASE_DB_POOLER_URL_SESSION_POOLER,
+    env.VITE_SUPABASE_DB_POOLER_URL_SESSIONS_POOLER,
+    env.VITE_SUPABASE_DB_POOLER_URL,
+    env.SUPABASE_DB_POOLER_URL_DIRECT,
+    env.VITE_SUPABASE_DB_POOLER_URL_DIRECT,
+  ]
+  const raw = configuredValues.find((value) => typeof value === 'string' && value.trim() !== '')
   if (typeof raw !== 'string' || raw.trim() === '') {
     throw new Error(
-      SUPABASE_DB_POOLER_URL_ENV + ' (or VITE_SUPABASE_DB_POOLER_URL for existing Render configurations)' +
-      ' is required for Render production releases. Configure the Supabase database connection string for this project (direct with IPv4 add-on, or shared Session Pooler on port 5432). No database or function deployment was attempted.',
+      SUPABASE_DB_POOLER_URL_ENV +
+      ' (or the existing TIKORA *_SESSION_POOLER / *_SESSIONS_POOLER / *_DIRECT aliases)' +
+      ' is required for Render production releases. Configure this project\'s direct database URL (with IPv4 add-on) or shared Session Pooler URL (port 5432). No database or function deployment was attempted.',
     )
   }
 
