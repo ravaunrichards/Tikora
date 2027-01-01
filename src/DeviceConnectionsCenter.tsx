@@ -145,7 +145,7 @@ export default function DeviceConnectionsCenter({ onNotify }: { onNotify: (messa
       </section>
 
       <section className="device-battery-summary panel-card" aria-labelledby="device-battery-heading">
-        <header><div><span className="eyebrow">DEVICE STATUS</span><h2 id="device-battery-heading">Battery snapshot</h2><p>Current values reported by Android. Detailed usage graphs and battery-lifespan diagnostics may only exist in the manufacturer's Settings app.</p></div><button type="button" className="button button-soft" disabled={!nativeAvailable || batteryLoading} onClick={() => void refreshBattery()}>{batteryLoading ? 'Refreshing…' : 'Refresh'}</button></header>
+        <header><div><span className="eyebrow">DEVICE STATUS</span><h2 id="device-battery-heading">Battery snapshot</h2><p>Current values reported by Android. Open device Settings and select Battery for manufacturer-specific usage graphs and battery-lifespan information.</p></div><button type="button" className="button button-soft" disabled={!nativeAvailable || batteryLoading} onClick={() => void refreshBattery()}>{batteryLoading ? 'Refreshing…' : 'Refresh'}</button></header>
         {batteryError && <div className="device-connections-error" role="alert">{batteryError}</div>}
         {battery?.available ? <div className="device-battery-grid">
           <div><strong>{batteryText(battery.levelPercent, '%')}</strong><small>Remaining charge</small></div>
@@ -156,7 +156,7 @@ export default function DeviceConnectionsCenter({ onNotify }: { onNotify: (messa
           <div><strong>{batteryText(battery.currentMicroamps === null ? null : Math.round(battery.currentMicroamps / 1000), ' mA')}</strong><small>Instantaneous current</small></div>
         </div> : <p className="device-battery-unavailable">{nativeAvailable ? (batteryLoading ? 'Reading Android battery information…' : 'Battery telemetry is unavailable on this device.') : 'Battery telemetry is available only in the supported native Android app.'}</p>}
         <p className="device-battery-disclaimer">The reported condition (for example, good or overheat) is not a battery health/wear percentage. Unsupported measurements are shown as unavailable rather than estimated.</p>
-        <button type="button" className="button button-outline" disabled={!nativeAvailable || busySurface === 'battery_usage'} onClick={() => void openSurface('battery_usage', 'Battery and power settings')}>{busySurface === 'battery_usage' ? 'Opening…' : 'Open Android battery settings'}</button>
+        <button type="button" className="button button-outline" disabled={!nativeAvailable || busySurface === 'battery_usage'} onClick={() => void openSurface('battery_usage', 'Battery and power settings')}>{busySurface === 'battery_usage' ? 'Opening…' : 'Open device Settings for Battery details'}</button>
       </section>
 
       <label className="device-connections-search panel-card"><span>⌕</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Find SIM, roaming, Wi-Fi calling, hotspot, VPN…" aria-label="Search connection settings" />{search && <button type="button" onClick={() => setSearch('')} aria-label="Clear search">×</button>}</label>
