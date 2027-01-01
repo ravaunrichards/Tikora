@@ -4681,6 +4681,15 @@ function App() {
       notify('LIVE broadcasting is unavailable until the Tikora Supabase project and LiveKit provider are configured. No preview stream was started.')
       return
     }
+    // Ask for landscape during the Go LIVE tap itself. Browser support varies,
+    // so failure must never prevent the LIVE room from starting.
+    if (liveMode === 'Mobile gaming') {
+      void setTikoraLandscapeMode(true)
+        .then((enabled) => setLandscapeModeActive(enabled))
+        .catch(() => setLandscapeModeActive(false))
+    } else {
+      setLandscapeModeActive(false)
+    }
     setLiveConnectBusy(true)
     const diagnosticContext: TikoraLiveDiagnosticContext = { clientSessionId: crypto.randomUUID() }
     liveDiagnosticRef.current = diagnosticContext
@@ -4941,6 +4950,8 @@ function App() {
       }
     } catch (error) {
       recordTikoraLiveDiagnostic('go_live_failed', diagnosticContext, { stage: diagnosticStage, errorName: error instanceof Error ? error.name : 'UnknownError' })
+      await setTikoraLandscapeMode(false).catch(() => false)
+      setLandscapeModeActive(false)
       await liveVideoEffectsRef.current?.stop().catch(() => undefined)
       liveVideoEffectsRef.current = null
       if (connectedRoom) {
@@ -4997,6 +5008,8 @@ function App() {
       if (error) { notify('LIVE disconnected, but room status could not be updated: ' + error.message); return }
     }
     setBackendLiveRooms((current) => current.filter((item) => item.id !== currentRoom.id))
+    await setTikoraLandscapeMode(false).catch(() => false)
+    setLandscapeModeActive(false)
     await disconnectLiveMedia()
     setActiveRoom(null)
     setParticipants([])
@@ -5035,6 +5048,8 @@ function App() {
         else notify('Your local connection will close. Deploy manage-live-participant to also revoke any other active device session.')
       }
     }
+    await setTikoraLandscapeMode(false).catch(() => false)
+    setLandscapeModeActive(false)
     await disconnectLiveMedia()
     setActiveRoom(null)
     setParticipants([])
@@ -7787,7 +7802,7 @@ function App() {
         <PageHeading eyebrow="MORE · ACCOUNT PREFERENCES" title="Settings and Privacy" subtitle="Control how your profile, activity and Tikora notifications work." action={<button type="button" className="button button-soft" onClick={() => setScreen('more')}>← More</button>} />
         <SettingsDeviceHub onNavigate={(target) => setScreen(target)} onNotify={notify} />
         <AccountSwitcherPanel onAddAccount={switchAccount} onNotify={notify} />
-        <section className="panel-card" id="settings-personal-info">
+        <section className="panel-card">
           <div className="section-heading-row compact"><div><div className="eyebrow">ACCOUNT DETAILS</div><h2>Date of birth</h2></div><span className="period-chip">Private</span></div>
           <p className="studio-muted">Your date of birth is stored in your private TIKORA authentication account metadata and is not displayed on your public profile. It is used to calculate age eligibility for age-restricted features.</p>
           <label className="field-label" htmlFor="tikora-account-date-of-birth">Date of birth (Month / Day / Year)</label>
@@ -7854,7 +7869,7 @@ function App() {
           <p className="studio-muted">Understand how long you spend actively using Tikora. Set a daily limit, schedule breaks and choose a wind-down reminder.</p>
           <button type="button" className="button button-primary full-button" onClick={() => setScreen('screen-time')}>Manage Screen Time <span>→</span></button>
         </section>
-        <section className="panel-card" id="settings-account-security">
+        <section className="panel-card">
           <div className="section-heading-row compact"><div><div className="eyebrow">ACCOUNT MANAGEMENT</div><h2>Account Legacy &amp; account access</h2></div></div>
           <p className="studio-muted">Manage your legacy contact, switch accounts, deactivate your account or request permanent deletion.</p>
           <button type="button" className="button button-outline full-button" onClick={() => setScreen('account-legacy')}>Manage Account Legacy <span>→</span></button>
@@ -9051,7 +9066,7 @@ function App() {
       />
 
       {activeRoom && screen !== 'gamewave' && (
-        <div className="live-room-overlay">
+        <div className={activeRoom.mode === 'Mobile gaming' ? 'live-room-overlay is-gamewave-live' : 'live-room-overlay'}>
           <ScreenRenderBoundary
             key={activeRoom.id ?? 'active-live-room'}
             screen="LIVE room"
@@ -9095,8 +9110,14 @@ function App() {
               {battleWinner && <div className="victory-lap">🏆 {battleWinner} wins · Victory lap!</div>}
             </div>
           )}
-          <div className={'room-workspace' + (guestStageExpanded ? ' is-guest-stage-expanded' : '') + (!gameWaveChatVisible && activeRoom.mode === 'Mobile gaming' ? ' is-gamewave-chat-hidden' : '')}>
+          <div className={'room-workspace' + (activeRoom.mode === 'Mobile gaming' ? ' is-gamewave-live' : '') + (guestStageExpanded ? ' is-guest-stage-expanded' : '') + (!gameWaveChatVisible && activeRoom.mode === 'Mobile gaming' ? ' is-gamewave-chat-hidden' : '')}>
             <div className="room-stage-area">
+              {activeRoom.mode === 'Mobile gaming' && (
+                <div className="gamewave-orientation-hint" role="status">
+                  <strong>Landscape gameplay</strong>
+                  <span>Turn your phone sideways. Use the Landscape control below if your browser does not rotate automatically.</span>
+                </div>
+              )}
               {liveConnectionStatus === 'reconnecting' && <div className="live-connection-status" role="status">Connection interrupted · reconnecting your LIVE media…</div>}
               {liveConnectionStatus === 'disconnected' && liveKitRoom && <div className="live-connection-status live-connection-lost" role="alert">LIVE media disconnected · check your connection and rejoin.</div>}
               {activeGiftCelebration && <div className={'gift-celebration gift-celebration-' + (activeGiftCelebration.animationKey.replace(/[^a-z0-9-]/gi, '') || 'gift-pop')} aria-hidden="true">
@@ -9171,8 +9192,11 @@ function App() {
               <div className="room-control-bar">
                 <button className={muted ? 'room-control muted' : 'room-control'} onClick={() => void toggleLiveMicrophone()}><span>{muted ? '◌' : '♫'}</span><small>{muted ? 'Unmute' : 'Mute'}</small></button>
                 <button type="button" className="room-control room-control-recharge" onClick={openRechargeMini} aria-label="Recharge Tikora coins"><span><TikoraIcon3D name="coin" size={21} /></span><small>Recharge</small></button>
-                {activeRoom.mode === 'Mobile gaming' && activeRoom.canPublish
-                  ? <button className={screenShareActive ? 'room-control active' : 'room-control'} onClick={() => void toggleLiveScreenShare()} disabled={screenShareBusy}><span>{screenShareActive ? '■' : '▣'}</span><small>{screenShareBusy ? 'Starting…' : screenShareActive ? 'Stop sharing' : 'Share gameplay'}</small></button>
+                {activeRoom.mode === 'Mobile gaming'
+                  ? <>
+                      {activeRoom.canPublish && <button className={screenShareActive ? 'room-control active' : 'room-control'} onClick={() => void toggleLiveScreenShare()} disabled={screenShareBusy}><span>{screenShareActive ? '■' : '▣'}</span><small>{screenShareBusy ? 'Starting…' : screenShareActive ? 'Stop sharing' : 'Share gameplay'}</small></button>}
+                      <button type="button" className={landscapeModeActive ? 'room-control active' : 'room-control'} aria-pressed={landscapeModeActive} onClick={() => void toggleLiveLandscapeMode()}><span>▱</span><small>{landscapeModeActive ? 'Unlock' : 'Landscape'}</small></button>
+                    </>
                   : activeRoom.mode === 'Camera' && activeRoom.canPublish
                     ? <>
                       <button className={cameraOff ? 'room-control muted' : 'room-control'} onClick={() => void toggleLiveCamera()}><span>{cameraOff ? '◉' : '▣'}</span><small>{cameraOff ? 'Camera off' : 'Camera'}</small></button>

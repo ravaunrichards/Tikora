@@ -274,7 +274,7 @@ export default function TikoraLiveVideoStage({
     <div className={"tikora-live-stage" + (mode === 'Audio only' ? " tikora-live-audio-stage" : "")} data-mode={mode}>
       {showHostStage && (
         <section
-          className={'tikora-live-host-stage arrangement-' + arrangementClass}
+          className={'tikora-live-host-stage arrangement-' + arrangementClass + (hostParticipants.length === 1 ? ' is-single-host' : '')}
           data-arrangement={resolvedArrangement}
           aria-label="Host and co-host video stage"
         >

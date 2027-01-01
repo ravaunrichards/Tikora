@@ -5017,3 +5017,263 @@ kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(190,203,255,.1
     animation: none !important;
   }
 }
+
+ 
+/* Game LIVE uses a landscape-first stage without changing Camera or Audio LIVE. */
+.live-room-overlay.is-gamewave-live .tikora-live-stage {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  max-height: none;
+  overflow: hidden;
+}
+.live-room-overlay.is-gamewave-live .tikora-live-video {
+  object-fit: contain;
+  object-position: center;
+}
+.live-room-overlay.is-gamewave-live .tikora-live-host-stage,
+.live-room-overlay.is-gamewave-live .tikora-live-guest-grid {
+  min-width: 0;
+  min-height: 0;
+  grid-auto-rows: minmax(0, 1fr);
+}
+.live-room-overlay.is-gamewave-live .tikora-live-host-stage.is-single-host {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+.live-room-overlay.is-gamewave-live .tikora-live-video-tile {
+  min-width: 0;
+  min-height: 0;
+}
+.gamewave-orientation-hint {
+  display: none;
+}
+.live-room-overlay.is-gamewave-live .room-control-bar {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
+  scrollbar-width: thin;
+}
+.live-room-overlay.is-gamewave-live .room-control {
+  flex: 0 0 auto;
+  min-width: 64px;
+  min-height: 48px;
+  padding: 5px 8px;
+  touch-action: manipulation;
+}
+.live-room-overlay.is-gamewave-live .room-chat-messages {
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+@media (max-width: 680px) {
+  .live-room-overlay.is-gamewave-live .room-workspace {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .live-room-overlay.is-gamewave-live .room-stage-area {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    padding: 7px;
+  }
+  .live-room-overlay.is-gamewave-live .tikora-live-stage {
+    flex: 0 1 auto;
+    width: 100%;
+    height: clamp(150px, 56.25vw, 42dvh);
+    min-height: 0;
+    max-height: 42dvh;
+    aspect-ratio: 16 / 9;
+    padding: 6px;
+    gap: 6px;
+  }
+  .live-room-overlay.is-gamewave-live .tikora-live-host-stage,
+  .live-room-overlay.is-gamewave-live .tikora-live-guest-grid {
+    grid-auto-rows: minmax(0, 1fr);
+    min-height: 0;
+  }
+  .live-room-overlay.is-gamewave-live .tikora-live-video-tile {
+    min-height: 0;
+  }
+  .live-room-overlay.is-gamewave-live .room-control-bar {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 7px;
+    max-width: 100%;
+    padding: 7px 2px max(6px, env(safe-area-inset-bottom, 0px));
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
+  }
+  .live-room-overlay.is-gamewave-live .room-control {
+    flex: 0 0 auto;
+    min-width: 68px;
+    min-height: 50px;
+    padding: 6px 8px;
+  }
+  .live-room-overlay.is-gamewave-live .room-control small {
+    font-size: 8px;
+  }
+  .live-room-overlay.is-gamewave-live .room-chat {
+    display: flex;
+    flex: 1 1 0;
+    width: 100%;
+    min-width: 0;
+    min-height: 104px;
+    max-height: none;
+    overflow: hidden;
+    border-top: 1px solid rgba(190,203,255,.10);
+    border-left: 0;
+  }
+  .live-room-overlay.is-gamewave-live .room-chat-messages {
+    flex: 1 1 0;
+    min-height: 0;
+    max-height: none;
+    padding: 8px 11px;
+  }
+  .live-room-overlay.is-gamewave-live .room-chat-compose,
+  .live-room-overlay.is-gamewave-live .room-chat-bottom {
+    flex: 0 0 auto;
+  }
+  .live-room-overlay.is-gamewave-live .gamewave-orientation-hint {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    gap: 2px;
+    padding: 7px 10px;
+    border: 1px solid rgba(246,200,106,.22);
+    border-radius: 10px;
+    background: rgba(246,200,106,.06);
+    color: #f8e2b0;
+    font-size: 10px;
+    line-height: 1.35;
+  }
+  .live-room-overlay.is-gamewave-live .gamewave-orientation-hint span {
+    color: #aeb8d1;
+    font-size: 9px;
+  }
+  .live-room-overlay.is-gamewave-live .gamewave-dock {
+    right: max(8px, env(safe-area-inset-right));
+    left: auto;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    width: min(420px, calc(100vw - 16px));
+    max-width: calc(100vw - 16px);
+    max-height: min(62dvh, 520px);
+    margin: 0;
+    transform: none;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+  }
+  .live-room-overlay.is-gamewave-live .gamewave-dock.is-collapsed {
+    min-width: 190px;
+  }
+}
+@media (max-width: 900px) and (orientation: landscape) {
+  .live-room-overlay.is-gamewave-live .room-workspace {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(190px, 29vw);
+    grid-template-rows: minmax(0, 1fr);
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .live-room-overlay.is-gamewave-live .room-stage-area {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    padding: 6px;
+  }
+  .live-room-overlay.is-gamewave-live .tikora-live-stage {
+    flex: 1 1 0;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    aspect-ratio: auto;
+    padding: 5px;
+  }
+  .live-room-overlay.is-gamewave-live .tikora-live-host-stage,
+  .live-room-overlay.is-gamewave-live .tikora-live-guest-grid {
+    min-height: 0;
+    grid-auto-rows: minmax(0, 1fr);
+  }
+  .live-room-overlay.is-gamewave-live .room-control-bar {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 5px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 5px 2px max(4px, env(safe-area-inset-bottom, 0px));
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
+  }
+  .live-room-overlay.is-gamewave-live .room-control {
+    min-width: 62px;
+    min-height: 44px;
+  }
+  .live-room-overlay.is-gamewave-live .room-chat {
+    display: flex;
+    flex: 1 1 0;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    max-height: none;
+    overflow: hidden;
+    border-top: 0;
+    border-left: 1px solid rgba(190,203,255,.10);
+  }
+  .live-room-overlay.is-gamewave-live .room-chat-messages {
+    flex: 1 1 0;
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+  }
+  .live-room-overlay.is-gamewave-live .gamewave-orientation-hint {
+    display: none;
+  }
+  .live-room-overlay.is-gamewave-live .gamewave-dock {
+    right: auto;
+    left: 8px;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    width: min(360px, calc(100vw - 16px));
+    max-width: calc(100vw - 16px);
+    max-height: min(52dvh, 360px);
+    transform: none;
+  }
+}
+@media (max-width: 390px) and (orientation: portrait) {
+  .live-room-overlay.is-gamewave-live .tikora-live-stage {
+    height: clamp(140px, 56.25vw, 39dvh);
+    max-height: 39dvh;
+  }
+  .live-room-overlay.is-gamewave-live .room-control {
+    min-width: 66px;
+  }
+}
+
+@media (max-width: 900px) and (orientation: landscape) {
+  .live-room-overlay.is-gamewave-live .room-workspace.is-gamewave-chat-hidden {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
