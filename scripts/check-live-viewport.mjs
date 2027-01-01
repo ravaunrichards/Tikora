@@ -48,6 +48,7 @@ for (const snippet of [
 assert.ok(stage.includes("hostParticipants.length === 1 ? ' is-single-host'"), 'A single gameplay host must use the full-width stage.')
 assert.ok(gameWaveStyles.includes('touch-action: pan-y;'), 'GameWave dock must support one-finger vertical scrolling.')
 assert.ok(gameWaveStyles.includes('min-height: 44px;'), 'GameWave controls must provide touch-friendly tap targets.')
+assert.ok((app.match(/await setTikoraLandscapeMode\(false\)\.catch\(\(\) => false\)/g) ?? []).length >= 2, 'Leaving or ending LIVE must release the screen orientation lock.')
 
 assert.equal(packageJson.scripts['check:live-viewport'], 'node scripts/check-live-viewport.mjs')
 assert.ok(workflow.includes('npm run check:live-viewport'), 'CI must execute LIVE viewport regression checks')
