@@ -1588,6 +1588,13 @@
       "file": "256_Legacy_Contact_Consent.sql",
       "releaseNote": "Require explicit consent from a nominated Legacy Contact; preserve the separate legal/account review process.",
       "gitBlobSha1": "19821103a34a0979a403b7ee2c53f363468062e3"
+    },
+    {
+      "sequence": 257,
+      "version": "20270101084500",
+      "file": "257_Settings_Service_Notifications.sql",
+      "releaseNote": "Notify users about Family invitations/responses and Legacy Contact nominations/responses through the existing in-app notification centre.",
+      "gitBlobSha1": "dd1282c8a9d9830390651f72eb488906d093f4e8"
     }
   ]
 }

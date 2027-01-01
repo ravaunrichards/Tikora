@@ -21,7 +21,7 @@ This is encrypted file storage, not an automatic full-device backup, iCloud/Clou
 
 - One active family group per account owner.
 - Existing TIKORA users can be invited by username.
-- Invitations are pending for seven days and do not add a member until the invited account explicitly accepts.
+- Invitations are pending for seven days, create an in-app notification for the invited account and do not add a member until the invited account explicitly accepts. Owners receive an in-app notification when an invitation is accepted or declined.
 - Roles: owner, guardian, child/supervised, member.
 - The owner can set a child member's supervision preference and daily app-use limit (1–1,440 minutes).
 - RLS limits group membership, invitations and supervision controls to participants and the group owner.
@@ -43,7 +43,7 @@ Removing a device from the TIKORA registry does not remotely revoke its operatin
 ## Existing settings preserved
 
 - Personal information and sign-in/security remain in the existing account and authentication screens.
-- Legacy Contact nominations now require explicit acceptance by the nominated TIKORA account. Acceptance does not grant account access, transfer ownership, authorize withdrawals or trigger automatic memorialization; any future action remains subject to a separate identity and legal review.
+- Legacy Contact nominations now create an in-app notification and require explicit acceptance by the nominated TIKORA account. Owners receive an in-app notification when the contact accepts or declines. Acceptance does not grant account access, transfer ownership, authorize withdrawals or trigger automatic memorialization; any future action remains subject to a separate identity and legal review.
 - Payments and billing open the existing TIKORA Wallet and payment-provider workflows.
 - Shipping addresses and orders open the existing Marketplace buyer centre.
 - Mobile/SIM, battery, display, accessibility and emergency controls use Android system settings where supported. Carrier and OS restrictions still apply.
