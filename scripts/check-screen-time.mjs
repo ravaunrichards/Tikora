@@ -7,7 +7,7 @@ const helpers = readFileSync(new URL('../src/lib/screen-time.ts', import.meta.ur
 const styles = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8')
 const docs = readFileSync(new URL('../docs/SCREEN_TIME.md', import.meta.url), 'utf8')
 
-assert.match(app, /import ScreenTime from '\.\/ScreenTime'/, 'Screen Time component must be imported')
+assert.match(app, /import \{[^}]*ScreenTime[^}]*\} from '\.\/modules\/platform'/, 'Screen Time must be imported through the platform feature public API')
 assert.match(app, /'screen-time'/, 'Screen Time must have a dedicated route')
 assert.match(app, /<ScreenTime open=\{screen === 'screen-time'\}/, 'tracker must remain mounted while navigating')
 assert.match(app, /Manage Screen Time/, 'Settings must expose the Screen Time entry point')
