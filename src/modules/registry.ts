@@ -105,7 +105,7 @@ export const FEATURE_MODULES = [
     id: "platform",
     title: "Platform shell & device services",
     responsibility: "Navigation shell, application settings, device capabilities, help and shared platform UI.",
-    screens: ["faq", "more", "settings", "settings-services", "modes-routines", "screen-time", "network", "connections"],
+    screens: ["faq", "more", "settings", "settings-services", "modes-routines", "screen-time", "network"],
     dependencies: ["identity", "notifications"],
     implementationStatus: "compatibility-facade",
     legacyImplementationFiles: ["src/ScreenRenderBoundary.tsx", "src/NavigationAccordion.tsx", "src/Tikora3DModelViewer.tsx", "src/Faq.tsx", "src/ScreenTime.tsx", "src/SettingsPrivacyCenter.tsx", "src/SettingsDeviceHub.tsx", "src/SettingsServicesCenter.tsx", "src/DeviceConnectionsCenter.tsx", "src/ModesRoutinesCenter.tsx", "src/TikoraNetworkFeature.tsx", "src/TikoraIcon3D.tsx"],
