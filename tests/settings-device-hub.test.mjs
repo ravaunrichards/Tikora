@@ -22,10 +22,11 @@ test('Settings Device Hub lists the requested account, payments, mobile, battery
 })
 
 test('Settings Hub makes unsupported Apple cloud, family group and remote-find capabilities explicit', () => {
-  assert.match(hub, /iCloud\/CloudKit account linking and backup are not configured/)
-  assert.match(hub, /Family groups, guardian roles, supervised accounts and shared family storage are not active/)
-  assert.match(hub, /does not yet provide a remote device registry/)
-  assert.match(hub, /not represented as active services/)
+  assert.match(hub, /Native Apple iCloud\/CloudKit account linking still requires an Apple-native target and entitlement/)
+  assert.match(hub, /TIKORA Cloud Files/)
+  assert.match(hub, /Create a TIKORA Family group, invite members and manage guardian\/child membership/)
+  assert.match(hub, /Register devices, optionally share a one-time location/)
+  assert.match(hub, /iCloud\/CloudKit remains Apple-entitlement dependent/)
 })
 
 test('in-app accessibility preferences have real applied font, contrast and touch-target effects', () => {
