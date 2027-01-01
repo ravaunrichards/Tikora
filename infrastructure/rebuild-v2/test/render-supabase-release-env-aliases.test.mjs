@@ -60,3 +60,20 @@ test('transaction-mode variables are not selected for the migration release path
     /is required for Render production releases/,
   )
 })
+
+
+test('dedicated SUPABASE_DB_PASSWORD overrides a stale embedded password and safely encodes reserved characters', () => {
+  const passwordlessSessionUrl = 'postgresql://postgres.' + projectRef + '@aws-1-ca-central-1.pooler.supabase.com:5432/postgres?sslmode=require'
+  assert.equal(resolveSupabaseDatabasePoolerUrl({
+    SUPABASE_DB_POOLER_URL_SESSIONS_POOLER: passwordlessSessionUrl,
+    SUPABASE_DB_PASSWORD: 'correct horse @#:/? password',
+  }), 'postgresql://postgres.' + projectRef + ':correct%20horse%20%40%23%3A%2F%3F%20password@aws-1-ca-central-1.pooler.supabase.com:5432/postgres?sslmode=require')
+})
+
+test('dedicated SUPABASE_DB_PASSWORD replaces an incorrect password already embedded in the Session Pooler URL', () => {
+  const staleUrl = 'postgresql://postgres.' + projectRef + ':old-password@aws-1-ca-central-1.pooler.supabase.com:5432/postgres'
+  assert.equal(resolveSupabaseDatabasePoolerUrl({
+    SUPABASE_DB_POOLER_URL_SESSIONS_POOLER: staleUrl,
+    SUPABASE_DB_PASSWORD: 'new-password',
+  }), 'postgresql://postgres.' + projectRef + ':new-password@aws-1-ca-central-1.pooler.supabase.com:5432/postgres')
+})
