@@ -36,7 +36,7 @@ const groups: HubGroup[] = [
     entries: [
       { title: 'Personal information', description: 'Review your private profile information and date of birth.', action: { kind: 'anchor', id: 'settings-personal-info' }, status: 'Available', statusTone: 'available' },
       { title: 'Sign-in & security', description: 'Manage account access, account switching, deactivation and deletion.', action: { kind: 'anchor', id: 'settings-account-security' }, status: 'Available', statusTone: 'available' },
-      { title: 'Legacy contact', description: 'Nominate or update a TIKORA contact for a separately reviewed account-continuity process.', action: { kind: 'screen', screen: 'account-legacy' }, status: 'Available', statusTone: 'available' },
+      { title: 'Legacy contact', description: 'Nominate a TIKORA contact and require their explicit acceptance before a separate identity and legal review. Acceptance does not grant account access.', action: { kind: 'screen', screen: 'account-legacy' }, status: 'Available', statusTone: 'available' },
     ],
   },
   {
