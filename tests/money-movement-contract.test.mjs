@@ -60,8 +60,8 @@ test('TIKORA navigation exposes the full-page TIKORA Financial feature', async (
   const page = await read('src/MoneyMovementCenter.tsx');
   assert.match(app, /id: 'money-movement', icon: 'wallet', label: 'TIKORA Financial'/);
   assert.match(app, /screen === 'money-movement' &&/);
-  assert.match(page, /<h1>PayHarbor<\/h1>/);
-  assert.match(page, /Your Money\. Your Harbor\./);
+  assert.match(page, /<h1>TIKORA Financial<\/h1>/);
+  assert.match(page, /Your money\. Your lifestyle\. Your future\./);
   assert.match(page, /paypal-money-in-create/);
   assert.match(page, /money_movement_send_internal/);
   assert.match(page, /paypal-payout/);
