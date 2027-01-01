@@ -33,8 +33,9 @@ function makeServer(options={}){
   const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   const handler=featureModules[domainRole];
   if(!handler)return send(res,404,{error:"route_not_found",service:domainRole,requestId:id},id);
-  const result=await handler({req,res,url,id,domainRole,auth,env,fetcher,rest,rpc,edge,send,parse,bodyOf,crypto,jsonBody,uuidPattern});
-  return result||send(res,404,{error:"route_not_found",service:domainRole,requestId:id},id);
+  await handler({req,res,url,id,domainRole,auth,env,fetcher,rest,rpc,edge,send,parse,bodyOf,crypto,jsonBody,uuidPattern});
+  if(res.writableEnded)return;
+  return send(res,404,{error:"route_not_found",service:domainRole,requestId:id},id);
  }
  async function gateway(req,res,url,id){
   if(req.method==="GET"&&url.pathname==="/v1/platform/status"){
