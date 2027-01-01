@@ -2,7 +2,7 @@ import { registeredFeatureScreens, type ScreenId } from './modules/registry'
 import { Avatar, ProfileAvatar, ProfileLayoutStudio, DEFAULT_PROFILE_LAYOUT, isProfileLayoutId, type ProfileLayoutId, YourQrCode, AccountLegacyCenter, AccountSecurityCenter, MonetizationCenter, VerificationCenter, VerifiedCreatorMark, AccountSwitcherPanel, ProfileViewsCenter, ProfileViewTracker, VerificationMembershipCenter } from './modules/identity'
 import { Stories, DiscoveryHub } from './modules/social'
 import { TikTokStyleCreateMark, CreationMenu, FanClub, MediaPublishingStudio, ShortDrama, LeadBroadcastFeature } from './modules/creator'
-import { TikoraLiveVideoStage, GameWaveDock, GiftGallery, Rankings, LiveOperationsCenter, VideoGiftTray, LiveGiftEffect, LiveRewardDrops, MeetWave, TikoraGameWaveFeature, StreamBayFeature } from './modules/live'
+import { type RoomLayout, type GuestLayoutSettings, type CoHostArrangement, type LiveVideoQuality, arrangementFromDatabase, liveModeFromDatabase, audienceFromDatabase, videoQualityFromDatabase, layoutFromDatabase, defaultGuestLayoutSettings, mergeGuestLayoutSettings, guestSeatCapacityForLayout, TikoraLiveVideoStage, GameWaveDock, GiftGallery, Rankings, LiveOperationsCenter, VideoGiftTray, LiveGiftEffect, LiveRewardDrops, MeetWave, TikoraGameWaveFeature, StreamBayFeature } from './modules/live'
 import { getMessageMediaType, InboxTools, defaultInboxPreferences, playInboxAlertTone, type InboxPreferences, MessagesComposer, CallCenter, GroupCallCenter, PhoneCenter, CalendarCenter, ContactsCenter, GroupMessagingCenter } from './modules/messaging'
 import { resolveTikoraEffectFilter, OfflineVideos, AudioLibrary, AudioAssetAdmin, TikoraVisionFeature, TikoraThemesFeature, MediaPlayer, MediaVideoEditor, MediaPhotoEditor, WallpaperHomeScreen, applyTikoraSavedAppearance } from './modules/media'
 import { CommerceWorkspace, type CommerceScreen, WalletTopUp, MoneyMovementCenter, TikoraWalletCenter } from './modules/commerce'
@@ -53,7 +53,7 @@ const MarketplaceApp = lazy(loadMarketplace)
 setMarketplaceSupabaseClient(supabase as any)
 import { tikoraApi, refreshTikoraAccessToken } from './lib/api'
 import { recordTikoraLiveDiagnostic, type TikoraLiveDiagnosticContext } from './lib/system-diagnostics'
-import { connectToTikoraRoom, enableTikoraPublisherMedia, startTikoraScreenShare, stopTikoraScreenShare, flipTikoraCamera, setTikoraLandscapeMode, startTikoraLiveVideoEffects, findTikoraLiveRemoteParticipant, getTikoraLiveParticipantUserId, type TikoraLiveVideoEffects, type TikoraVideoQuality, type TikoraLiveMode } from './lib/livekit'
+import { connectToTikoraRoom, enableTikoraPublisherMedia, startTikoraScreenShare, stopTikoraScreenShare, flipTikoraCamera, setTikoraLandscapeMode, startTikoraLiveVideoEffects, findTikoraLiveRemoteParticipant, getTikoraLiveParticipantUserId, type TikoraLiveVideoEffects, type TikoraLiveMode } from './lib/livekit'
 import { playTikoraGiftSound, prepareGiftAudio } from './lib/gift-sounds'
 import { playPreferredAudio } from './lib/audio-assets'
 const MixWaveFeature = lazy(loadMixWaveFeature)
@@ -81,40 +81,12 @@ const immersiveScreens: ReadonlySet<Screen> = new Set([
 const sessionRequiredScreens = new Set<Screen>(['meetwave', 'gamewave', 'mixwave', 'mixwave-chat', 'music-studio', 'streambay', 'academy', 'recharge', 'settings-services', 'network', 'vision', 'money-movement', 'wallet', 'nightream', 'lead-broadcast', 'marketplace', 'buyer-centre', 'seller-centre', 'business-commerce', 'services-marketplace', 'commerce-orders', 'tikpoint-pos', 'pos-checkout', 'pos-inventory', 'pos-sales', 'pos-customers', 'pos-reports', 'nexora', 'lensewave', 'pixelwave'])
 
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
-type LiveVideoQuality = TikoraVideoQuality
-type RoomLayout = (typeof multiGuestLayouts)[number]['name']
-type AudioOnlyGuestLayout = 'Round Seat' | 'Grid Seat'
-type GuestLayoutSettings = { seatCapacity: number; seatsLocked: boolean; showParticipantNames: boolean; circularAudioSeats: boolean }
-const defaultGuestLayoutSettings = Object.fromEntries(multiGuestLayouts.map((item) => [item.name, {
-  seatCapacity: item.slots, seatsLocked: false, showParticipantNames: true, circularAudioSeats: true,
-}])) as Record<RoomLayout, GuestLayoutSettings>
-function mergeGuestLayoutSettings(value: unknown): Record<RoomLayout, GuestLayoutSettings> {
-  const merged = { ...defaultGuestLayoutSettings }
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return merged
-  const source = value as Record<string, unknown>
-  for (const item of multiGuestLayouts) {
-    const candidate = source[item.name]
-    if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) continue
-    const settings = candidate as Record<string, unknown>
-    const maxSeats = item.slots
-    merged[item.name] = {
-      seatCapacity: typeof settings.seatCapacity === 'number' && Number.isInteger(settings.seatCapacity)
-        ? Math.max(1, Math.min(maxSeats, settings.seatCapacity)) : merged[item.name].seatCapacity,
-      seatsLocked: typeof settings.seatsLocked === 'boolean' ? settings.seatsLocked : merged[item.name].seatsLocked,
-      showParticipantNames: typeof settings.showParticipantNames === 'boolean' ? settings.showParticipantNames : merged[item.name].showParticipantNames,
-      circularAudioSeats: typeof settings.circularAudioSeats === 'boolean' ? settings.circularAudioSeats : merged[item.name].circularAudioSeats,
-    }
-  }
-  return merged
-}
 
-function guestSeatCapacityForLayout(layout: RoomLayout, settings: Record<RoomLayout, GuestLayoutSettings>, globalLimit: number): number {
-  const layoutMaximum = multiGuestLayouts.find((item) => item.name === layout)?.slots ?? 1
-  const configuredCapacity = settings[layout]?.seatCapacity ?? layoutMaximum
-  return Math.max(1, Math.min(layoutMaximum, globalLimit, configuredCapacity))
-}
+
+type AudioOnlyGuestLayout = 'Round Seat' | 'Grid Seat'
+
 type Team = 'a' | 'b'
-type CoHostArrangement = 'Duo' | 'Trio' | 'Squad' | 'Team 2v2'
+
 type LeagueTierId = 'A' | 'B' | 'C' | 'D'
 type CoHostInvite = { creator: Creator; team: Team; status: 'pending' | 'accepted' | 'declined' | 'expired'; invitationId?: string; direction?: 'incoming' | 'outgoing'; roomId?: string }
 type GuestInvite = { creator: Creator; invitationId: string; roomId: string; roomName: string; roomTitle: string; mode: LiveMode; audience: 'public' | 'followers' | 'private'; status: 'pending' | 'accepted' | 'declined' | 'expired' | 'cancelled'; direction: 'incoming' | 'outgoing'; expiresAt: string }
@@ -314,27 +286,6 @@ const menuCategories: NavigationAccordionCategory[] = menuCategoryDefinitions.ma
 }))
 
 const enigmaAvatarReference = '/assets/library/avatars/enigma-avatar.png'
-
-function arrangementFromDatabase(value: string | null | undefined): CoHostArrangement {
-  return value === 'Trio' || value === 'Squad' || value === 'Team 2v2' ? value : 'Duo'
-}
-
-function liveModeFromDatabase(value: string | null | undefined): TikoraLiveMode {
-  return value === 'audio_only' || value === 'mobile_gaming' ? value : 'camera'
-}
-
-function audienceFromDatabase(value: string | null | undefined): 'public' | 'followers' | 'private' {
-  return value === 'public' || value === 'followers' ? value : 'private'
-}
-
-function videoQualityFromDatabase(value: string | null | undefined): LiveVideoQuality {
-  return value === 'Standard' || value === 'High' ? value : 'Auto'
-}
-
-function layoutFromDatabase(value: string | null | undefined): RoomLayout {
-  const normalized = (value ?? 'Fluid Grid').replace(/_/g, ' ').toLowerCase()
-  return multiGuestLayouts.find((option) => option.name.toLowerCase() === normalized)?.name ?? 'Fluid Grid'
-}
 
 const creatorEffects = [
   { name: 'Cute Hearts', category: 'Trending', icon: '💗', detail: 'Soft heart overlays' },

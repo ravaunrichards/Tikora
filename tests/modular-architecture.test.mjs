@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
-const registry=fs.readFileSync('src/modules/registry.ts','utf8'),app=fs.readFileSync('src/App.tsx','utf8'),identity=fs.readFileSync('src/modules/identity/index.ts','utf8'),messaging=fs.readFileSync('src/modules/messaging/index.ts','utf8'),media=fs.readFileSync('src/modules/media/index.ts','utf8')
+const registry=fs.readFileSync('src/modules/registry.ts','utf8'),app=fs.readFileSync('src/App.tsx','utf8'),identity=fs.readFileSync('src/modules/identity/index.ts','utf8'),messaging=fs.readFileSync('src/modules/messaging/index.ts','utf8'),media=fs.readFileSync('src/modules/media/index.ts','utf8'),live=fs.readFileSync('src/modules/live/index.ts','utf8')
 test('feature ownership registry covers all existing routes exactly once',()=>{
  const modules=[...registry.matchAll(/\{\s*id:\s*"([^"]+)"([\s\S]*?)\n  \}/g)]
  const screens=modules.flatMap(([, ,block])=>{const m=block.match(/screens:\s*\[([^\]]*)\]/);return m?[...m[1].matchAll(/"([^"]+)"/g)].map(x=>x[1]):[]})
@@ -35,4 +35,13 @@ test('pure message and media support logic is owned by its feature modules',()=>
  assert.match(media,/export \{ resolveTikoraEffectFilter \} from '\.\/effects'/)
  assert.doesNotMatch(app,/function getMessageMediaType\(/)
  assert.doesNotMatch(app,/function resolveTikoraEffectFilter\(/)
+})
+
+test('LIVE owns room settings, database mappers and related domain types',()=>{
+ for(const file of ['types.ts','database-mappers.ts','guest-layout-settings.ts'])assert.ok(fs.existsSync('src/modules/live/'+file))
+ assert.match(live,/database-mappers/)
+ assert.match(live,/guest-layout-settings/)
+ assert.match(live,/export type \{ RoomLayout, LiveVideoQuality, CoHostArrangement, GuestLayoutSettings \} from '\.\/types'/)
+ assert.doesNotMatch(app,/function arrangementFromDatabase\(/)
+ assert.doesNotMatch(app,/function mergeGuestLayoutSettings\(/)
 })

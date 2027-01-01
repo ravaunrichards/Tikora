@@ -51,6 +51,7 @@ export const FEATURE_MODULES = [
     dependencies: ["identity", "messaging", "notifications", "media", "commerce"],
     implementationStatus: "compatibility-facade",
     legacyImplementationFiles: ["src/TikoraLiveVideoStage.tsx", "src/GameWaveDock.tsx", "src/LiveOperationsCenter.tsx", "src/GiftGallery.tsx", "src/Rankings.tsx", "src/VideoGiftTray.tsx", "src/LiveGiftEffect.tsx", "src/LiveRewardDrops.tsx", "src/MeetWave.tsx", "src/TikoraGameWaveFeature.tsx", "src/StreamBayFeature.tsx"],
+    ownedSupportFiles: ["src/modules/live/types.ts", "src/modules/live/database-mappers.ts", "src/modules/live/guest-layout-settings.ts"],
   },
   {
     id: "messaging",
