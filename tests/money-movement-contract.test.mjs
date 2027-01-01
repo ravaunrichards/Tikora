@@ -61,8 +61,8 @@ test('PayHarbor navigation exposes the full-page money movement feature', async 
   assert.match(app, /id: 'money-movement', icon: 'wallet', label: 'PayHarbor'/);
   assert.match(app, /screen === 'money-movement' &&/);
   // PayHarbor is the intentionally restored product brand; the old TIKORA Financial heading is obsolete.
-  assert.match(page, /<h1>PayHarbor<\\/h1>/);
-  assert.match(page, /Your money\\. Your lifestyle\\. Your future\\./);
+  assert.ok(page.includes('<h1>PayHarbor</h1>'));
+  assert.ok(page.includes('Your money. Your lifestyle. Your future.'));
   assert.match(page, /paypal-money-in-create/);
   assert.match(page, /money_movement_send_internal/);
   assert.match(page, /paypal-payout/);
