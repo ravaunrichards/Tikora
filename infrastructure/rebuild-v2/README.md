@@ -88,3 +88,7 @@ The runtime now supports an explicit `SERVICE_ROLES` allowlist for a grouped dom
 The gateway overwrites `x-tikora-domain-role` for every forwarded request. The grouped process checks the role against its configured allowlist before entering any domain handler. The gateway health endpoint probes unique target URLs once but still reports each logical role separately.
 
 This code change does not itself consolidate Render services. Keep all existing services running until a reviewed cutover and rollback plan are approved. Live, Media, Identity, Commerce, Admin, API Gateway, and the backend release runner remain separate in the initial target, for eight total V2 backend/release services.
+
+## Backend feature-module architecture
+
+The API runtime dispatches its nine domain roles through feature-owned modules under `src/modules/`. Shared HTTP, security and service-registry primitives live under `src/shared/`; `src/server.js` remains responsible for HTTP lifecycle, gateway routing and authenticated request context. See [FEATURE_MODULE_ARCHITECTURE.md](FEATURE_MODULE_ARCHITECTURE.md) for module ownership, architectural constraints and verification commands. Run `npm run check:architecture` and `npm test` from this directory.
