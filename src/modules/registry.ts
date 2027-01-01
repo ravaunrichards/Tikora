@@ -40,6 +40,7 @@ export const FEATURE_MODULES = [
     dependencies: ["identity", "social", "media"],
     implementationStatus: "compatibility-facade",
     legacyImplementationFiles: ["src/CreationMenu.tsx", "src/FanClub.tsx", "src/MediaPublishingStudio.tsx", "src/ShortDrama.tsx", "src/LeadBroadcastFeature.tsx"],
+    ownedImplementationFiles: ["src/modules/creator/components/TikTokStyleCreateMark.tsx"],
   },
   {
     id: "live",
@@ -103,6 +104,7 @@ export const FEATURE_MODULES = [
     dependencies: ["identity", "notifications"],
     implementationStatus: "compatibility-facade",
     legacyImplementationFiles: ["src/ScreenRenderBoundary.tsx", "src/NavigationAccordion.tsx", "src/Tikora3DModelViewer.tsx", "src/Faq.tsx", "src/ScreenTime.tsx", "src/SettingsPrivacyCenter.tsx", "src/SettingsDeviceHub.tsx", "src/SettingsServicesCenter.tsx", "src/DeviceConnectionsCenter.tsx", "src/ModesRoutinesCenter.tsx", "src/TikoraNetworkFeature.tsx", "src/TikoraIcon3D.tsx"],
+    ownedImplementationFiles: ["src/modules/platform/components/Brand.tsx", "src/modules/platform/components/PageHeading.tsx"],
   },
   {
     id: "safety",

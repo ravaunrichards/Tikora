@@ -5,3 +5,5 @@ export { FanClub } from '../../FanClub'
 export { default as MediaPublishingStudio } from '../../MediaPublishingStudio'
 export { default as ShortDrama } from '../../ShortDrama'
 export { default as LeadBroadcastFeature } from '../../LeadBroadcastFeature'
+
+export { default as TikTokStyleCreateMark } from './components/TikTokStyleCreateMark'

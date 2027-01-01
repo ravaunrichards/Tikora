@@ -12,3 +12,6 @@ export { default as DeviceConnectionsCenter } from '../../DeviceConnectionsCente
 export { default as ModesRoutinesCenter, type ModeSettings } from '../../ModesRoutinesCenter'
 export { default as TikoraNetworkFeature } from '../../TikoraNetworkFeature'
 export { TikoraIcon3D, TIKORA_ICON_LIBRARY } from '../../TikoraIcon3D'
+
+export { default as Brand } from './components/Brand'
+export { default as PageHeading } from './components/PageHeading'

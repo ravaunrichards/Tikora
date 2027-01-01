@@ -19,3 +19,11 @@ test('identity owns the reusable Avatar implementation behind its public API',()
  assert.match(app,/import \{ Avatar,[^}]+\} from '\.\/modules\/identity'/)
  assert.doesNotMatch(app,/function Avatar\(/)
 })
+
+test('creator and platform own their reusable visual components',()=>{
+ assert.ok(fs.existsSync('src/modules/creator/components/TikTokStyleCreateMark.tsx'))
+ assert.ok(fs.existsSync('src/modules/platform/components/Brand.tsx'))
+ assert.ok(fs.existsSync('src/modules/platform/components/PageHeading.tsx'))
+ assert.match(app,/import \{ TikTokStyleCreateMark,[^}]+\} from '\.\/modules\/creator'/)
+ assert.match(app,/import \{ Brand, PageHeading,[^}]+\} from '\.\/modules\/platform'/)
+})

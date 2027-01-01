@@ -23,6 +23,7 @@ function visit(id){if(active.has(id)){errors.push('Feature dependency cycle at '
 for(const m of modules)visit(m.id)
 if(app.includes('function Avatar('))errors.push('Avatar implementation must live in the identity feature module')
 if(!read('src/modules/identity/index.ts').includes("export { default as Avatar } from './Avatar'"))errors.push('Identity public API must export its feature-owned Avatar component')
+for(const [entry,component] of [['src/modules/creator/index.ts',"export { default as TikTokStyleCreateMark } from './components/TikTokStyleCreateMark'"],['src/modules/platform/index.ts',"export { default as Brand } from './components/Brand'"],['src/modules/platform/index.ts',"export { default as PageHeading } from './components/PageHeading'"]])if(!read(entry).includes(component))errors.push('Feature public API is missing an owned component export: '+component)
 if(!app.includes("from './modules/registry'" )||!app.includes('type Screen = ScreenId')||!app.includes('registeredFeatureScreens'))errors.push('App shell must derive screens from the central feature registry')
 if(!app.includes("from './modules/external-workspaces'"))errors.push('App shell must use the external workspace adapter boundary')
 for(const loader of ['loadMarketplace','loadMixWaveFeature','loadMixWaveChat','loadTikoraStudio','loadLenseWave','loadPixelWave'])if(!read('src/modules/external-workspaces/index.ts').includes('export const '+loader))errors.push('Missing external loader '+loader)

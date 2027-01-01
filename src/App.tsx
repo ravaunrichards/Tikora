@@ -1,13 +1,13 @@
 import { registeredFeatureScreens, type ScreenId } from './modules/registry'
 import { Avatar, ProfileAvatar, ProfileLayoutStudio, DEFAULT_PROFILE_LAYOUT, isProfileLayoutId, type ProfileLayoutId, YourQrCode, AccountLegacyCenter, AccountSecurityCenter, MonetizationCenter, VerificationCenter, VerifiedCreatorMark, AccountSwitcherPanel, ProfileViewsCenter, ProfileViewTracker, VerificationMembershipCenter } from './modules/identity'
 import { Stories, DiscoveryHub } from './modules/social'
-import { CreationMenu, FanClub, MediaPublishingStudio, ShortDrama, LeadBroadcastFeature } from './modules/creator'
+import { TikTokStyleCreateMark, CreationMenu, FanClub, MediaPublishingStudio, ShortDrama, LeadBroadcastFeature } from './modules/creator'
 import { TikoraLiveVideoStage, GameWaveDock, GiftGallery, Rankings, LiveOperationsCenter, VideoGiftTray, LiveGiftEffect, LiveRewardDrops, MeetWave, TikoraGameWaveFeature, StreamBayFeature } from './modules/live'
 import { InboxTools, defaultInboxPreferences, playInboxAlertTone, type InboxPreferences, MessagesComposer, CallCenter, GroupCallCenter, PhoneCenter, CalendarCenter, ContactsCenter, GroupMessagingCenter } from './modules/messaging'
 import { OfflineVideos, AudioLibrary, AudioAssetAdmin, TikoraVisionFeature, TikoraThemesFeature, MediaPlayer, MediaVideoEditor, MediaPhotoEditor, WallpaperHomeScreen, applyTikoraSavedAppearance } from './modules/media'
 import { CommerceWorkspace, type CommerceScreen, WalletTopUp, MoneyMovementCenter, TikoraWalletCenter } from './modules/commerce'
 import { BusinessAccount, BusinessSuite, Promote, NexoraFeature } from './modules/business'
-import { ScreenRenderBoundary, NavigationAccordion, type NavigationAccordionCategory, type NavigationAccordionItem, Tikora3DModelViewer, Faq, ScreenTime, SettingsPrivacyCenter, SettingsDeviceHub, SettingsServicesCenter, DeviceConnectionsCenter, ModesRoutinesCenter, type ModeSettings, TikoraNetworkFeature, TikoraIcon3D, TIKORA_ICON_LIBRARY } from './modules/platform'
+import { Brand, PageHeading, ScreenRenderBoundary, NavigationAccordion, type NavigationAccordionCategory, type NavigationAccordionItem, Tikora3DModelViewer, Faq, ScreenTime, SettingsPrivacyCenter, SettingsDeviceHub, SettingsServicesCenter, DeviceConnectionsCenter, ModesRoutinesCenter, type ModeSettings, TikoraNetworkFeature, TikoraIcon3D, TIKORA_ICON_LIBRARY } from './modules/platform'
 import { NightreamFeature, LiveViewerModerationPanel } from './modules/safety'
 import { AdminCentre } from './modules/administration'
 import { TikoraAcademyFeature } from './modules/learning'
@@ -417,51 +417,6 @@ const studioNotificationSeed: NotificationItem[] = []
 
 const liveComments: { name: string; text: string }[] = []
 
-
-function TikTokStyleCreateMark() {
-  return (
-    <svg
-      className="tiktok-create-mark"
-      viewBox="0 0 40 30"
-      width="40"
-      height="30"
-      aria-hidden="true"
-      focusable="false"
-      shapeRendering="geometricPrecision"
-    >
-      <rect x="1.5" y="4" width="34" height="24" rx="5.5" fill="#25F4EE" />
-      <rect x="6" y="1.5" width="32.5" height="24" rx="5.5" fill="#FE2C55" />
-      <rect x="4" y="2.5" width="32" height="24" rx="5.5" fill="#FFFFFF" stroke="#151515" strokeOpacity=".12" strokeWidth=".75" />
-      <path d="M20 8.5V20.5M14 14.5H26" fill="none" stroke="#161616" strokeWidth="2.8" strokeLinecap="round" />
-    </svg>
-  )
-}
-
-function Brand() {
-  return (
-    <div className="brand-lockup">
-      <img src="/assets/brand/tikora-full-logo.png" alt="TIKORA" />
-    </div>
-  )
-}
-
-function PageHeading({ eyebrow, title, subtitle, action }: {
-  eyebrow?: string
-  title: string
-  subtitle?: string
-  action?: React.ReactNode
-}) {
-  return (
-    <div className="page-heading">
-      <div>
-        {eyebrow && <div className="eyebrow">{eyebrow}</div>}
-        <h1>{title}</h1>
-        {subtitle && <p>{subtitle}</p>}
-      </div>
-      {action && <div className="heading-action">{action}</div>}
-    </div>
-  )
-}
 
 async function uploadTikoraDataUrl(
   client: NonNullable<typeof supabase>,
