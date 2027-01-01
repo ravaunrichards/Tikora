@@ -144,7 +144,8 @@ revoke all on public.tikora_family_groups, public.tikora_family_members,
 
 grant select, insert, update, delete on public.tikora_family_groups to authenticated;
 grant select, insert, update, delete on public.tikora_family_members to authenticated;
-grant select, insert, update on public.tikora_family_invitations to authenticated;
+grant select, insert on public.tikora_family_invitations to authenticated;
+grant update (status, accepted_at) on public.tikora_family_invitations to authenticated;
 grant select, insert, update, delete on public.tikora_registered_devices to authenticated;
 grant select, insert, update, delete on public.tikora_cloud_files to authenticated;
 
