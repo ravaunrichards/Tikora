@@ -24,7 +24,6 @@ test('creator and platform own their reusable visual components',()=>{
  assert.ok(app.split('\n').some((line) => line.includes('TikTokStyleCreateMark') && line.includes("from './modules/creator'")))
  assert.match(fs.readFileSync('src/modules/platform/components/Brand.tsx','utf8'),/export default function Brand\(/)
  assert.match(fs.readFileSync('src/modules/platform/components/PageHeading.tsx','utf8'),/export default function PageHeading\(/)
- assert.match(app,/import \\{[^}]*TikTokStyleCreateMark[^}]*\\} from '\\.\\/modules\\/creator'/)
  assert.match(app,/import \{ Brand, PageHeading,[^}]+\} from '\.\/modules\/platform'/)
 })
 
