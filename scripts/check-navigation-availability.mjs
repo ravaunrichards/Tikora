@@ -97,7 +97,8 @@ const mixWaveChatRequirements = [
   "screenIds: ['inbox', 'mixwave-chat', 'meetwave', 'status', 'activity-center', 'contacts', 'phone']",
   "screen === 'mixwave-chat'",
   "renderFeatureSignInRequired('MixWave Chat')",
-  "../modules/MixWave/modules/MixWave_Chat/src/MixWaveChat",
+  "loadMixWaveChat",
+  "../../../modules/MixWave/modules/MixWave_Chat/src/MixWaveChat",
 ]
 for (const value of mixWaveChatRequirements) {
   if (!app.includes(value)) fail('MixWave Chat must be independently discoverable and wired to the shared authenticated Chat module: ' + value)
