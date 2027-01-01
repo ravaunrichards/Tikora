@@ -108,6 +108,30 @@ test('database credential candidates deduplicate identical secret formats and ne
   assert.deepEqual(candidates.map((candidate) => candidate.source), ['SUPABASE_DB_PASSWORD_RAW'])
 })
 
+test('database credential candidates retry trimmed and quoted raw secrets without exposing them', () => {
+  const passwordlessSessionUrl = 'postgresql://postgres.' + projectRef + '@aws-1-ca-central-1.pooler.supabase.com:5432/postgres?sslmode=require'
+  const trimmed = resolveSupabaseDatabasePoolerUrlCandidates({
+    SUPABASE_DB_POOLER_URL_SESSIONS_POOLER: passwordlessSessionUrl,
+    SUPABASE_DB_PASSWORD: '  password-with-newline\n',
+  })
+  assert.deepEqual(trimmed.map((candidate) => candidate.source), [
+    'SUPABASE_DB_PASSWORD_RAW',
+    'SUPABASE_DB_PASSWORD_TRIMMED',
+  ])
+  assert.ok(trimmed[0].url.includes('%20%20password-with-newline%0A'))
+  assert.ok(trimmed[1].url.includes(':password-with-newline@'))
+
+  const quoted = resolveSupabaseDatabasePoolerUrlCandidates({
+    SUPABASE_DB_POOLER_URL_SESSIONS_POOLER: passwordlessSessionUrl,
+    SUPABASE_DB_PASSWORD: '"quoted-password"',
+  })
+  assert.deepEqual(quoted.map((candidate) => candidate.source), [
+    'SUPABASE_DB_PASSWORD_RAW',
+    'SUPABASE_DB_PASSWORD_STRIPPED_QUOTES',
+  ])
+  assert.ok(quoted[1].url.includes(':quoted-password@'))
+})
+
 test('dedicated SUPABASE_DB_PASSWORD replaces an incorrect password already embedded in the Session Pooler URL', () => {
   const staleUrl = 'postgresql://postgres.' + projectRef + ':old-password@aws-1-ca-central-1.pooler.supabase.com:5432/postgres'
   assert.equal(resolveSupabaseDatabasePoolerUrl({
