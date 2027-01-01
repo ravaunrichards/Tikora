@@ -5007,6 +5007,8 @@ function App() {
       if (error) { notify('LIVE disconnected, but room status could not be updated: ' + error.message); return }
     }
     setBackendLiveRooms((current) => current.filter((item) => item.id !== currentRoom.id))
+    await setTikoraLandscapeMode(false).catch(() => false)
+    setLandscapeModeActive(false)
     await disconnectLiveMedia()
     setActiveRoom(null)
     setParticipants([])
@@ -5045,6 +5047,8 @@ function App() {
         else notify('Your local connection will close. Deploy manage-live-participant to also revoke any other active device session.')
       }
     }
+    await setTikoraLandscapeMode(false).catch(() => false)
+    setLandscapeModeActive(false)
     await disconnectLiveMedia()
     setActiveRoom(null)
     setParticipants([])
