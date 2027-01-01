@@ -304,7 +304,7 @@ const navigation: { id: Screen; icon: string; label: string }[] = [
   { id: 'vision', icon: 'camera', label: 'TIKORA Vision' },
   { id: 'themes', icon: 'palette', label: 'Tikora Themes' },
   { id: 'wallet', icon: 'coin', label: 'Tikora Wallet' },
-  { id: 'money-movement', icon: 'wallet', label: 'TIKORA Financial' },
+  { id: 'money-movement', icon: 'wallet', label: 'PayHarbor' },
   { id: 'short-drama', icon: 'short-drama', label: 'Short Drama' },
   { id: 'activity-center', icon: 'notifications', label: 'Activity' },
   { id: 'profile', icon: 'profile', label: 'Profile' },
@@ -8801,7 +8801,7 @@ function App() {
           {screen === 'themes' && <TikoraThemesFeature session={session} onNotify={notify} onClose={() => setScreen('home')} />}
           {screen === 'music-studio' && (session ? <Suspense fallback={<div className="feature-loading" role="status">Opening TIKORA Studio…</div>}><TikoraStudioFeature userId={session.user.id} displayName={profileDisplayName || profileUsername || 'TIKORA creator'} onClose={() => setScreen('home')} VideoEditorComponent={MediaVideoEditor} ArtworkEditorComponent={MediaPhotoEditor} AudioLibraryComponent={AudioLibrary} session={session} onOpenAcademy={() => setScreen('academy')} /></Suspense> : renderFeatureSignInRequired('TIKORA Studio'))}
           {screen === 'media-player' && <MediaPlayer session={session} />}
-          {screen === 'money-movement' && (session ? <MoneyMovementCenter session={session} onClose={() => setScreen('home')} onNavigate={(destination) => setScreen(destination as Screen)} /> : renderFeatureSignInRequired('TIKORA Financial'))}
+          {screen === 'money-movement' && (session ? <MoneyMovementCenter session={session} onClose={() => setScreen('home')} onNavigate={(destination) => setScreen(destination as Screen)} /> : renderFeatureSignInRequired('PayHarbor'))}
           {screen === 'wallet' && (session ? <TikoraWalletCenter session={session} onClose={() => setScreen('home')} onOpenPayHarbor={() => setScreen('money-movement')} /> : renderFeatureSignInRequired('Tikora Wallet'))}
           {screen === 'short-drama' && <ShortDrama session={session} />}
           {screen === 'home' && renderHome()}
