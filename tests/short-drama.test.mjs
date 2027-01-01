@@ -8,7 +8,8 @@ const component = readFileSync(new URL('../src/ShortDrama.tsx', import.meta.url)
 const migration = readFileSync(new URL('../supabase/migrations/140_Short_Drama.sql', import.meta.url), 'utf8')
 
 test('Short Drama is registered and visible in Tikora navigation', () => {
-  assert.match(app, /import ShortDrama from '\.\/ShortDrama'/)
+  assert.ok(app.includes("from './modules/creator'"))
+  assert.ok(creatorModule.includes("export { default as ShortDrama } from '../../ShortDrama'"))
   assert.match(app, /'short-drama'/)
   assert.match(app, /label: 'Short Drama'/)
   assert.match(app, /screen === 'short-drama'.*<ShortDrama session=\{session\}/)

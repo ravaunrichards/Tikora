@@ -27,8 +27,8 @@ test('LenseWave is registered, immersive and requires the TIKORA session', () =>
 })
 
 test('TIKORA passes the canonical profile and close action to the shared module', () => {
-  assert.match(app, /const LenseWaveFeature = lazy\(loadLenseWave\)/)
-  assert.match(workspaceAdapters, /export const loadLenseWave = \(\) => import\('\.\.\.\/\.\.\.\/modules\/LenseWave\/src\/App'\)/)
+  assert.ok(app.includes('const LenseWaveFeature = lazy(loadLenseWave)'))
+  assert.ok(workspaceAdapters.includes("export const loadLenseWave = () => import('../../../modules/LenseWave/src/App')"))
   assert.match(app, /LenseWaveFeature embedded onClose=/)
   assert.match(app, /profile=\{\{ displayName: profileDisplayName, username: profileUsername, avatarUrl: profileAvatarUrl \|\| null \}\}/)
 })
