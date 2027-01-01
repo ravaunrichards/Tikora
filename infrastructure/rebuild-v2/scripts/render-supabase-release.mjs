@@ -58,7 +58,21 @@ export function resolveSupabaseDatabasePoolerUrl(env = process.env) {
     env.SUPABASE_DB_POOLER_URL_DIRECT,
     env.VITE_SUPABASE_DB_POOLER_URL_DIRECT,
   ]
-  const raw = configuredValues.find((value) => typeof value === 'string' && value.trim() !== '')
+  const selectedEntry = configuredValues
+    .map((value, index) => ({ value, key: [
+      'SUPABASE_DB_POOLER_URL_SESSION',
+      'SUPABASE_DB_POOLER_URL_SESSION_POOLER',
+      'SUPABASE_DB_POOLER_URL_SESSIONS_POOLER',
+      'VITE_SUPABASE_DB_POOLER_URL_SESSION',
+      'VITE_SUPABASE_DB_POOLER_URL_SESSION_POOLER',
+      'VITE_SUPABASE_DB_POOLER_URL_SESSIONS_POOLER',
+      SUPABASE_DB_POOLER_URL_ENV,
+      'VITE_SUPABASE_DB_POOLER_URL',
+      'SUPABASE_DB_POOLER_URL_DIRECT',
+      'VITE_SUPABASE_DB_POOLER_URL_DIRECT',
+    ][index] }))
+    .find(({ value }) => typeof value === 'string' && value.trim() !== '')
+  const raw = selectedEntry?.value
   if (typeof raw !== 'string' || raw.trim() === '') {
     throw new Error(
       SUPABASE_DB_POOLER_URL_ENV +
@@ -125,8 +139,10 @@ export function resolveSupabaseDatabasePoolerUrl(env = process.env) {
     throw new Error(
       SUPABASE_DB_POOLER_URL_ENV +
       ' failed safe preflight checks: ' + failedChecks.join(', ') +
+      '. Selected setting: ' + (selectedEntry?.key || 'unknown') +
+      '; parsed database path: ' + (parsed.pathname || '(empty)') +
       '. Expected this TIKORA project direct database endpoint or its shared Session Pooler (port 5432, database postgres). ' +
-      'No connection-string values were logged; no database or function deployment was attempted.',
+      'No connection-string values or credentials were logged; no database or function deployment was attempted.',
     )
   }
 
