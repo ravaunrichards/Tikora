@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 
 import {
   resolveSupabaseDatabasePoolerUrl,
+  resolveSupabaseDatabasePoolerUrlCandidates,
 } from '../scripts/render-supabase-release.mjs'
 
 const projectRef = 'wqakxkumflxptmhwktoz'
@@ -79,6 +80,32 @@ test('raw password secrets encode literal percent sequences instead of treating 
     SUPABASE_DB_POOLER_URL_SESSIONS_POOLER: passwordlessSessionUrl,
     SUPABASE_DB_PASSWORD: 'literal%40text',
   }), 'postgresql://postgres.' + projectRef + ':literal%2540text@aws-1-ca-central-1.pooler.supabase.com:5432/postgres?sslmode=require')
+})
+
+test('database credential candidates safely cover raw, pre-encoded and embedded password sources', () => {
+  const staleUrl = 'postgresql://postgres.' + projectRef + ':embedded%21password@aws-1-ca-central-1.pooler.supabase.com:5432/postgres?sslmode=require'
+  const candidates = resolveSupabaseDatabasePoolerUrlCandidates({
+    SUPABASE_DB_POOLER_URL_SESSIONS_POOLER: staleUrl,
+    SUPABASE_DB_PASSWORD: 'literal%40text',
+  })
+  assert.deepEqual(candidates.map((candidate) => candidate.source), [
+    'SUPABASE_DB_PASSWORD_RAW',
+    'SUPABASE_DB_PASSWORD_URL_ENCODED',
+    'SESSION_POOLER_URL_EMBEDDED',
+  ])
+  assert.ok(candidates[0].url.includes(':literal%2540text@'))
+  assert.ok(candidates[1].url.includes(':literal%40text@'))
+  assert.ok(candidates[2].url.includes(':embedded%21password@'))
+  assert.ok(candidates.every((candidate) => !candidate.url.includes('literal%40text') || candidate.source === 'SUPABASE_DB_PASSWORD_URL_ENCODED'))
+})
+
+test('database credential candidates deduplicate identical secret formats and never require an embedded password', () => {
+  const passwordlessSessionUrl = 'postgresql://postgres.' + projectRef + '@aws-1-ca-central-1.pooler.supabase.com:5432/postgres?sslmode=require'
+  const candidates = resolveSupabaseDatabasePoolerUrlCandidates({
+    SUPABASE_DB_POOLER_URL_SESSIONS_POOLER: passwordlessSessionUrl,
+    SUPABASE_DB_PASSWORD: 'plain-password',
+  })
+  assert.deepEqual(candidates.map((candidate) => candidate.source), ['SUPABASE_DB_PASSWORD_RAW'])
 })
 
 test('dedicated SUPABASE_DB_PASSWORD replaces an incorrect password already embedded in the Session Pooler URL', () => {
