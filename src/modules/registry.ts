@@ -8,6 +8,7 @@ export interface FeatureModuleDefinition {
   readonly implementationStatus: FeatureImplementationStatus
   readonly legacyImplementationFiles: readonly string[]
   readonly ownedImplementationFiles?: readonly string[]
+  readonly ownedSupportFiles?: readonly string[]
   readonly externalRepositories?: readonly string[]
 }
 
@@ -59,6 +60,7 @@ export const FEATURE_MODULES = [
     dependencies: ["identity", "notifications"],
     implementationStatus: "compatibility-facade",
     legacyImplementationFiles: ["src/InboxTools.tsx", "src/MessagesComposer.tsx", "src/CallCenter.tsx", "src/GroupCallCenter.tsx", "src/PhoneCenter.tsx", "src/CalendarCenter.tsx", "src/ContactsCenter.tsx", "src/GroupMessagingCenter.tsx"],
+    ownedSupportFiles: ["src/modules/messaging/media.ts"],
   },
   {
     id: "notifications",
@@ -77,6 +79,7 @@ export const FEATURE_MODULES = [
     dependencies: ["identity"],
     implementationStatus: "compatibility-facade",
     legacyImplementationFiles: ["src/OfflineVideos.tsx", "src/AudioLibrary.tsx", "src/AudioAssetAdmin.tsx", "src/MediaPlayer.tsx", "src/MediaVideoEditor.tsx", "src/MediaPhotoEditor.tsx", "src/TikoraVisionFeature.tsx", "src/TikoraThemesFeature.tsx", "src/WallpaperHomeScreen.tsx"],
+    ownedSupportFiles: ["src/modules/media/effects.ts"],
   },
   {
     id: "commerce",

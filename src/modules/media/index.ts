@@ -9,3 +9,5 @@ export { default as MediaPlayer } from '../../MediaPlayer'
 export { default as MediaVideoEditor } from '../../MediaVideoEditor'
 export { default as MediaPhotoEditor } from '../../MediaPhotoEditor'
 export { default as WallpaperHomeScreen, applyTikoraSavedAppearance } from '../../WallpaperHomeScreen'
+
+export { resolveTikoraEffectFilter } from './effects'

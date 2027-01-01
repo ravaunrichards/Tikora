@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
-const registry=fs.readFileSync('src/modules/registry.ts','utf8'),app=fs.readFileSync('src/App.tsx','utf8'),identity=fs.readFileSync('src/modules/identity/index.ts','utf8')
+const registry=fs.readFileSync('src/modules/registry.ts','utf8'),app=fs.readFileSync('src/App.tsx','utf8'),identity=fs.readFileSync('src/modules/identity/index.ts','utf8'),messaging=fs.readFileSync('src/modules/messaging/index.ts','utf8'),media=fs.readFileSync('src/modules/media/index.ts','utf8')
 test('feature ownership registry covers all existing routes exactly once',()=>{
  const modules=[...registry.matchAll(/\{\s*id:\s*"([^"]+)"([\s\S]*?)\n  \}/g)]
  const screens=modules.flatMap(([, ,block])=>{const m=block.match(/screens:\s*\[([^\]]*)\]/);return m?[...m[1].matchAll(/"([^"]+)"/g)].map(x=>x[1]):[]})
@@ -26,4 +26,13 @@ test('creator and platform own their reusable visual components',()=>{
  assert.match(fs.readFileSync('src/modules/platform/components/PageHeading.tsx','utf8'),/export default function PageHeading\(/)
  assert.match(app,/import \{ TikTokStyleCreateMark,[^}]+\} from '\.\/modules\/creator'/)
  assert.match(app,/import \{ Brand, PageHeading,[^}]+\} from '\.\/modules\/platform'/)
+})
+
+test('pure message and media support logic is owned by its feature modules',()=>{
+ assert.ok(fs.existsSync('src/modules/messaging/media.ts'))
+ assert.ok(fs.existsSync('src/modules/media/effects.ts'))
+ assert.match(messaging,/export \{ getMessageMediaType \} from '\.\/media'/)
+ assert.match(media,/export \{ resolveTikoraEffectFilter \} from '\.\/effects'/)
+ assert.doesNotMatch(app,/function getMessageMediaType\(/)
+ assert.doesNotMatch(app,/function resolveTikoraEffectFilter\(/)
 })

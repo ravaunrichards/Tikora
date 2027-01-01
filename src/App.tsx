@@ -3,8 +3,8 @@ import { Avatar, ProfileAvatar, ProfileLayoutStudio, DEFAULT_PROFILE_LAYOUT, isP
 import { Stories, DiscoveryHub } from './modules/social'
 import { TikTokStyleCreateMark, CreationMenu, FanClub, MediaPublishingStudio, ShortDrama, LeadBroadcastFeature } from './modules/creator'
 import { TikoraLiveVideoStage, GameWaveDock, GiftGallery, Rankings, LiveOperationsCenter, VideoGiftTray, LiveGiftEffect, LiveRewardDrops, MeetWave, TikoraGameWaveFeature, StreamBayFeature } from './modules/live'
-import { InboxTools, defaultInboxPreferences, playInboxAlertTone, type InboxPreferences, MessagesComposer, CallCenter, GroupCallCenter, PhoneCenter, CalendarCenter, ContactsCenter, GroupMessagingCenter } from './modules/messaging'
-import { OfflineVideos, AudioLibrary, AudioAssetAdmin, TikoraVisionFeature, TikoraThemesFeature, MediaPlayer, MediaVideoEditor, MediaPhotoEditor, WallpaperHomeScreen, applyTikoraSavedAppearance } from './modules/media'
+import { getMessageMediaType, InboxTools, defaultInboxPreferences, playInboxAlertTone, type InboxPreferences, MessagesComposer, CallCenter, GroupCallCenter, PhoneCenter, CalendarCenter, ContactsCenter, GroupMessagingCenter } from './modules/messaging'
+import { resolveTikoraEffectFilter, OfflineVideos, AudioLibrary, AudioAssetAdmin, TikoraVisionFeature, TikoraThemesFeature, MediaPlayer, MediaVideoEditor, MediaPhotoEditor, WallpaperHomeScreen, applyTikoraSavedAppearance } from './modules/media'
 import { CommerceWorkspace, type CommerceScreen, WalletTopUp, MoneyMovementCenter, TikoraWalletCenter } from './modules/commerce'
 import { BusinessAccount, BusinessSuite, Promote, NexoraFeature } from './modules/business'
 import { Brand, PageHeading, ScreenRenderBoundary, NavigationAccordion, type NavigationAccordionCategory, type NavigationAccordionItem, Tikora3DModelViewer, Faq, ScreenTime, SettingsPrivacyCenter, SettingsDeviceHub, SettingsServicesCenter, DeviceConnectionsCenter, ModesRoutinesCenter, type ModeSettings, TikoraNetworkFeature, TikoraIcon3D, TIKORA_ICON_LIBRARY } from './modules/platform'
@@ -177,22 +177,6 @@ async function fetchActiveGiftCatalogue(client: NonNullable<typeof supabase>) {
 
 type PostComment = { id: string; authorId?: string; author: string; text: string; time: string; imageUrl?: string; imageName?: string; audioUrl?: string; likes: number; likedByMe: boolean }
 type ChatMessage = { id: string; sender: 'you' | 'them'; text: string; time: string; attachmentName?: string; mediaUrl?: string; mediaType?: string }
-function getMessageMediaType(mediaType: string | null | undefined, path: string | null | undefined): string | undefined {
-  if (mediaType) return mediaType
-  const extension = path?.split('.').pop()?.toLowerCase()
-  if (!extension) return undefined
-  if (['jpg', 'jpeg'].includes(extension)) return 'image/jpeg'
-  if (extension === 'png') return 'image/png'
-  if (extension === 'webp') return 'image/webp'
-  if (extension === 'gif') return 'image/gif'
-  if (extension === 'mp4') return 'video/mp4'
-  if (extension === 'webm') return 'video/webm'
-  if (['mp3', 'mpeg'].includes(extension)) return 'audio/mpeg'
-  if (['m4a', 'aac'].includes(extension)) return 'audio/mp4'
-  if (extension === 'wav') return 'audio/wav'
-  if (extension === 'ogg') return 'audio/ogg'
-  return 'application/octet-stream'
-}
 type Participant = {
   id: string
   name: string
@@ -466,40 +450,6 @@ async function getTikoraSignedMediaUrl(
   const { data, error } = await client.storage.from('tikora-media').createSignedUrl(path, 3600)
   if (error) throw error
   return data.signedUrl
-}
-
-function resolveTikoraEffectFilter(effectName: string): string {
-  const filters: Record<string, string> = {
-    'Cute Hearts': 'saturate(1.12) brightness(1.04)',
-    'Pink Hearts': 'saturate(1.25) hue-rotate(-8deg)',
-    'Star Rain': 'contrast(1.06) brightness(1.12)',
-    'Snowburst': 'saturate(.72) brightness(1.16)',
-    'Club Lights': 'saturate(1.45) contrast(1.08)',
-    'Club Mood': 'hue-rotate(28deg) saturate(1.35)',
-    'Throb': 'contrast(1.18) saturate(1.2)',
-    'Trembling': 'contrast(1.08) saturate(1.08)',
-    'Iridescent': 'saturate(1.42) hue-rotate(12deg)',
-    'Blue Mosaic': 'hue-rotate(165deg) saturate(1.18)',
-    'Heart Rays': 'saturate(1.26) brightness(1.08)',
-    'Chroma Zoom': 'saturate(1.5) contrast(1.12)',
-    'Black Flash': 'brightness(.78) contrast(1.28)',
-    'Flicker': 'contrast(1.15) brightness(1.06)',
-    'Unreal II': 'saturate(1.6) contrast(1.08)',
-    'White Flash': 'brightness(1.22) contrast(.9)',
-    'Clean Portrait': 'contrast(1.04) saturate(1.03)',
-    'Warm Studio': 'sepia(.12) saturate(1.12)',
-    'Soft Focus': 'brightness(1.05) contrast(.9)',
-    'Golden Hour': 'sepia(.2) saturate(1.22) brightness(1.08)',
-    'Negative Split': 'invert(.7) contrast(1.15)',
-    'Negative Wave': 'invert(.45) hue-rotate(160deg)',
-    'Color Negative': 'invert(1) hue-rotate(180deg)',
-    'VHS Glitch': 'contrast(1.18) saturate(1.35) hue-rotate(-10deg)',
-    'Light Leaks': 'brightness(1.16) saturate(1.22)',
-    'Surveillance': 'grayscale(1) contrast(1.2)',
-    'Comic Book': 'contrast(1.55) saturate(1.5)',
-    'Quick Speed': 'contrast(1.12) saturate(1.14)',
-  }
-  return filters[effectName] ?? 'none'
 }
 
 function LiveKitLocalPreview({

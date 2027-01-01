@@ -8,3 +8,5 @@ export { default as PhoneCenter } from '../../PhoneCenter'
 export { default as CalendarCenter } from '../../CalendarCenter'
 export { default as ContactsCenter } from '../../ContactsCenter'
 export { default as GroupMessagingCenter } from '../../GroupMessagingCenter'
+
+export { getMessageMediaType } from './media'
