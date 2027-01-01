@@ -1,8 +1,8 @@
 "use strict";
 
-/** Backend feature module: media. Owns its route handlers and application-facing operations. */
+/** media backend feature: routes and application operations owned by this module. */
 async function handleMedia(ctx){
- const {req,res,url,id,auth,env,fetcher,rest,rpc,edge,send,parse,bodyOf,crypto,jsonBody,uuidPattern}=ctx;
+ const {req,res,url,id,domainRole,auth,env,fetcher,rest,rpc,edge,send,parse,bodyOf,crypto,jsonBody,uuidPattern}=ctx;
  let result;
  if(domainRole==="media"&&req.method==="GET"&&url.pathname==="/v1/music/search"){
    const apiKey=env.EPIDEMIC_SOUND_API_KEY||"";
@@ -52,8 +52,6 @@ async function handleMedia(ctx){
    const text=await upstream.text();
    return upstream.ok?send(res,200,{reported:true,providerResponse:text?parse(text):null},id):send(res,upstream.status,parse(text),id);
   }
-  const jsonBody=async()=>{try{const raw=await bodyOf(req);return raw.length?JSON.parse(raw.toString("utf8")):{};}catch{return null;}};
-  const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
  return null;
 }
 module.exports={handleMedia};
