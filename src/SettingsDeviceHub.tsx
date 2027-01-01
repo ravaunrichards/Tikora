@@ -82,7 +82,7 @@ const groups: HubGroup[] = [
     title: 'Battery and charging',
     description: 'Use device-reported values only. Android and manufacturers control detailed power history and battery-lifespan diagnostics.',
     entries: [
-      { title: 'Battery usage and graphs', description: 'Open Android battery/power settings. Per-app usage graphs vary by Android version and device manufacturer.', action: { kind: 'device', surface: 'battery_usage' }, status: 'System-managed', statusTone: 'limited' },
+      { title: 'Battery usage and graphs', description: 'Open device Settings and select Battery. Per-app usage graphs vary by Android version and manufacturer.', action: { kind: 'device', surface: 'battery_usage' }, status: 'System-managed', statusTone: 'limited' },
       { title: 'Battery health and charging', description: 'Open device battery settings. TIKORA can show supported current status, but does not invent a battery lifespan percentage.', action: { kind: 'device', surface: 'battery' }, status: 'Limited telemetry', statusTone: 'limited' },
     ],
   },
@@ -107,7 +107,7 @@ const groups: HubGroup[] = [
       { title: 'Composition', description: 'Open Creator Studio and its supported capture and composition tools.', action: { kind: 'screen', screen: 'studio' }, status: 'Available', statusTone: 'available' },
       { title: 'Display and brightness', description: 'Open Android display settings. System brightness remains OS-controlled.', action: { kind: 'device', surface: 'display' }, status: 'System-managed', statusTone: 'limited' },
       { title: 'Fonts', description: 'Adjust TIKORA text scaling and readability preferences.', action: { kind: 'anchor', id: 'settings-accessibility' }, status: 'Available', statusTone: 'available' },
-      { title: 'Home screen and app library', description: 'Open TIKORA themes and wallpaper/home-screen personalization.', action: { kind: 'screen', screen: 'wallpaper' }, status: 'Available', statusTone: 'available' },
+      { title: 'Home screen and app library', description: 'Open Android Home selection settings where supported; launcher app-library layout remains launcher-controlled.', action: { kind: 'device', surface: 'home' }, status: 'System-managed', statusTone: 'limited' },
       { title: 'Search', description: 'Open TIKORA discovery and search.', action: { kind: 'screen', screen: 'discover' }, status: 'Available', statusTone: 'available' },
       { title: 'Focus', description: 'Manage TIKORA Modes and Routines.', action: { kind: 'screen', screen: 'modes-routines' }, status: 'Available', statusTone: 'available' },
       { title: 'Headphone safety', description: 'Open Android sound settings. Exposure warnings and safe-listening controls depend on the device.', action: { kind: 'device', surface: 'headphone_safety' }, status: 'System-managed', statusTone: 'limited' },
