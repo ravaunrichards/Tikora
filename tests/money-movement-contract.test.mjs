@@ -55,10 +55,10 @@ test('cash-in capture validates provider amount and currency before ledger posti
   assert.match(fn, /money_movement_post_confirmed_payin/);
 });
 
-test('TIKORA navigation exposes the full-page TIKORA Financial feature', async () => {
+test('PayHarbor navigation exposes the full-page money movement feature', async () => {
   const app = await read('src/App.tsx');
   const page = await read('src/MoneyMovementCenter.tsx');
-  assert.match(app, /id: 'money-movement', icon: 'wallet', label: 'TIKORA Financial'/);
+  assert.match(app, /id: 'money-movement', icon: 'wallet', label: 'PayHarbor'/);
   assert.match(app, /screen === 'money-movement' &&/);
   assert.match(page, /<h1>TIKORA Financial<\/h1>/);
   assert.match(page, /Your money\. Your lifestyle\. Your future\./);
