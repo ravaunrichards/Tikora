@@ -24,14 +24,14 @@ Migration 254_Tikora_Financial_Hub_And_Interest_Leads.sql adds:
 - A product catalogue with explicit planned, partner_required, awaiting_approval, available and suspended states.
 - A customer-interest lead table with consent, minimum contact fields, product identity and administrator workflow status.
 - RLS limiting customer reads to their own enquiries and administrator reads/updates to authorized TIKORA administrators.
-- A status/assignment/notes audit event table.
+- A status/assignment/notes audit event table, with lead inserts published to Supabase Realtime for the administrator queue.
 - A partial unique index preventing multiple open enquiries by the same customer for the same product.
 
 The initial interest form does not collect TRN, bank credentials, card numbers, CVV/CVC, medical records or identity documents. Those data must only be collected through approved, secure application flows when a provider requires them.
 
 ## Marketplace Shopping Destination
 
-The separate ravaunrichards/MarketPlace repository adds a curated directory of official external website links across international shopping, fashion, finance-market information, gift cards, event tickets, travel, groceries and courier services. Marketplace PR #4 has been merged; the TIKORA branch gitlink now points to the verified Marketplace commit ab2080da8c1cbbc46a9e2dfe3f95b3eeb59ca10e. External orders, payments, shipping, customs, refunds and merchant terms remain with the external provider.
+The separate ravaunrichards/MarketPlace repository adds a curated directory of official external website links across international shopping, fashion, finance-market information, gift cards, event tickets, travel, groceries and courier services. Marketplace PR #4 (Shopping Destination) and PR #5 (TIKORA embedded-route/shared-session compatibility) have both been merged. The TIKORA branch gitlink now points to verified Marketplace commit bda948951dd7e58c6892be531207f46a9629a729. External orders, payments, shipping, customs, refunds and merchant terms remain with the external provider.
 
 ## Provider and regulatory gates
 
