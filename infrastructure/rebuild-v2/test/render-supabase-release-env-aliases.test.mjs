@@ -28,15 +28,18 @@ test('Render release accepts the singular Session Pooler alias and its VITE-pref
   }), sessionUrl)
 })
 
-test('canonical server-side URL remains highest priority, then Session Pooler aliases', () => {
+test('explicit Session Pooler aliases take priority over stale generic URLs, then direct URL remains supported', () => {
   assert.equal(resolveSupabaseDatabasePoolerUrl({
     SUPABASE_DB_POOLER_URL: directUrl,
     SUPABASE_DB_POOLER_URL_SESSIONS_POOLER: sessionUrl,
-  }), directUrl)
+  }), sessionUrl)
   assert.equal(resolveSupabaseDatabasePoolerUrl({
     SUPABASE_DB_POOLER_URL_SESSIONS_POOLER: sessionUrl,
     SUPABASE_DB_POOLER_URL_DIRECT: directUrl,
   }), sessionUrl)
+  assert.equal(resolveSupabaseDatabasePoolerUrl({
+    SUPABASE_DB_POOLER_URL: directUrl,
+  }), directUrl)
 })
 
 test('legacy generic VITE URL and explicit direct aliases remain supported', () => {
