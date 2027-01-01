@@ -1,0 +1,80 @@
+/*
+ * TIKORA cross-device touch and scrolling contract.
+ *
+ * Keep browser-native gesture recognition enabled. Do not globally force
+ * pan-y or pan-x: nested carousels, timelines, game controls and horizontal
+ * toolbars must retain their own axis-specific gestures.
+ */
+html,
+body,
+#root,
+.app-frame,
+.app-main,
+.main-content {
+  touch-action: auto;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  html,
+  body {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Native momentum scrolling for the shared navigation and module scroll areas. */
+  .sidebar,
+  .sidebar-nav,
+  .main-content,
+  [class*="scroll"],
+  [class*="Scroll"],
+  [data-tikora-scrollable="true"] {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .sidebar-nav {
+    overscroll-behavior-y: contain;
+  }
+
+  /* Explicit axis contracts are opt-in, so nested horizontal and vertical
+     regions never inherit a gesture restriction from the application shell. */
+  [data-tikora-scroll-axis="y"] {
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y pinch-zoom;
+  }
+
+  [data-tikora-scroll-axis="x"] {
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x pinch-zoom;
+  }
+
+  /* Comfortable finger targets for the shared navigation and common actions. */
+  :where(
+    .nav-item,
+    .mobile-nav-item,
+    .mobile-menu-toggle,
+    .mobile-sidebar-close,
+    .button,
+    .room-control,
+    .menu-accordion-trigger,
+    .icon-button
+  ) {
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+
+  .mobile-menu-toggle,
+  .mobile-sidebar-close {
+    min-width: 44px;
+  }
+}
+
+/* Prevent accidental browser text selection while dragging native controls,
+   without disabling selection in editors, inputs or content. */
+:where(.mobile-nav, .sidebar-nav, .room-control-bar) {
+  -webkit-tap-highlight-color: transparent;
+}
