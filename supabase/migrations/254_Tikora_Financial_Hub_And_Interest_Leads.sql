@@ -5,7 +5,7 @@ begin;
 
 create table if not exists public.tikora_financial_products (
   product_key text primary key check (product_key ~ '^[a-z0-9][a-z0-9-]{1,119}$'),
-  category text not null check (category in ('payments','mobile_topup','bill_payments','insurance','savings','investments','loans','credit','accounts','cards','rewards','loyalty')),
+  category text not null check (category in ('payments','mobile_topup','bill_payments','insurance','savings','investments','loans','credit','accounts','cards','rewards','loyalty','support')),
   product_name text not null check (char_length(btrim(product_name)) between 2 and 160),
   description text not null default '',
   jurisdiction_code char(2) not null default 'JM' check (jurisdiction_code ~ '^[A-Z]{2}$'),
@@ -81,6 +81,7 @@ values
   ('credit-card','credit','Credit Card','Compare partner credit cards, apply and track application status.','partner_required','{"requires_issuer_and_credit_underwriting":true}'::jsonb),
   ('bank-accounts','accounts','Chequing and Savings Accounts','Explore partner chequing and savings account applications.','partner_required','{"requires_licensed_deposit_taking_institution":true}'::jsonb),
   ('physical-digital-cards','cards','Physical and Digital Cards','Explore issuer-provided physical and digital payment cards.','partner_required','{"requires_issuer_tokenization_and_card_program":true,"raw_pan_or_cvv_storage":false}'::jsonb),
+  ('card-replacement','cards','Card Replacement','Request assistance replacing a damaged, lost, stolen or expired issuer card.','partner_required','{"requires_issuer_replacement_api":true,"reasons":["damaged","lost","stolen","expired"]}'::jsonb),
   ('rewards-points','rewards','TIKORA Rewards','Track and redeem TIKORA reward points under published program rules.','planned','{"points_rules_require_admin_configuration":true}'::jsonb),
   ('refer-earn','rewards','Refer & Earn','Earn points for eligible verified referrals under published anti-fraud rules.','planned','{"reward_amount_requires_admin_configuration":true,"fraud_controls_required":true}'::jsonb),
   ('tikora-loyalty','loyalty','TIKORA Loyalty','Earn status and benefits through a transparent loyalty programme.','planned','{"tiers_and_benefits_require_admin_configuration":true}'::jsonb)
@@ -183,5 +184,19 @@ comment on table public.tikora_financial_interest_lead_events is
   'Audit trail for administrator changes to financial product interest leads.';
 comment on table public.tikora_financial_products is
   'TIKORA Financial product catalogue. Partner-required and planned states are not represented as active regulated services.';
+
+do $
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (
+       select 1 from pg_publication_tables
+       where pubname = 'supabase_realtime'
+         and schemaname = 'public'
+         and tablename = 'tikora_financial_interest_leads'
+     ) then
+    alter publication supabase_realtime add table public.tikora_financial_interest_leads;
+  end if;
+end;
+$;
 
 commit;
