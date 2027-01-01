@@ -319,8 +319,8 @@ export default function MoneyMovementCenter({ session, onClose, onNavigate }: Pr
     <section className="money-movement-page">
       <header className="money-movement-header">
         <div className="money-movement-brand">
-          <span className="money-movement-eyebrow">TIKORA FINANCIAL SERVICES</span>
-          <h1>TIKORA Financial</h1>
+          <span className="money-movement-eyebrow">PAYHARBOR FINANCIAL SERVICES</span>
+          <h1>PayHarbor</h1>
           <p>One secure place for payments, protection, savings, credit and everyday financial services.</p>
           <p className="money-movement-tagline">Your money. Your lifestyle. Your future.</p>
           <span className="money-movement-category">Jamaica first · Built for global expansion</span>
@@ -328,7 +328,7 @@ export default function MoneyMovementCenter({ session, onClose, onNavigate }: Pr
         <button type="button" className="money-movement-close" onClick={onClose}>Back to Tikora</button>
       </header>
 
-      <nav className="payharbor-tabs" aria-label="TIKORA Financial sections">
+      <nav className="payharbor-tabs" aria-label="PayHarbor sections">
         {navigation.map((item) => (
           <button key={item.id} type="button" className={tab === item.id ? 'active' : ''} aria-current={tab === item.id ? 'page' : undefined} onClick={() => setTab(item.id)}>
             <strong>{item.label}</strong><small>{item.description}</small>
