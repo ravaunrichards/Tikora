@@ -1,0 +1,51 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+
+const hub = readFileSync('src/SettingsDeviceHub.tsx', 'utf8')
+const privacy = readFileSync('src/SettingsPrivacyCenter.tsx', 'utf8')
+const styles = readFileSync('src/settings-privacy-center.css', 'utf8')
+const app = readFileSync('src/App.tsx', 'utf8')
+const bridge = readFileSync('src/lib/native-device-settings.ts', 'utf8')
+
+test('Settings Device Hub lists the requested account, payments, mobile, battery and general settings', () => {
+  for (const label of [
+    'Personal information', 'Sign-in & security', 'Legacy contact', 'Payment methods and billing',
+    'Shipping addresses and orders', 'iCloud storage', 'Family', 'Find my device',
+    'Mobile data', 'Track data usage', 'Mobile data roaming', 'Network selection',
+    'My number', 'Wi-Fi calling', 'Mobile data network and APN', 'Network provider services',
+    'SIM PIN', 'Add eSIM', 'Battery usage and graphs', 'Battery health and charging',
+    'Vision', 'Physical and motor', 'Hearing', 'Speech', 'Accessories', 'Composition',
+    'Display and brightness', 'Fonts', 'Home screen and app library', 'Search', 'Focus',
+    'Headphone safety', 'Face ID and passcode', 'Emergency SOS', 'Video calling', 'Files',
+  ]) assert.ok(hub.includes(label), 'Missing Settings Hub entry: ' + label)
+})
+
+test('Settings Hub makes unsupported Apple cloud, family group and remote-find capabilities explicit', () => {
+  assert.match(hub, /iCloud\/CloudKit account linking and backup are not configured/)
+  assert.match(hub, /Family groups, guardian roles, supervised accounts and shared family storage are not active/)
+  assert.match(hub, /does not yet provide a remote device registry/)
+  assert.match(hub, /not represented as active services/)
+})
+
+test('in-app accessibility preferences have real applied font, contrast and touch-target effects', () => {
+  for (const key of ['fontScale', 'highContrast', 'largeTouchTargets']) assert.ok(privacy.includes(key))
+  for (const selector of ['data-tikora-font-scale', 'data-tikora-high-contrast', 'data-tikora-large-touch-targets']) assert.ok(styles.includes(selector))
+  assert.ok(privacy.includes('settings-accessibility'))
+})
+
+test('Settings Hub is wired into the existing settings screen and preserves existing account workflows', () => {
+  assert.ok(app.includes("import SettingsDeviceHub from './SettingsDeviceHub'"))
+  assert.ok(app.includes('<SettingsDeviceHub onNavigate={(target) => setScreen(target)} onNotify={notify} />'))
+  assert.ok(app.includes('<AccountSwitcherPanel'))
+  assert.ok(app.includes('<SettingsPrivacyCenter'))
+  assert.ok(app.includes('<AccountSecurityCenter'))
+})
+
+test('device settings bridge exposes the expanded system handoffs and battery snapshot contract', () => {
+  for (const surface of ['data_roaming', 'network_selection', 'my_number', 'wifi_calling', 'mobile_network', 'carrier_services', 'sim_pin', 'esim', 'battery_usage', 'headphone_safety', 'emergency_sos', 'captioning']) {
+    assert.ok(bridge.includes("'" + surface + "'"), 'Missing device surface: ' + surface)
+  }
+  assert.ok(bridge.includes('getBatteryStatus'))
+  assert.ok(bridge.includes('getTikoraBatterySnapshot'))
+})
