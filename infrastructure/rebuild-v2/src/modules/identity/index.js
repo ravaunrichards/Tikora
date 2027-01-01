@@ -1,8 +1,8 @@
 "use strict";
 
-/** Backend feature module: identity. Owns its route handlers and application-facing operations. */
+/** identity backend feature: routes and application operations owned by this module. */
 async function handleIdentity(ctx){
- const {req,res,url,id,auth,env,fetcher,rest,rpc,edge,send,parse,bodyOf,crypto,jsonBody,uuidPattern}=ctx;
+ const {req,res,url,id,domainRole,auth,env,fetcher,rest,rpc,edge,send,parse,bodyOf,crypto,jsonBody,uuidPattern}=ctx;
  let result;
  if(domainRole==="identity"&&req.method==="GET"&&url.pathname==="/v1/me"){
    const p=await rest("profiles?select=id,username,display_name,bio,avatar_url,creator_level,created_at&id=eq."+encodeURIComponent(auth.user.id),auth.authorization);
