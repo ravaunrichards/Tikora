@@ -1,6 +1,6 @@
 /** Public TIKORA messaging feature boundary. */
 export const moduleId = 'messaging' as const
-export { default as InboxTools,, defaultInboxPreferences, playInboxAlertTone, type InboxPreferences } from '../../InboxTools'
+export { default as InboxTools, defaultInboxPreferences, playInboxAlertTone, type InboxPreferences } from '../../InboxTools'
 export { default as MessagesComposer } from '../../MessagesComposer'
 export { default as CallCenter } from '../../CallCenter'
 export { default as GroupCallCenter } from '../../GroupCallCenter'

@@ -6,5 +6,5 @@ export { DEFAULT_PROFILE_LAYOUT, isProfileLayoutId, type ProfileLayoutId } from 
 export { default as YourQrCode } from '../../YourQrCode'
 export { AccountLegacyCenter, AccountSecurityCenter, MonetizationCenter, VerificationCenter, VerifiedCreatorMark } from '../../AccountCenter'
 export { default as AccountSwitcherPanel } from '../../AccountSwitcher'
-export { default as ProfileViewsCenter,, ProfileViewTracker } from '../../ProfileViewsCenter'
+export { default as ProfileViewsCenter, ProfileViewTracker } from '../../ProfileViewsCenter'
 export { VerificationMembershipCenter } from '../../VerificationMembershipCenter'
