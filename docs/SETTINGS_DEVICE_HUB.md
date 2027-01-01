@@ -17,11 +17,11 @@ This document describes the Settings Device Hub integrated into the existing TIK
 
 ## Android system handoffs
 
-The native Capacitor plugin delegates the following tasks to Android settings where an activity is present: Wi-Fi, Internet, Bluetooth, airplane mode, SIM/operator settings, mobile-data usage, roaming, manual network selection, device information/phone number, Wi-Fi Calling/carrier settings, eSIM profile management, hotspot/tethering, Ethernet, VPN, Private DNS, location, display, sound/headphone settings, battery/power settings, Android security, Safety Center/emergency settings, captions, accessibility, date/time, locale, notifications, app details and app management.
+The native Capacitor plugin delegates the following tasks to Android settings where an activity is present: Wi-Fi, Internet, Bluetooth, airplane mode, SIM/operator settings, mobile-data usage, roaming, manual network selection, APN settings, device information/phone number, Wi-Fi Calling/carrier settings, eSIM profile management, hotspot/tethering, Ethernet, VPN, Private DNS, location, display, sound/headphone settings, general Android Settings for battery details, Home launcher selection, Android security, Safety Center/emergency settings, captions, accessibility, date/time, locale, notifications, app details and app management.
 
 These are system screens, not in-app toggles. Android and the manufacturer may hide or replace a page. Carrier privileges may be required for some mobile-network and SIM operations. eSIM activation requires a compatible eUICC device, carrier provisioning and operating-system support. TIKORA never reads or stores a SIM PIN, activates roaming, changes APNs, changes the device passcode or places an emergency call.
 
-getBatteryStatus reads only values exposed by Android's BatteryManager and the sticky battery-change intent: remaining charge level, charging/status, current battery condition reported by Android, temperature, voltage, current and charge-counter values when exposed. The battery condition is not a battery-wear or battery-lifespan percentage. Battery usage history and per-app graphs remain in the manufacturer's Settings UI.
+getBatteryStatus reads only values exposed by Android's BatteryManager and the sticky battery-change intent: remaining charge level, charging/status, current battery condition reported by Android, temperature, voltage, current and charge-counter values when exposed. The battery condition is not a battery-wear or battery-lifespan percentage. Battery usage history and per-app graphs are not exposed through a universal third-party intent; the hub opens Android Settings and users select Battery on their device. Manufacturer-specific screens vary.
 
 ## Accessibility
 
@@ -40,7 +40,7 @@ The Hearing and Speech categories identify device-level caption/voice-access set
 - TIKORA Find My Device, remote ring, lost mode or background location tracking.
 - Cross-device TIKORA cloud file storage and backup.
 - A TIKORA app lock / passkey / MFA management workflow beyond existing authentication and account-security features.
-- iOS native settings handoff for carrier, biometric, battery and accessibility controls.
+- iOS native settings handoff for carrier, biometric, battery, launcher and accessibility controls; these controls remain in the iOS Settings app until a dedicated iOS client bridge is implemented.
 
 The hub visibly marks these as unavailable or limited. It must not show fake controls or ask for Apple ID credentials.
 
