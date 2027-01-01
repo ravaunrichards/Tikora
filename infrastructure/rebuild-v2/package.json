@@ -8,9 +8,10 @@
   },
   "scripts": {
     "start": "node src/server.js",
-    "test": "node --test",
+    "test": "npm run check:architecture && node --test",
     "media:worker": "node src/media-worker.js",
-    "postinstall": "node scripts/render-supabase-release.mjs"
+    "postinstall": "node scripts/render-supabase-release.mjs",
+    "check:architecture": "node scripts/check-feature-module-architecture.cjs"
   },
   "dependencies": {
     "ffmpeg-static": "5.3.0",
