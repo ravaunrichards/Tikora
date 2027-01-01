@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 
 import {
   resolveSupabaseDatabasePoolerUrl,
+  resolveSupabaseDatabasePoolerUrlCandidates,
 } from '../scripts/render-supabase-release.mjs'
 
 const projectRef = 'wqakxkumflxptmhwktoz'
@@ -28,15 +29,18 @@ test('Render release accepts the singular Session Pooler alias and its VITE-pref
   }), sessionUrl)
 })
 
-test('canonical server-side URL remains highest priority, then Session Pooler aliases', () => {
+test('explicit Session Pooler aliases take priority over stale generic URLs, then direct URL remains supported', () => {
   assert.equal(resolveSupabaseDatabasePoolerUrl({
     SUPABASE_DB_POOLER_URL: directUrl,
     SUPABASE_DB_POOLER_URL_SESSIONS_POOLER: sessionUrl,
-  }), directUrl)
+  }), sessionUrl)
   assert.equal(resolveSupabaseDatabasePoolerUrl({
     SUPABASE_DB_POOLER_URL_SESSIONS_POOLER: sessionUrl,
     SUPABASE_DB_POOLER_URL_DIRECT: directUrl,
   }), sessionUrl)
+  assert.equal(resolveSupabaseDatabasePoolerUrl({
+    SUPABASE_DB_POOLER_URL: directUrl,
+  }), directUrl)
 })
 
 test('legacy generic VITE URL and explicit direct aliases remain supported', () => {
@@ -68,6 +72,64 @@ test('dedicated SUPABASE_DB_PASSWORD overrides a stale embedded password and saf
     SUPABASE_DB_POOLER_URL_SESSIONS_POOLER: passwordlessSessionUrl,
     SUPABASE_DB_PASSWORD: 'correct horse @#:/? password',
   }), 'postgresql://postgres.' + projectRef + ':correct%20horse%20%40%23%3A%2F%3F%20password@aws-1-ca-central-1.pooler.supabase.com:5432/postgres?sslmode=require')
+})
+
+test('raw password secrets encode literal percent sequences instead of treating them as URL escapes', () => {
+  const passwordlessSessionUrl = 'postgresql://postgres.' + projectRef + '@aws-1-ca-central-1.pooler.supabase.com:5432/postgres?sslmode=require'
+  assert.equal(resolveSupabaseDatabasePoolerUrl({
+    SUPABASE_DB_POOLER_URL_SESSIONS_POOLER: passwordlessSessionUrl,
+    SUPABASE_DB_PASSWORD: 'literal%40text',
+  }), 'postgresql://postgres.' + projectRef + ':literal%2540text@aws-1-ca-central-1.pooler.supabase.com:5432/postgres?sslmode=require')
+})
+
+test('database credential candidates safely cover raw, pre-encoded and embedded password sources', () => {
+  const staleUrl = 'postgresql://postgres.' + projectRef + ':embedded%21password@aws-1-ca-central-1.pooler.supabase.com:5432/postgres?sslmode=require'
+  const candidates = resolveSupabaseDatabasePoolerUrlCandidates({
+    SUPABASE_DB_POOLER_URL_SESSIONS_POOLER: staleUrl,
+    SUPABASE_DB_PASSWORD: 'literal%40text',
+  })
+  assert.deepEqual(candidates.map((candidate) => candidate.source), [
+    'SUPABASE_DB_PASSWORD_RAW',
+    'SUPABASE_DB_PASSWORD_URL_ENCODED',
+    'SESSION_POOLER_URL_EMBEDDED',
+  ])
+  assert.ok(candidates[0].url.includes(':literal%2540text@'))
+  assert.ok(candidates[1].url.includes(':literal%40text@'))
+  assert.ok(candidates[2].url.includes(':embedded%21password@'))
+  assert.ok(candidates.every((candidate) => !candidate.url.includes('literal%40text') || candidate.source === 'SUPABASE_DB_PASSWORD_URL_ENCODED'))
+})
+
+test('database credential candidates deduplicate identical secret formats and never require an embedded password', () => {
+  const passwordlessSessionUrl = 'postgresql://postgres.' + projectRef + '@aws-1-ca-central-1.pooler.supabase.com:5432/postgres?sslmode=require'
+  const candidates = resolveSupabaseDatabasePoolerUrlCandidates({
+    SUPABASE_DB_POOLER_URL_SESSIONS_POOLER: passwordlessSessionUrl,
+    SUPABASE_DB_PASSWORD: 'plain-password',
+  })
+  assert.deepEqual(candidates.map((candidate) => candidate.source), ['SUPABASE_DB_PASSWORD_RAW'])
+})
+
+test('database credential candidates retry trimmed and quoted raw secrets without exposing them', () => {
+  const passwordlessSessionUrl = 'postgresql://postgres.' + projectRef + '@aws-1-ca-central-1.pooler.supabase.com:5432/postgres?sslmode=require'
+  const trimmed = resolveSupabaseDatabasePoolerUrlCandidates({
+    SUPABASE_DB_POOLER_URL_SESSIONS_POOLER: passwordlessSessionUrl,
+    SUPABASE_DB_PASSWORD: '  password-with-newline\n',
+  })
+  assert.deepEqual(trimmed.map((candidate) => candidate.source), [
+    'SUPABASE_DB_PASSWORD_RAW',
+    'SUPABASE_DB_PASSWORD_TRIMMED',
+  ])
+  assert.ok(trimmed[0].url.includes('%20%20password-with-newline%0A'))
+  assert.ok(trimmed[1].url.includes(':password-with-newline@'))
+
+  const quoted = resolveSupabaseDatabasePoolerUrlCandidates({
+    SUPABASE_DB_POOLER_URL_SESSIONS_POOLER: passwordlessSessionUrl,
+    SUPABASE_DB_PASSWORD: '"quoted-password"',
+  })
+  assert.deepEqual(quoted.map((candidate) => candidate.source), [
+    'SUPABASE_DB_PASSWORD_RAW',
+    'SUPABASE_DB_PASSWORD_STRIPPED_QUOTES',
+  ])
+  assert.ok(quoted[1].url.includes(':quoted-password@'))
 })
 
 test('dedicated SUPABASE_DB_PASSWORD replaces an incorrect password already embedded in the Session Pooler URL', () => {

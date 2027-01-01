@@ -37,12 +37,12 @@ export async function assertDirectDatabaseIpv4Available(hostname, lookupIpv4 = r
   )
 }
 
-export function resolveSupabaseDatabasePoolerUrl(env = process.env) {
-  // Keep the canonical server-side variable first. Existing TIKORA Render
-  // services also store connection strings under explicit connection-mode
-  // aliases. Prefer Session Pooler (IPv4, port 5432) for the persistent
-  // Render release/migration job, then the legacy generic VITE_ alias, and
-  // finally the direct aliases (which still undergo the IPv4 preflight).
+export function resolveSupabaseDatabasePoolerUrl(env = process.env, options = {}) {
+  // Explicit Session Pooler aliases take priority over generic/direct
+  // variables, which may remain configured with stale URLs. Prefer the
+  // Session Pooler (IPv4, port 5432) for persistent Render release/migration
+  // jobs, then the generic server-side/VITE aliases and finally direct
+  // aliases (which still undergo the IPv4 preflight).
   // Transaction Pooler aliases are intentionally excluded: port 6543 is not
   // suitable for this migration release path.
   const configuredValues = [
@@ -96,11 +96,17 @@ export function resolveSupabaseDatabasePoolerUrl(env = process.env) {
   const [, scheme, usernamePart, embeddedPasswordPart = '', hostPart, pathPart = '/postgres', queryPart = ''] = match
   // Allow the database password to be stored once as a dedicated Render secret.
   // This safely overrides any stale/incorrect password embedded in the saved URL.
-  const separatePassword = env[SUPABASE_DB_PASSWORD_ENV]
-  const passwordPart = typeof separatePassword === 'string' && separatePassword.length > 0
-    ? separatePassword
-    : embeddedPasswordPart
-  const encodedPassword = encodeURIComponent(passwordPart).replace(/%25([0-9a-f]{2})/gi, '%$1')
+  const hasPasswordOverride = Object.prototype.hasOwnProperty.call(options, 'passwordOverride')
+  const separatePassword = hasPasswordOverride ? options.passwordOverride : env[SUPABASE_DB_PASSWORD_ENV]
+  const hasSeparatePassword = typeof separatePassword === 'string' && separatePassword.length > 0
+  const passwordPart = hasSeparatePassword ? separatePassword : embeddedPasswordPart
+  // SUPABASE_DB_PASSWORD is a raw secret, not a URL component: encode every
+  // reserved character, including literal percent-escape-looking text such
+  // as "%40". Only preserve existing %XX escapes when the source is the
+  // password component already embedded in a PostgreSQL URL.
+  const encodedPassword = hasSeparatePassword && options.passwordEncoding !== 'preserve-percent-escapes'
+    ? encodeURIComponent(passwordPart)
+    : encodeURIComponent(passwordPart).replace(/%25([0-9a-f]{2})/gi, '%$1')
   const candidate = scheme + usernamePart + ':' + encodedPassword + '@' + hostPart + pathPart + queryPart
   let parsed
   try {
@@ -154,6 +160,45 @@ export function resolveSupabaseDatabasePoolerUrl(env = process.env) {
   }
 
   return candidate
+}
+
+export function resolveSupabaseDatabasePoolerUrlCandidates(env = process.env) {
+  const separatePassword = env[SUPABASE_DB_PASSWORD_ENV]
+  const hasSeparatePassword = typeof separatePassword === 'string' && separatePassword.length > 0
+  const candidates = []
+  const addCandidate = (url, source) => {
+    if (!candidates.some((candidate) => candidate.url === url)) candidates.push({ url, source })
+  }
+
+  if (hasSeparatePassword) {
+    addCandidate(resolveSupabaseDatabasePoolerUrl(env, { passwordEncoding: 'raw' }), 'SUPABASE_DB_PASSWORD_RAW')
+
+    const trimmedPassword = separatePassword.trim()
+    if (trimmedPassword && trimmedPassword !== separatePassword) {
+      addCandidate(resolveSupabaseDatabasePoolerUrl(env, { passwordOverride: trimmedPassword, passwordEncoding: 'raw' }), 'SUPABASE_DB_PASSWORD_TRIMMED')
+    }
+
+    const hasOuterQuotes = trimmedPassword.length >= 2 &&
+      ((trimmedPassword.startsWith('"') && trimmedPassword.endsWith('"')) ||
+       (trimmedPassword.startsWith("'") && trimmedPassword.endsWith("'")))
+    if (hasOuterQuotes) {
+      addCandidate(resolveSupabaseDatabasePoolerUrl(env, {
+        passwordOverride: trimmedPassword.slice(1, -1),
+        passwordEncoding: 'raw',
+      }), 'SUPABASE_DB_PASSWORD_STRIPPED_QUOTES')
+    }
+
+    addCandidate(resolveSupabaseDatabasePoolerUrl(env, { passwordEncoding: 'preserve-percent-escapes' }), 'SUPABASE_DB_PASSWORD_URL_ENCODED')
+  }
+
+  const embeddedOnlyEnv = { ...env, [SUPABASE_DB_PASSWORD_ENV]: '' }
+  try {
+    addCandidate(resolveSupabaseDatabasePoolerUrl(embeddedOnlyEnv), 'SESSION_POOLER_URL_EMBEDDED')
+  } catch (error) {
+    if (!hasSeparatePassword || !String(error?.message || '').includes('password_missing')) throw error
+  }
+
+  return candidates
 }
 
 const scriptDirectory = dirname(fileURLToPath(import.meta.url))
@@ -274,8 +319,10 @@ async function main() {
     throw new Error('SUPABASE_ACCESS_TOKEN is missing from the TIKORA Backend Render service environment. No database or function deployment was attempted.')
   }
 
-  const databasePoolerUrl = resolveSupabaseDatabasePoolerUrl()
-  const databaseTarget = '--remote=' + databasePoolerUrl
+  const databaseCandidates = resolveSupabaseDatabasePoolerUrlCandidates()
+  if (databaseCandidates.length === 0) throw new Error('No safe Supabase database credential candidates were available. No database or function deployment was attempted.')
+  let databasePoolerUrl = databaseCandidates[0].url
+  let databaseTarget = null
   const databasePooler = new URL(databasePoolerUrl)
   if (databasePooler.hostname === 'db.' + PRODUCTION_SUPABASE_PROJECT_REF + '.supabase.co') {
     await assertDirectDatabaseIpv4Available(databasePooler.hostname)
@@ -324,8 +371,40 @@ async function main() {
     await run(process.execPath, [migrationMaterializer, '--out', cliWorkdir], repositoryRoot)
     await run(cliPath, ['--version'], cliWorkdir)
 
+    const rawDatabasePassword = process.env[SUPABASE_DB_PASSWORD_ENV]
+    const trimmedDatabasePassword = typeof rawDatabasePassword === 'string' ? rawDatabasePassword.trim() : ''
+    const hasSurroundingQuotes = trimmedDatabasePassword.length >= 2 &&
+      ((trimmedDatabasePassword.startsWith('"') && trimmedDatabasePassword.endsWith('"')) ||
+       (trimmedDatabasePassword.startsWith("'") && trimmedDatabasePassword.endsWith("'")))
+    console.log(JSON.stringify({
+      event: 'tikora_supabase_database_credential_candidates_prepared',
+      candidateSources: databaseCandidates.map((candidate) => candidate.source),
+      secretHasOuterWhitespace: typeof rawDatabasePassword === 'string' && rawDatabasePassword !== trimmedDatabasePassword,
+      secretHasSurroundingQuotes: hasSurroundingQuotes,
+    }))
     console.log('Checking current production migration history before any database write.')
-    await run(cliPath, ['migration', 'list', databaseTarget], cliWorkdir)
+    let authenticatedCredentialSource = null
+    let lastDatabaseConnectionError = null
+    for (const candidate of databaseCandidates) {
+      try {
+        await run(cliPath, ['migration', 'list', '--remote=' + candidate.url], cliWorkdir)
+        databasePoolerUrl = candidate.url
+        databaseTarget = '--remote=' + candidate.url
+        authenticatedCredentialSource = candidate.source
+        break
+      } catch (error) {
+        console.warn(JSON.stringify({
+          event: 'tikora_supabase_database_authentication_candidate_failed',
+          credentialSource: candidate.source,
+        }))
+        lastDatabaseConnectionError = error
+      }
+    }
+    if (!databaseTarget) throw lastDatabaseConnectionError || new Error('All safe Supabase database credential candidates failed. No database write was attempted.')
+    console.log(JSON.stringify({
+      event: 'tikora_supabase_database_authentication_succeeded',
+      credentialSource: authenticatedCredentialSource,
+    }))
     await run(cliPath, ['db', 'push', '--dry-run', '--include-all', databaseTarget], cliWorkdir)
 
     console.log('Applying only the manifest-verified migrations missing from production history.')
