@@ -22,6 +22,8 @@ test('Family groups use explicit invitations, consent and owner-controlled super
   assert.match(services, /respondInvitation/)
   assert.match(services, /Enable supervision/)
   assert.match(migration, /daily_screen_time_limit_minutes/)
+  assert.match(migration, /archive_tikora_family_group_cleanup/)
+  assert.match(migration, /status = 'revoked'/)
   assert.match(migration, /private\.is_tikora_family_owner/)
 })
 
