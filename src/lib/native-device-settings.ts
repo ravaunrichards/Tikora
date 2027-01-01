@@ -7,6 +7,14 @@ export type TikoraDeviceSettingsSurface =
   | 'airplane'
   | 'sim_manager'
   | 'mobile_data'
+  | 'data_roaming'
+  | 'network_selection'
+  | 'my_number'
+  | 'wifi_calling'
+  | 'mobile_network'
+  | 'carrier_services'
+  | 'sim_pin'
+  | 'esim'
   | 'hotspot'
   | 'ethernet'
   | 'vpn'
@@ -16,14 +24,30 @@ export type TikoraDeviceSettingsSurface =
   | 'location'
   | 'display'
   | 'sound'
+  | 'headphone_safety'
   | 'battery'
+  | 'battery_usage'
   | 'security'
+  | 'emergency_sos'
+  | 'captioning'
   | 'accessibility'
   | 'date_time'
   | 'language'
   | 'notifications'
   | 'app_details'
   | 'apps'
+
+export type TikoraBatterySnapshot = {
+  available: boolean
+  levelPercent: number | null
+  charging: boolean | null
+  status: string | null
+  healthCondition: string | null
+  temperatureCelsius: number | null
+  voltageMillivolts: number | null
+  currentMicroamps: number | null
+  chargeCounterMicroampHours: number | null
+}
 
 type TikoraDeviceSettingsPlugin = {
   openSettings(options: { surface: TikoraDeviceSettingsSurface }): Promise<{
@@ -35,6 +59,7 @@ type TikoraDeviceSettingsPlugin = {
     surfaces: TikoraDeviceSettingsSurface[]
     delegatedToAndroid: boolean
   }>
+  getBatteryStatus(): Promise<TikoraBatterySnapshot>
 }
 
 const NativeDeviceSettings = registerPlugin<TikoraDeviceSettingsPlugin>('TikoraDeviceSettings')
@@ -54,4 +79,9 @@ export async function getTikoraDeviceSettingsSurfaces() {
   if (!supportsTikoraDeviceSettings()) return []
   const result = await NativeDeviceSettings.getSupportedSurfaces()
   return result.surfaces
+}
+
+export async function getTikoraBatterySnapshot(): Promise<TikoraBatterySnapshot | null> {
+  if (!supportsTikoraDeviceSettings()) return null
+  return NativeDeviceSettings.getBatteryStatus()
 }
