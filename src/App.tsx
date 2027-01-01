@@ -135,7 +135,7 @@ const immersiveScreens: ReadonlySet<Screen> = new Set([
 
 // Features launched inside TIKORA reuse the one authenticated TIKORA session.
 // Standalone service entry points keep their own shared-provider handoff.
-const sessionRequiredScreens = new Set<Screen>(['meetwave', 'gamewave', 'mixwave', 'mixwave-chat', 'music-studio', 'streambay', 'academy', 'recharge', 'network', 'vision', 'money-movement', 'wallet', 'nightream', 'lead-broadcast', 'marketplace', 'buyer-centre', 'seller-centre', 'business-commerce', 'services-marketplace', 'commerce-orders', 'tikpoint-pos', 'pos-checkout', 'pos-inventory', 'pos-sales', 'pos-customers', 'pos-reports', 'nexora', 'lensewave', 'pixelwave'])
+const sessionRequiredScreens = new Set<Screen>(['meetwave', 'gamewave', 'mixwave', 'mixwave-chat', 'music-studio', 'streambay', 'academy', 'recharge', 'settings-services', 'network', 'vision', 'money-movement', 'wallet', 'nightream', 'lead-broadcast', 'marketplace', 'buyer-centre', 'seller-centre', 'business-commerce', 'services-marketplace', 'commerce-orders', 'tikpoint-pos', 'pos-checkout', 'pos-inventory', 'pos-sales', 'pos-customers', 'pos-reports', 'nexora', 'lensewave', 'pixelwave'])
 
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
 type LiveVideoQuality = TikoraVideoQuality
