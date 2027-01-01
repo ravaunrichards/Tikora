@@ -8,7 +8,7 @@ type FamilyGroup = { id: string; name: string; owner_user_id: string; status: st
 type FamilyMember = { id: string; group_id: string; user_id: string; role: string; supervision_enabled: boolean; daily_screen_time_limit_minutes: number | null }
 type FamilyInvitation = { id: string; group_id: string; role: string; status: string; expires_at: string; invited_by: string }
 type CloudFile = { id: string; storage_path: string; original_name: string; content_type: string; size_bytes: number; checksum_sha256: string; created_at: string }
-type Device = { id: string; device_name: string; platform: string; device_type: string; last_active_at: string; location_sharing_enabled: boolean; location_updated_at: string | null; revoked_at: string | null }
+type Device = { id: string; device_key_hash: string; device_name: string; platform: string; device_type: string; last_active_at: string; location_sharing_enabled: boolean; location_updated_at: string | null; revoked_at: string | null }
 
 const db = supabase as any
 const DEVICE_KEY = 'tikora:device-key:v1'
@@ -104,6 +104,9 @@ export default function SettingsServicesCenter({ session, onNotify }: {
   const [inviteUsername, setInviteUsername] = useState('')
   const [inviteRole, setInviteRole] = useState('member')
   const [deviceName, setDeviceName] = useState('')
+  const [currentDeviceHash, setCurrentDeviceHash] = useState('')
+  const [memberLimits, setMemberLimits] = useState<Record<string, string>>({})
+  const [memberSupervision, setMemberSupervision] = useState<Record<string, boolean>>({})
   const [passphrase, setPassphrase] = useState('')
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [busy, setBusy] = useState('')
@@ -135,13 +138,19 @@ export default function SettingsServicesCenter({ session, onNotify }: {
     if (nextGroups.length) {
       const result = await db.from('tikora_family_members').select('*').in('group_id', nextGroups.map((group) => group.id)).is('left_at', null)
       if (result.error) setError(result.error.message)
-      else setMembers((result.data ?? []) as FamilyMember[])
+      else {
+        const nextMembers = (result.data ?? []) as FamilyMember[]
+        setMembers(nextMembers)
+        setMemberLimits(Object.fromEntries(nextMembers.map((member) => [member.id, String(member.daily_screen_time_limit_minutes ?? '')])))
+        setMemberSupervision(Object.fromEntries(nextMembers.map((member) => [member.id, member.supervision_enabled])))
+      }
     } else {
       setMembers([])
     }
   }, [userId])
 
   useEffect(() => { void reload() }, [reload])
+  useEffect(() => { void digestHex(new TextEncoder().encode(currentDeviceKey)).then(setCurrentDeviceHash) }, [currentDeviceKey])
 
   const cloudBytes = useMemo(() => files.reduce((total, file) => total + file.size_bytes, 0), [files])
   const currentDeviceKey = useMemo(() => getDeviceKey(), [])
@@ -157,6 +166,24 @@ export default function SettingsServicesCenter({ session, onNotify }: {
       await reload()
       onNotify('TIKORA Family group created.')
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Family group could not be created.') }
+    finally { setBusy('') }
+  }
+
+  async function saveMemberControls(member: FamilyMember) {
+    if (!userId || busy) return
+    setBusy('member-' + member.id); setError('')
+    try {
+      const rawLimit = memberLimits[member.id]?.trim() ?? ''
+      const limit = rawLimit ? Number(rawLimit) : null
+      if (limit !== null && (!Number.isInteger(limit) || limit < 1 || limit > 1440)) throw new Error('Daily screen-time limit must be between 1 and 1,440 minutes.')
+      const result = await db.from('tikora_family_members').update({
+        supervision_enabled: Boolean(memberSupervision[member.id]),
+        daily_screen_time_limit_minutes: limit,
+      }).eq('id', member.id).eq('group_id', member.group_id)
+      if (result.error) throw result.error
+      await reload()
+      onNotify('Family supervision preferences saved. Device-wide enforcement depends on the child app and platform permissions.')
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Family supervision preferences could not be saved.') }
     finally { setBusy('') }
   }
 
@@ -220,6 +247,7 @@ export default function SettingsServicesCenter({ session, onNotify }: {
     if (!userId || busy) return
     setBusy('location-' + device.id); setError('')
     try {
+      if (device.device_key_hash !== currentDeviceHash) throw new Error('For privacy, a one-time location can only be captured from the device currently in use.')
       if (!enable) {
         const result = await db.from('tikora_registered_devices').update({
           location_sharing_enabled: false, last_location_lat: null, last_location_lng: null,
@@ -328,8 +356,15 @@ export default function SettingsServicesCenter({ session, onNotify }: {
       {groups.map((group) => <section className="panel-card ssc-card" key={group.id}>
         <div className="ssc-card-heading"><div><h3>{group.name}</h3><p>Owner-managed family group</p></div><span className="ssc-count">{members.filter((member) => member.group_id === group.id).length} members</span></div>
         <div className="ssc-invite-row"><input className="text-field" value={inviteUsername} onChange={(event) => setInviteUsername(event.target.value)} placeholder="TIKORA username" aria-label="Invite username" /><select className="text-field" value={inviteRole} onChange={(event) => setInviteRole(event.target.value)} aria-label="Invitation role"><option value="member">Member</option><option value="guardian">Guardian</option><option value="child">Child / supervised</option></select><button className="button button-primary" type="button" disabled={!!busy || !inviteUsername.trim()} onClick={() => void inviteMember(group)}>{busy === 'invite-family' ? 'Sending…' : 'Invite'}</button></div>
-        <div className="ssc-list">{members.filter((member) => member.group_id === group.id).map((member) => <article key={member.id}><strong>{member.user_id === userId ? 'You' : 'TIKORA member'}</strong><span>{member.role}</span>{member.supervision_enabled && <small>Supervision enabled</small>}</article>)}</div>
-        <p className="ssc-note">Guardian access does not expose private messages, payment credentials or private media. Screen-time limit fields are stored for future enforcement; device-wide controls are not implied.</p>
+        <div className="ssc-list">{members.filter((member) => member.group_id === group.id).map((member) => <article key={member.id}>
+          <div><strong>{member.user_id === userId ? 'You' : 'TIKORA member'}</strong><small>{member.role}</small></div>
+          {member.role === 'child' && member.user_id !== userId && <div className="ssc-member-controls">
+            <label><input type="checkbox" checked={memberSupervision[member.id] ?? member.supervision_enabled} onChange={(event) => setMemberSupervision((current) => ({ ...current, [member.id]: event.target.checked }))} /> Enable supervision</label>
+            <label>Daily app limit (minutes)<input className="text-field" type="number" min="1" max="1440" value={memberLimits[member.id] ?? ''} onChange={(event) => setMemberLimits((current) => ({ ...current, [member.id]: event.target.value }))} placeholder="No limit" /></label>
+            <button className="button button-outline" type="button" disabled={!!busy} onClick={() => void saveMemberControls(member)}>Save controls</button>
+          </div>}
+        </article>)}</div>
+        <p className="ssc-note">Guardian invitations require the invited account to accept. Family controls store app-level supervision preferences; system-wide child restrictions require the child's device and OS family-control permissions. Guardian access does not expose private messages, payment credentials or private media.</p>
       </section>)}
       {invitations.map((invitation) => <section className="panel-card ssc-card" key={invitation.id}><h3>Family invitation</h3><p>Invitation to join as {invitation.role}. Expires {new Date(invitation.expires_at).toLocaleString()}.</p><div className="ssc-inline"><button className="button button-primary" type="button" disabled={!!busy} onClick={() => void respondInvitation(invitation, true)}>Accept</button><button className="button button-outline" type="button" disabled={!!busy} onClick={() => void respondInvitation(invitation, false)}>Decline</button></div></section>)}
       {!groups.length && !invitations.length && <p className="ssc-note">You have no family group or pending invitations yet.</p>}
