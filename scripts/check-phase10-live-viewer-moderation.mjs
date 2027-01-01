@@ -45,7 +45,7 @@ assert.match(token, /The room row is already subject to the user's RLS audience 
 
 // The host-facing roster is imported through the Safety feature public API.
 assert.match(app, /import \{[^}]*LiveViewerModerationPanel[^}]*\} from '\.\/modules\/safety'/)
-assert.match(safetyModule, /export \{ default as LiveViewerModerationPanel \} from '\.\.\/LiveViewerModerationPanel'/)
+assert.match(safetyModule, /export \{ default as LiveViewerModerationPanel \} from '\.\.\/\.\.\/LiveViewerModerationPanel'/)
 assert.match(app, /activeRoom\.isMine && liveKitRoom && <LiveViewerModerationPanel/)
 assert.match(app, /functions\.invoke\('manage-live-participant'[\s\S]{0,240}participantIdentity: viewerId/)
 assert.match(panel, /metadata\.role !== 'viewer'/)
