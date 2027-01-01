@@ -34,8 +34,11 @@ if (backendPackage.dependencies?.supabase ||
     !renderRelease.includes('const installEnv = sanitizeInstallEnvironment(process.env)') ||
     !renderRelease.includes('DATABASE_URL|DB_URL|POOLER') ||
     !renderRelease.includes('SUPABASE_DB_POOLER_URL') ||
-    !renderRelease.includes("const databaseTarget = '--remote=' + databasePoolerUrl") ||
-    !renderRelease.includes("'migration', 'list', databaseTarget") ||
+    !renderRelease.includes('export function resolveSupabaseDatabasePoolerUrlCandidates(env = process.env)') ||
+    !renderRelease.includes('const databaseCandidates = resolveSupabaseDatabasePoolerUrlCandidates()') ||
+    !renderRelease.includes('for (const candidate of databaseCandidates)') ||
+    !renderRelease.includes("'migration', 'list', '--remote=' + candidate.url") ||
+    !renderRelease.includes("databaseTarget = '--remote=' + candidate.url") ||
     !renderRelease.includes("'db', 'push', '--dry-run', '--include-all', databaseTarget")) {
   throw new Error('The backend must pin Supabase CLI 3.6.0, require the IPv4 Session Pooler for migrations, and exclude all deployment credentials from npm install scripts.')
 }
