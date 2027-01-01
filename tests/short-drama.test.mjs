@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8')
+const creatorModule = readFileSync(new URL('../src/modules/creator/index.ts', import.meta.url), 'utf8')
 const component = readFileSync(new URL('../src/ShortDrama.tsx', import.meta.url), 'utf8')
 const migration = readFileSync(new URL('../supabase/migrations/140_Short_Drama.sql', import.meta.url), 'utf8')
 

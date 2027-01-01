@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8')
 const app = read('src/App.tsx')
+const workspaceAdapters = read('src/modules/external-workspaces/index.ts')
 const moduleApp = read('modules/LenseWave/src/App.tsx')
 const gitmodules = read('.gitmodules')
 const packageJson = JSON.parse(read('package.json'))
@@ -26,7 +27,8 @@ test('LenseWave is registered, immersive and requires the TIKORA session', () =>
 })
 
 test('TIKORA passes the canonical profile and close action to the shared module', () => {
-  assert.match(app, /LenseWaveFeature = lazy\(\(\) => import\('\.\.\/modules\/LenseWave\/src\/App'\)\)/)
+  assert.match(app, /const LenseWaveFeature = lazy\(loadLenseWave\)/)
+  assert.match(workspaceAdapters, /export const loadLenseWave = \(\) => import\('\.\.\.\/\.\.\.\/modules\/LenseWave\/src\/App'\)/)
   assert.match(app, /LenseWaveFeature embedded onClose=/)
   assert.match(app, /profile=\{\{ displayName: profileDisplayName, username: profileUsername, avatarUrl: profileAvatarUrl \|\| null \}\}/)
 })

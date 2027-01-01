@@ -3,12 +3,14 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
 const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8')
+const registry = await readFile(new URL('../src/modules/registry.ts', import.meta.url), 'utf8')
 const feature = await readFile(new URL('../src/StreamBayFeature.tsx', import.meta.url), 'utf8')
 const contract = await readFile(new URL('../docs/STREAMBAY_INTEGRATION.md', import.meta.url), 'utf8')
 
 test('StreamBay is a session-protected immersive TIKORA screen', () => {
-  assert.match(app, /type Screen =[^\n]*'streambay'/)
-  assert.match(app, /registeredScreens[\s\S]*?'streambay'/)
+  assert.match(app, /type Screen = ScreenId/)
+  assert.match(app, /registeredScreens: readonly Screen\[\] = registeredFeatureScreens/)
+  assert.match(registry, /id: "live"[\s\S]*?screens: \[[^\]]*"streambay"/)
   assert.match(app, /immersiveScreens[\s\S]*?'streambay'/)
   assert.match(app, /sessionRequiredScreens[\s\S]*?'streambay'/)
   assert.match(app, /id: 'streambay', icon: 'video', label: 'StreamBay'/)
