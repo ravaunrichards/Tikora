@@ -1,8 +1,8 @@
 "use strict";
 
-/** Backend feature module: social. Owns its route handlers and application-facing operations. */
+/** social backend feature: routes and application operations owned by this module. */
 async function handleSocial(ctx){
- const {req,res,url,id,auth,env,fetcher,rest,rpc,edge,send,parse,bodyOf,crypto,jsonBody,uuidPattern}=ctx;
+ const {req,res,url,id,domainRole,auth,env,fetcher,rest,rpc,edge,send,parse,bodyOf,crypto,jsonBody,uuidPattern}=ctx;
  let result;
  if(domainRole==="social"&&req.method==="GET"&&url.pathname==="/v1/feed"){
    const limit=Math.min(50,Math.max(1,Number(url.searchParams.get("limit")||20)));
