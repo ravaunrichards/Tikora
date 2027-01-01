@@ -46,8 +46,10 @@ export function resolveSupabaseDatabasePoolerUrl(env = process.env) {
   // suitable for this migration release path.
   const configuredValues = [
     env[SUPABASE_DB_POOLER_URL_ENV],
+    env.SUPABASE_DB_POOLER_URL_SESSION,
     env.SUPABASE_DB_POOLER_URL_SESSION_POOLER,
     env.SUPABASE_DB_POOLER_URL_SESSIONS_POOLER,
+    env.VITE_SUPABASE_DB_POOLER_URL_SESSION,
     env.VITE_SUPABASE_DB_POOLER_URL_SESSION_POOLER,
     env.VITE_SUPABASE_DB_POOLER_URL_SESSIONS_POOLER,
     env.VITE_SUPABASE_DB_POOLER_URL,
