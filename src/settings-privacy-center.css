@@ -23,3 +23,19 @@
 /* Keep the Settings category strip predictable and easy to swipe on touch screens. */
 .sp-category-nav{scroll-snap-type:x proximity;scroll-padding-inline:4px}
 .sp-category-nav button{scroll-snap-align:start}
+
+
+/* Account-synced accessibility preferences applied to the TIKORA document root. */
+:root[data-tikora-font-scale="large"]{font-size:110%}
+:root[data-tikora-font-scale="extra-large"]{font-size:120%}
+:root[data-tikora-high-contrast="true"]{--muted:#c9d0df;--line:rgba(215,224,245,.35)}
+:root[data-tikora-high-contrast="true"] .sp-setting-copy small,
+:root[data-tikora-high-contrast="true"] .sp-helper-note,
+:root[data-tikora-high-contrast="true"] .sp-group-heading small{color:#c7d0e3}
+:root[data-tikora-large-touch-targets="true"] .app-frame button,
+:root[data-tikora-large-touch-targets="true"] .app-frame select,
+:root[data-tikora-large-touch-targets="true"] .app-frame input,
+:root[data-tikora-large-touch-targets="true"] .app-frame textarea{min-height:44px}
+:root[data-tikora-reduced-motion="true"] *,
+:root[data-tikora-reduced-motion="true"] *::before,
+:root[data-tikora-reduced-motion="true"] *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
