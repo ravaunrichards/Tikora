@@ -161,8 +161,7 @@ export default function SettingsDeviceHub({
       return
     }
     if (!nativeAvailable) {
-      onNavigate('connections')
-      onNotify('This control is owned by the device. Open TIKORA Connections from the supported Android app to continue.')
+      onNotify('Your operating system owns this control. Open your device Settings app; TIKORA native system-settings handoffs are currently available on Android only.')
       return
     }
     const key = entry.title
@@ -199,7 +198,7 @@ export default function SettingsDeviceHub({
               return <article className="sdh-entry" key={entry.title}>
                 <div className="sdh-entry-copy"><div className="sdh-entry-title"><strong>{entry.title}</strong>{entry.status && <span className={'sdh-status ' + (entry.statusTone ?? 'limited')}>{entry.status}</span>}</div><p>{entry.description}</p></div>
                 <button type="button" className="sdh-entry-action" disabled={pending || busyKey === entry.title} onClick={() => void activate(entry)}>
-                  {pending ? 'Unavailable' : busyKey === entry.title ? 'Opening…' : entry.action.kind === 'device' ? (nativeAvailable ? 'Open device settings →' : 'Open Connections →') : 'Open →'}
+                  {pending ? 'Unavailable' : busyKey === entry.title ? 'Opening…' : entry.action.kind === 'device' ? (nativeAvailable ? 'Open device settings →' : 'Use device Settings') : 'Open →'}
                 </button>
               </article>
             })}
