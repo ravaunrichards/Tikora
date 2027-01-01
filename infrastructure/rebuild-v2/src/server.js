@@ -1,16 +1,17 @@
 "use strict";
 const http=require("node:http");
 const crypto=require("node:crypto");
-const ROLES=["identity","social","live","messaging","media","commerce","notifications","moderation","admin"];
-const ENV=Object.fromEntries(ROLES.map(r=>[r,r.toUpperCase()+"_SERVICE_URL"]));
+const {send,bodyOf,parse,delay,fetchWithRetry}=require("./shared/http");
+const {equalSecret,isPublicSupabaseApiKey,resolvePublicSupabaseApiKey}=require("./shared/security");
+const {ROLES,serviceRegistry}=require("./shared/service-registry");
 const MAX_BODY=1024*1024;
-function send(res,status,body,id){const text=JSON.stringify(body);res.writeHead(status,{"content-type":"application/json; charset=utf-8","content-length":Buffer.byteLength(text),"cache-control":"no-store","x-content-type-options":"nosniff","referrer-policy":"no-referrer","x-frame-options":"DENY","x-request-id":id});res.end(text);}
-function bodyOf(req){return new Promise((resolve,reject)=>{const chunks=[];let size=0;req.on("data",c=>{size+=c.length;if(size>MAX_BODY){reject(Object.assign(new Error("Request body too large"),{statusCode:413}));req.destroy();return;}chunks.push(c);});req.on("end",()=>resolve(Buffer.concat(chunks)));req.on("error",reject);});}
-function equalSecret(a,b){if(!a||!b)return false;const x=Buffer.from(String(a)),y=Buffer.from(String(b));return x.length===y.length&&crypto.timingSafeEqual(x,y);}
-function serviceRegistry(env){return Object.fromEntries(ROLES.map(r=>[r,env[ENV[r]]?String(env[ENV[r]]).replace(/\/+$/,""):null]));}
-function parse(body){try{return JSON.parse(body);}catch{return {error:"invalid_upstream_response"};}}
-function delay(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
-async function fetchWithRetry(fetcher,url,init={},options={}){
+
+
+
+
+
+
+,options={}){
  const timeoutMs=options.timeoutMs||20000,retries=Number.isInteger(options.retries)?options.retries:1,retryStatuses=options.retryStatuses||[502,503,504],retryDelayMs=options.retryDelayMs??750;
  let lastError;
  for(let attempt=0;attempt<=retries;attempt++){
@@ -30,8 +31,8 @@ async function fetchWithRetry(fetcher,url,init={},options={}){
  }
  throw lastError||new Error("upstream_request_failed");
 }
-function isPublicSupabaseApiKey(value){const key=typeof value==="string"?value.trim():"";if(/^sb_publishable_[A-Za-z0-9_-]+$/.test(key))return true;const parts=key.split(".");if(parts.length!==3)return false;try{return JSON.parse(Buffer.from(parts[1],"base64url").toString("utf8"))?.role==="anon";}catch{return false;}}
-function resolvePublicSupabaseApiKey(env){const candidates=[env.SUPABASE_PUBLISHABLE_API_KEY,env.SUPABASE_PUBLIC_ANON_API_KEY,env.TIKORA_SHARED_SUPABASE_CLIENT_KEY,env.SUPABASE_PUBLISHABLE_KEY,env.SUPABASE_ANON_KEY];return candidates.map(value=>typeof value==="string"?value.trim():"").find(isPublicSupabaseApiKey)||"";}
+
+
 function makeServer(options={}){
  const env=options.env||process.env, fetcher=options.fetchImpl||fetch;
  const role=options.role||env.SERVICE_ROLE||"api-gateway", name=options.serviceName||env.SERVICE_NAME||"tikora-"+role;
