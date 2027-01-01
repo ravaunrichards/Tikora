@@ -28,6 +28,6 @@ assert.equal(packageJson.scripts['check:mobile-touch'], 'node scripts/check-mobi
 assert.equal(packageJson.scripts['check:live-viewport'], 'node scripts/check-live-viewport.mjs')
 assert.ok(workflow.includes('npm run check:mobile-touch'), 'CI must run the mobile touch contract.')
 assert.ok(workflow.includes('npm run check:live-viewport'), 'CI must run the existing LIVE viewport regression guard.')
-assert.ok(liveViewportCheck.includes('gamewave-dock'), 'Existing GameWave touch regressions must remain in the viewport guard.')
+assert.ok(liveViewportCheck.includes("gameWaveStyles.includes('touch-action: pan-y;')"), 'Existing GameWave dock vertical-scroll regression must remain in the viewport guard.')
 
 console.log('TIKORA mobile touch contract passed: native gestures, axis-specific nested scrolling, momentum scrolling, navigation targets and CI coverage.')
