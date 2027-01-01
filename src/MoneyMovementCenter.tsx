@@ -152,7 +152,7 @@ export default function MoneyMovementCenter({ session, onClose, onNavigate }: Pr
     setLoading(false);
   }, [currency, session?.user.id]);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => { if (tab !== 'products') void refresh(); }, [refresh, tab]);
   useEffect(() => {
     if (!supabase || !session) return;
     void db.rpc('tikora_admin_portal_is_owner').then(({ data, error }: { data: any; error: any }) => setIsOwner(!error && data === true));
@@ -328,7 +328,7 @@ export default function MoneyMovementCenter({ session, onClose, onNavigate }: Pr
         <button type="button" className="money-movement-close" onClick={onClose}>Back to Tikora</button>
       </header>
 
-      <nav className="payharbor-tabs" aria-label="PayHarbor sections">
+      <nav className="payharbor-tabs" aria-label="TIKORA Financial sections">
         {navigation.map((item) => (
           <button key={item.id} type="button" className={tab === item.id ? 'active' : ''} aria-current={tab === item.id ? 'page' : undefined} onClick={() => setTab(item.id)}>
             <strong>{item.label}</strong><small>{item.description}</small>
