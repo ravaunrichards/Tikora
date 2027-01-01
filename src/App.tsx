@@ -1,5 +1,5 @@
 import { registeredFeatureScreens, type ScreenId } from './modules/registry'
-import { ProfileAvatar, ProfileLayoutStudio, DEFAULT_PROFILE_LAYOUT, isProfileLayoutId, type ProfileLayoutId, YourQrCode, AccountLegacyCenter, AccountSecurityCenter, MonetizationCenter, VerificationCenter, VerifiedCreatorMark, AccountSwitcherPanel, ProfileViewsCenter, ProfileViewTracker, VerificationMembershipCenter } from './modules/identity'
+import { Avatar, ProfileAvatar, ProfileLayoutStudio, DEFAULT_PROFILE_LAYOUT, isProfileLayoutId, type ProfileLayoutId, YourQrCode, AccountLegacyCenter, AccountSecurityCenter, MonetizationCenter, VerificationCenter, VerifiedCreatorMark, AccountSwitcherPanel, ProfileViewsCenter, ProfileViewTracker, VerificationMembershipCenter } from './modules/identity'
 import { Stories, DiscoveryHub } from './modules/social'
 import { CreationMenu, FanClub, MediaPublishingStudio, ShortDrama, LeadBroadcastFeature } from './modules/creator'
 import { TikoraLiveVideoStage, GameWaveDock, GiftGallery, Rankings, LiveOperationsCenter, VideoGiftTray, LiveGiftEffect, LiveRewardDrops, MeetWave, TikoraGameWaveFeature, StreamBayFeature } from './modules/live'
@@ -45,7 +45,7 @@ import {
 import { useSavedState } from './lib/storage'
 import { disableTikoraCallPush } from './lib/call-push'
 import { normalizeDateOfBirth } from './lib/age'
-import { useCanonicalProfileAvatar, invalidateCanonicalProfileAvatar } from './lib/profile-avatar'
+import { invalidateCanonicalProfileAvatar } from './lib/profile-avatar'
 import { isSupabaseConfigured, supabase, signInToTikoraAccount, signUpTikoraAccount, completeTikoraPasswordRecovery, hasPendingTikoraPasswordRecovery } from './lib/supabase'
 import { setMarketplaceSupabaseClient, loadMarketplace, loadMixWaveFeature, loadMixWaveChat, loadTikoraStudio, loadLenseWave, loadPixelWave } from './modules/external-workspaces'
 
@@ -418,22 +418,6 @@ const studioNotificationSeed: NotificationItem[] = []
 const liveComments: { name: string; text: string }[] = []
 
 
-function Avatar({ initials, color, size = 'normal', live = false, userId }: {
-  initials: string
-  color: string
-  size?: 'small' | 'normal' | 'large' | 'xl'
-  live?: boolean
-  userId?: string | null
-}) {
-  const avatarUrl = color.startsWith('url(') ? color.slice(4, -1) : ''
-  const { src, refresh } = useCanonicalProfileAvatar(userId, avatarUrl || null)
-  const [failed, setFailed] = useState(false)
-  useEffect(() => { setFailed(false) }, [src])
-  const showInitials = !src || failed
-  return <span className={['avatar', 'avatar-' + size, live ? 'avatar-live' : ''].join(' ')} style={showInitials ? { background: color } : undefined} aria-label={initials ? initials + ' profile picture' : 'Profile picture'}>
-    {showInitials ? initials : <img src={src} alt="" loading="lazy" decoding="async" onError={() => { if (userId) void refresh(); setFailed(true) }} />}
-  </span>
-}
 function TikTokStyleCreateMark() {
   return (
     <svg

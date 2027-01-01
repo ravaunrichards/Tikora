@@ -3,10 +3,10 @@ import path from 'node:path'
 import process from 'node:process'
 const root=process.cwd(),read=file=>fs.readFileSync(path.join(root,file),'utf8'),errors=[]
 const registry=read('src/modules/registry.ts'),app=read('src/App.tsx')
-if(/,\\s*,/.test(app))errors.push('Malformed consecutive comma in grouped feature imports')
+if(/,\s*,/.test(app))errors.push('Malformed consecutive comma in grouped feature imports')
 const modules=[...registry.matchAll(/\{\s*id:\s*"([^"]+)"([\s\S]*?)\n  \}/g)].map(([,id,block])=>{
  const arr=name=>{const m=block.match(new RegExp(name+':\\s*\\[([^\\]]*)\\]'));return m?[...m[1].matchAll(/"([^"]+)"/g)].map(x=>x[1]):[]}
- return {id,screens:arr('screens'),dependencies:arr('dependencies'),legacy:arr('legacyImplementationFiles'),status:block.match(/implementationStatus:\s*"([^"]+)"/)?.[1]}
+ return {id,screens:arr('screens'),dependencies:arr('dependencies'),legacy:arr('legacyImplementationFiles'),owned:arr('ownedImplementationFiles'),status:block.match(/implementationStatus:\s*"([^"]+)"/)?.[1]}
 })
 const ids=new Set(modules.map(m=>m.id)),screens=modules.flatMap(m=>m.screens)
 if(modules.length!==14)errors.push('Expected 14 registered feature boundaries')
@@ -14,12 +14,15 @@ if(screens.length!==66||new Set(screens).size!==screens.length)errors.push('All 
 for(const m of modules){
  const entry='src/modules/'+m.id+'/index.ts';if(!fs.existsSync(path.join(root,entry)))errors.push(m.id+': missing public entrypoint')
  for(const d of m.dependencies)if(!ids.has(d))errors.push(m.id+': unknown dependency '+d)
+ for(const file of m.owned)if(!fs.existsSync(path.join(root,file)))errors.push(m.id+': missing feature-owned implementation '+file)
  if(!['compatibility-facade','external-submodule'].includes(m.status))errors.push(m.id+': invalid implementation status')
- const facade=read(entry);if(/,\\s*,/.test(facade))errors.push(m.id+': malformed consecutive comma in exports');for(const file of m.legacy){if(!fs.existsSync(path.join(root,file)))errors.push(m.id+': missing inventoried source '+file);const base=path.basename(file).replace(/\.(tsx?|jsx?)$/,'');if(!facade.includes('../../'+base))errors.push(m.id+': facade does not re-export '+file);const direct=new RegExp("from\\s+['\"]\\./"+base+"['\"]");if(direct.test(app))errors.push('App.tsx bypasses module facade for '+file)}
+ const facade=read(entry);if(/,\s*,/.test(facade))errors.push(m.id+': malformed consecutive comma in exports');for(const file of m.legacy){if(!fs.existsSync(path.join(root,file)))errors.push(m.id+': missing inventoried source '+file);const base=path.basename(file).replace(/\.(tsx?|jsx?)$/,'');if(!facade.includes('../../'+base))errors.push(m.id+': facade does not re-export '+file);const direct=new RegExp("from\\s+['\"]\\./"+base+"['\"]");if(direct.test(app))errors.push('App.tsx bypasses module facade for '+file)}
 }
 const visited=new Set(),active=new Set(),byId=new Map(modules.map(m=>[m.id,m]))
 function visit(id){if(active.has(id)){errors.push('Feature dependency cycle at '+id);return}if(visited.has(id))return;active.add(id);for(const d of byId.get(id)?.dependencies||[])visit(d);active.delete(id);visited.add(id)}
 for(const m of modules)visit(m.id)
+if(app.includes('function Avatar('))errors.push('Avatar implementation must live in the identity feature module')
+if(!read('src/modules/identity/index.ts').includes("export { default as Avatar } from './Avatar'"))errors.push('Identity public API must export its feature-owned Avatar component')
 if(!app.includes("from './modules/registry'" )||!app.includes('type Screen = ScreenId')||!app.includes('registeredFeatureScreens'))errors.push('App shell must derive screens from the central feature registry')
 if(!app.includes("from './modules/external-workspaces'"))errors.push('App shell must use the external workspace adapter boundary')
 for(const loader of ['loadMarketplace','loadMixWaveFeature','loadMixWaveChat','loadTikoraStudio','loadLenseWave','loadPixelWave'])if(!read('src/modules/external-workspaces/index.ts').includes('export const '+loader))errors.push('Missing external loader '+loader)

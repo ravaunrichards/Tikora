@@ -7,6 +7,7 @@ export interface FeatureModuleDefinition {
   readonly dependencies: readonly string[]
   readonly implementationStatus: FeatureImplementationStatus
   readonly legacyImplementationFiles: readonly string[]
+  readonly ownedImplementationFiles?: readonly string[]
   readonly externalRepositories?: readonly string[]
 }
 
@@ -20,6 +21,7 @@ export const FEATURE_MODULES = [
     dependencies: [],
     implementationStatus: "compatibility-facade",
     legacyImplementationFiles: ["src/ProfileAvatar.tsx", "src/ProfileLayoutStudio.tsx", "src/profile-layouts.ts", "src/YourQrCode.tsx", "src/AccountCenter.tsx", "src/AccountSwitcher.tsx", "src/ProfileViewsCenter.tsx", "src/VerificationMembershipCenter.tsx"],
+    ownedImplementationFiles: ["src/modules/identity/Avatar.tsx"],
   },
   {
     id: "social",
