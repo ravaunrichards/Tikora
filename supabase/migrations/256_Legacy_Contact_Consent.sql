@@ -19,6 +19,10 @@ alter table public.account_legacy_contacts
   check (contact_consent_status in ('none', 'pending', 'accepted', 'declined'));
 
 alter table public.account_legacy_contacts
+  add constraint account_legacy_contacts_accepted_timestamp_check
+  check ((contact_consent_status = 'accepted' and contact_accepted_at is not null) or contact_consent_status <> 'accepted');
+
+alter table public.account_legacy_contacts
   add constraint account_legacy_contacts_consent_consistency_check
   check (
     (legacy_contact_user_id is null and contact_consent_status = 'none' and contact_accepted_at is null)
