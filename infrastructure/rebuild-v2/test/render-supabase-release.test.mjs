@@ -86,7 +86,7 @@ test('Render production migrations accept this project\'s direct URL and IPv4 Se
   }), 'postgresql://postgres.wqakxkumflxptmhwktoz:pa%40ss%23word@aws-0-ca-central-1.pooler.supabase.com:5432/postgres?sslmode=require')
   assert.throws(
     () => resolveSupabaseDatabasePoolerUrl({}),
-    /SUPABASE_DB_POOLER_URL \(or VITE_SUPABASE_DB_POOLER_URL for existing Render configurations\) is required/,
+    /SUPABASE_DB_POOLER_URL \(or the existing TIKORA .* aliases\) is required/,
   )
   assert.throws(
     () => resolveSupabaseDatabasePoolerUrl({
