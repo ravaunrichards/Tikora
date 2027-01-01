@@ -43,9 +43,17 @@ test('Settings Hub is wired into the existing settings screen and preserves exis
 })
 
 test('device settings bridge exposes the expanded system handoffs and battery snapshot contract', () => {
-  for (const surface of ['data_roaming', 'network_selection', 'my_number', 'wifi_calling', 'mobile_network', 'carrier_services', 'sim_pin', 'esim', 'battery_usage', 'headphone_safety', 'emergency_sos', 'captioning']) {
+  for (const surface of ['data_roaming', 'network_selection', 'my_number', 'wifi_calling', 'mobile_network', 'carrier_services', 'sim_pin', 'esim', 'battery_usage', 'headphone_safety', 'emergency_sos', 'captioning', 'home']) {
     assert.ok(bridge.includes("'" + surface + "'"), 'Missing device surface: ' + surface)
   }
   assert.ok(bridge.includes('getBatteryStatus'))
   assert.ok(bridge.includes('getTikoraBatterySnapshot'))
+})
+
+test('system-owned options have an honest non-Android fallback and do not route unsupported controls to Connections', () => {
+  assert.match(hub, /TIKORA native system-settings handoffs are currently available on Android only/)
+  assert.doesNotMatch(hub, /onNavigate\('connections'\)/)
+  assert.match(hub, /surface: 'home'/)
+  assert.match(hub, /surface: 'mobile_network'/)
+  assert.match(hub, /select Battery/)
 })
