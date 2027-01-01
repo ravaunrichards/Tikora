@@ -3,13 +3,15 @@ import { readFile } from 'node:fs/promises'
 
 const read = path => readFile(path, 'utf8')
 const portal = await read('administrator-portal/src/UnifiedAdminPortal.tsx')
+const financeModule = await read('administrator-portal/src/modules/finance/index.ts')
 const finance = await read('administrator-portal/src/FinancialControlCenter.tsx')
 const migration = await read('supabase/migrations/222_Tikora_Admin_Financial_Management.sql')
 const manifest = JSON.parse(await read('supabase/migration-manifest.json'))
 const merchantMigration = await read('supabase/migrations/205_Payment_Provider_Management_Controls.sql')
 const paymentMigration = await read('supabase/migrations/221_WiPay_Wallet_Card_Checkout.sql')
 
-assert.ok(portal.includes("import FinancialControlCenter from './FinancialControlCenter'"))
+assert.ok(portal.includes("import { FinancialControlCenter } from './modules/finance'"))
+assert.ok(financeModule.includes("export { default as FinancialControlCenter } from '../../FinancialControlCenter'"), 'The finance feature must expose the existing financial control centre implementation.')
 assert.ok(portal.includes("['finance','Financial management'"))
 assert.ok(portal.includes("tab==='finance'&&<FinancialControlCenter db={db} />"))
 assert.ok(portal.includes("['merchants','Merchants & payments'"), 'Existing Merchant & Payments navigation must remain.')
