@@ -31,6 +31,7 @@ export default function FinancialInterestLeads({ db }: Props) {
   },[db]);
 
   useEffect(()=>{void load()},[load]);
+  useEffect(()=>{if(!db)return;const channel=db.channel('tikora-financial-interest-leads-admin').on('postgres_changes',{event:'*',schema:'public',table:'tikora_financial_interest_leads'},()=>{void load()}).subscribe();return()=>{void db.removeChannel(channel)}},[db,load]);
   const filtered=useMemo(()=>rows.filter(row=>{
     const q=query.trim().toLowerCase();
     const matchesStatus=status==='all'||row.status===status;
