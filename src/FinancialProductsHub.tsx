@@ -29,7 +29,7 @@ const products: Product[] = [
   { id:'tikora-loyalty', category:'Rewards & Loyalty', title:'TIKORA Loyalty', description:'Build loyalty status and unlock benefits over time.', status:'Tier rules and partner benefits required', features:['Bronze, Silver, Gold, Platinum and Diamond tiers','Progress tracking','Partner discounts and special offers'], details:'Tier thresholds, qualifying activities and benefits will be transparent and administrator-configurable.' },
   { id:'shopping-destination', category:'Shopping & Lifestyle', title:'TIKORA Shopping Destination', description:'Discover external websites and apps for shopping, travel, tickets, groceries and gift cards.', status:'Marketplace directory', features:['Amazon and SHEIN','Finance market','Gift cards and event tickets','Travel and groceries','Courier and loyalty destinations'], details:'Shopping Destination opens external merchant websites and applications. Orders, payments, delivery, returns and merchant terms remain with the external provider.', action:'marketplace' },
   { id:'personal-details', category:'More', title:'Personal Details', description:'Review your TIKORA profile and account information.', status:'Existing TIKORA account settings', features:['Personal information','Contact details','Privacy and security','Notification preferences'], details:'Your TIKORA profile remains the shared identity across integrated modules.', action:'settings' },
-  { id:'customer-feedback', category:'More', title:'Give Us Your Opinion', description:'Share feedback, ideas and suggestions about TIKORA Financial.', status:'Customer feedback', features:['Share your experience','Suggest a feature','Tell us what should improve'], details:'Your feedback will be saved for the authorized TIKORA team. Contact details are collected only with your consent.' },
+  { id:'customer-feedback', category:'More', title:'Give Us Your Opinion', description:'Share feedback, ideas and suggestions about PayHarbor.', status:'Customer feedback', features:['Share your experience','Suggest a feature','Tell us what should improve'], details:'Your feedback will be saved for the authorized TIKORA team. Contact details are collected only with your consent.' },
   { id:'help-terms', category:'More', title:'Terms, Privacy & FAQs', description:'Review service information, terms, privacy notices and support.', status:'Help centre', features:['Terms of Service','Privacy Policy','Frequently Asked Questions','Give us your opinion and submit feedback'], details:'Financial products will have product-specific terms and disclosures before application or payment.', action:'faq' },
 ];
 
@@ -91,8 +91,8 @@ export default function FinancialProductsHub({ session, onOpenTransfers, onNavig
 
   return <section className="financial-products-hub">
     <div className="financial-hub-hero">
-      <div><span className="financial-hub-eyebrow">TIKORA FINANCIAL</span><h2>Your money. Your lifestyle. Your future.</h2><p>Payments, financial products, protection, savings, shopping and rewards in one connected experience.</p></div>
-      <div className="financial-hub-hero-mark" aria-hidden="true">T<span>F</span></div>
+      <div><span className="financial-hub-eyebrow">PAYHARBOR</span><h2>Your money. Your lifestyle. Your future.</h2><p>Payments, financial products, protection, savings, shopping and rewards in one connected experience.</p></div>
+      <div className="financial-hub-hero-mark" aria-hidden="true">P<span>H</span></div>
     </div>
     <div className="financial-hub-actions">
       <button type="button" onClick={onOpenTransfers}><span>↗</span><b>Send & Receive</b><small>Cash transfers and activity</small></button>
@@ -101,8 +101,8 @@ export default function FinancialProductsHub({ session, onOpenTransfers, onNavig
     </div>
     {notice && <p className="financial-hub-notice" role="status">{notice}</p>}
     {error && <p className="financial-hub-error" role="alert">{error}</p>}
-    <div className="financial-hub-heading"><div><span className="financial-hub-eyebrow">EXPLORE THE ECOSYSTEM</span><h3>Financial services & lifestyle</h3><p>Partner-dependent products are clearly marked until their providers and approvals are verified.</p></div></div>
-    <div className="financial-hub-categories" role="group" aria-label="Filter financial services">
+    <div className="financial-hub-heading"><div><span className="financial-hub-eyebrow">EXPLORE THE ECOSYSTEM</span><h3>PayHarbor services & lifestyle</h3><p>Partner-dependent products are clearly marked until their providers and approvals are verified.</p></div></div>
+    <div className="financial-hub-categories" role="group" aria-label="Filter PayHarbor services">
       {categories.map((item) => <button key={item} type="button" className={category === item ? 'active' : ''} aria-pressed={category === item} onClick={() => setCategory(item)}>{item}</button>)}
     </div>
     <div className="financial-hub-grid">

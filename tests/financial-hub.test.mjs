@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 
 const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
-test('TIKORA Financial customer hub and product-interest workflow remain integrated', async () => {
+test('PayHarbor customer hub and product-interest workflow remain integrated', async () => {
   const [hub, movement, app, admin, leads, migration] = await Promise.all([
     read('src/FinancialProductsHub.tsx'),
     read('src/MoneyMovementCenter.tsx'),
@@ -19,7 +19,7 @@ test('TIKORA Financial customer hub and product-interest workflow remain integra
   }
   assert.ok(movement.includes("useState<PayHarborTab>('products')"));
   assert.ok(movement.includes('<FinancialProductsHub'));
-  assert.ok(app.includes("label: 'TIKORA Financial'"));
+  assert.ok(app.includes("label: 'PayHarbor'"));
   assert.ok(admin.includes("['financial-leads','Financial interest leads'"));
   assert.ok(admin.includes("<FinancialInterestLeads db={db} />"));
   assert.ok(leads.includes("from('tikora_financial_interest_leads')"));
