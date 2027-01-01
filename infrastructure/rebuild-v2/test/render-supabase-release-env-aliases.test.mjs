@@ -73,6 +73,14 @@ test('dedicated SUPABASE_DB_PASSWORD overrides a stale embedded password and saf
   }), 'postgresql://postgres.' + projectRef + ':correct%20horse%20%40%23%3A%2F%3F%20password@aws-1-ca-central-1.pooler.supabase.com:5432/postgres?sslmode=require')
 })
 
+test('raw password secrets encode literal percent sequences instead of treating them as URL escapes', () => {
+  const passwordlessSessionUrl = 'postgresql://postgres.' + projectRef + '@aws-1-ca-central-1.pooler.supabase.com:5432/postgres?sslmode=require'
+  assert.equal(resolveSupabaseDatabasePoolerUrl({
+    SUPABASE_DB_POOLER_URL_SESSIONS_POOLER: passwordlessSessionUrl,
+    SUPABASE_DB_PASSWORD: 'literal%40text',
+  }), 'postgresql://postgres.' + projectRef + ':literal%2540text@aws-1-ca-central-1.pooler.supabase.com:5432/postgres?sslmode=require')
+})
+
 test('dedicated SUPABASE_DB_PASSWORD replaces an incorrect password already embedded in the Session Pooler URL', () => {
   const staleUrl = 'postgresql://postgres.' + projectRef + ':old-password@aws-1-ca-central-1.pooler.supabase.com:5432/postgres'
   assert.equal(resolveSupabaseDatabasePoolerUrl({
