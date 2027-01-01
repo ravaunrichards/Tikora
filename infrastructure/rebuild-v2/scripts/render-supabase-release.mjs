@@ -22,6 +22,7 @@ export const REQUIRED_GAMEWAVE_MIGRATION_RELEASE_VERSION = '20261228070000'
 export const GAMEWAVE_MIGRATION_RELEASE_VERSION_ENV = 'TIKORA_GAMEWAVE_MIGRATION_RELEASE_VERSION'
 
 export const SUPABASE_DB_POOLER_URL_ENV = 'SUPABASE_DB_POOLER_URL'
+export const SUPABASE_DB_PASSWORD_ENV = 'SUPABASE_DB_PASSWORD'
 
 export async function assertDirectDatabaseIpv4Available(hostname, lookupIpv4 = resolve4) {
   if (hostname !== 'db.' + PRODUCTION_SUPABASE_PROJECT_REF + '.supabase.co') return false
@@ -92,7 +93,13 @@ export function resolveSupabaseDatabasePoolerUrl(env = process.env) {
       ' must be a valid PostgreSQL database connection string. The URL could not be parsed safely; no credential values were logged and no database or function deployment was attempted.',
     )
   }
-  const [, scheme, usernamePart, passwordPart = '', hostPart, pathPart = '/postgres', queryPart = ''] = match
+  const [, scheme, usernamePart, embeddedPasswordPart = '', hostPart, pathPart = '/postgres', queryPart = ''] = match
+  // Allow the database password to be stored once as a dedicated Render secret.
+  // This safely overrides any stale/incorrect password embedded in the saved URL.
+  const separatePassword = env[SUPABASE_DB_PASSWORD_ENV]
+  const passwordPart = typeof separatePassword === 'string' && separatePassword.length > 0
+    ? separatePassword
+    : embeddedPasswordPart
   const encodedPassword = encodeURIComponent(passwordPart).replace(/%25([0-9a-f]{2})/gi, '%$1')
   const candidate = scheme + usernamePart + ':' + encodedPassword + '@' + hostPart + pathPart + queryPart
   let parsed
