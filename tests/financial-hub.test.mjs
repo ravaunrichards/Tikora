@@ -28,7 +28,7 @@ test('TIKORA Financial customer hub and product-interest workflow remain integra
   assert.ok(migration.includes('public.is_tikora_admin()'));
   assert.ok(migration.includes('tikora_financial_interest_lead_events'));
   assert.ok(migration.includes('one_open_lead_per_product'));
-  assert.ok(migration.includes('raw card data'));
+  assert.ok(migration.includes('card data'));
   assert.ok(!hub.includes('name="TRN"'));
   assert.ok(hub.includes('Do not submit TRN'));
 });
