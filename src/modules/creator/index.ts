@@ -7,3 +7,5 @@ export { default as ShortDrama } from '../../ShortDrama'
 export { default as LeadBroadcastFeature } from '../../LeadBroadcastFeature'
 
 export { default as TikTokStyleCreateMark } from './components/TikTokStyleCreateMark'
+
+export { creatorEffects, stickerCategories, creatorStickers } from './catalogue'

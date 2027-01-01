@@ -1,7 +1,7 @@
 import { registeredFeatureScreens, type ScreenId } from './modules/registry'
 import { Avatar, ProfileAvatar, ProfileLayoutStudio, DEFAULT_PROFILE_LAYOUT, isProfileLayoutId, type ProfileLayoutId, YourQrCode, AccountLegacyCenter, AccountSecurityCenter, MonetizationCenter, VerificationCenter, VerifiedCreatorMark, AccountSwitcherPanel, ProfileViewsCenter, ProfileViewTracker, VerificationMembershipCenter } from './modules/identity'
 import { Stories, DiscoveryHub } from './modules/social'
-import { TikTokStyleCreateMark, CreationMenu, FanClub, MediaPublishingStudio, ShortDrama, LeadBroadcastFeature } from './modules/creator'
+import { creatorEffects, stickerCategories, creatorStickers, TikTokStyleCreateMark, CreationMenu, FanClub, MediaPublishingStudio, ShortDrama, LeadBroadcastFeature } from './modules/creator'
 import { type RoomLayout, type GuestLayoutSettings, type CoHostArrangement, type LiveVideoQuality, arrangementFromDatabase, liveModeFromDatabase, audienceFromDatabase, videoQualityFromDatabase, layoutFromDatabase, defaultGuestLayoutSettings, mergeGuestLayoutSettings, guestSeatCapacityForLayout, TikoraLiveVideoStage, GameWaveDock, GiftGallery, Rankings, LiveOperationsCenter, VideoGiftTray, LiveGiftEffect, LiveRewardDrops, MeetWave, TikoraGameWaveFeature, StreamBayFeature } from './modules/live'
 import { getMessageMediaType, InboxTools, defaultInboxPreferences, playInboxAlertTone, type InboxPreferences, MessagesComposer, CallCenter, GroupCallCenter, PhoneCenter, CalendarCenter, ContactsCenter, GroupMessagingCenter } from './modules/messaging'
 import { uploadTikoraDataUrl, getTikoraSignedMediaUrl, resolveTikoraEffectFilter, OfflineVideos, AudioLibrary, AudioAssetAdmin, TikoraVisionFeature, TikoraThemesFeature, MediaPlayer, MediaVideoEditor, MediaPhotoEditor, WallpaperHomeScreen, applyTikoraSavedAppearance } from './modules/media'
@@ -287,67 +287,9 @@ const menuCategories: NavigationAccordionCategory[] = menuCategoryDefinitions.ma
 
 const enigmaAvatarReference = '/assets/library/avatars/enigma-avatar.png'
 
-const creatorEffects = [
-  { name: 'Cute Hearts', category: 'Trending', icon: '💗', detail: 'Soft heart overlays' },
-  { name: 'Pink Hearts', category: 'Trending', icon: '💞', detail: 'Floating pink hearts' },
-  { name: 'Star Rain', category: 'Trending', icon: '🌟', detail: 'Sparkling star shower' },
-  { name: 'Snowburst', category: 'Trending', icon: '❄️', detail: 'Soft falling snow' },
-  { name: 'Club Lights', category: 'Dynamic', icon: '🪩', detail: 'Moving club lights' },
-  { name: 'Club Mood', category: 'Dynamic', icon: '🌌', detail: 'Colour-shifting atmosphere' },
-  { name: 'Throb', category: 'Dynamic', icon: '💫', detail: 'Pulsing light treatment' },
-  { name: 'Trembling', category: 'Dynamic', icon: '✨', detail: 'Subtle motion effect' },
-  { name: 'Iridescent', category: 'Vibe', icon: '🌙', detail: 'Iridescent glow' },
-  { name: 'Blue Mosaic', category: 'Vibe', icon: '🧿', detail: 'Cool-toned mosaic' },
-  { name: 'Heart Rays', category: 'Vibe', icon: '💘', detail: 'Heart-shaped light rays' },
-  { name: 'Chroma Zoom', category: 'Vibe', icon: '🎨', detail: 'Colour zoom treatment' },
-  { name: 'Black Flash', category: 'Light', icon: '⚡', detail: 'High-contrast flash' },
-  { name: 'Flicker', category: 'Light', icon: '💡', detail: 'Gentle light flicker' },
-  { name: 'Unreal II', category: 'Light', icon: '🌠', detail: 'Dreamlike light bloom' },
-  { name: 'White Flash', category: 'Light', icon: '✴️', detail: 'Bright flash transition' },
-  { name: 'Clean Portrait', category: 'Basic', icon: '◉', detail: 'Natural portrait finish' },
-  { name: 'Warm Studio', category: 'Basic', icon: '☀️', detail: 'Warm balanced lighting' },
-  { name: 'Soft Focus', category: 'Basic', icon: '🔆', detail: 'Soft focus treatment' },
-  { name: 'Opening Spark', category: 'Intro & Outro', icon: '✨', detail: 'Opening title flourish' },
-  { name: 'Closing Glow', category: 'Intro & Outro', icon: '🌅', detail: 'Closing transition' },
-  { name: 'Golden Hour', category: 'Fancy', icon: '🌇', detail: 'Golden light styling' },
-  { name: 'Negative Split', category: 'Glitch', icon: '🌓', detail: 'Split negative image treatment' },
-  { name: 'Negative Wave', category: 'Glitch', icon: '〰️', detail: 'Warped negative wave' },
-  { name: 'Color Negative', category: 'Glitch', icon: '🎨', detail: 'Inverted colour palette' },
-  { name: 'VHS Glitch', category: 'Glitch', icon: '📺', detail: 'Retro scan-line distortion' },
-  { name: 'Light Leaks', category: 'Distortion', icon: '🌈', detail: 'Soft light leak overlays' },
-  { name: 'Surveillance', category: 'Distortion', icon: '📼', detail: 'Monochrome camera effect' },
-  { name: 'Comic Book', category: 'Distortion', icon: '💥', detail: 'Graphic comic-book finish' },
-  { name: 'Quick Speed', category: 'Distortion', icon: '⚡', detail: 'Fast-motion effect preview' },
-]
-const stickerCategories = ['Recommended', 'Text', 'Emoji', 'GIFs', 'Mood']
-const creatorStickers = [
-  { name: 'REC', category: 'Text', icon: '🔴' },
-  { name: 'ON AIR', category: 'Text', icon: '📡' },
-  { name: 'OFF', category: 'Text', icon: '⏻' },
-  { name: 'LIVE NOW', category: 'Text', icon: '🎙️' },
-  { name: 'Microphone', category: 'GIFs', icon: '🎤' },
-  { name: 'Cassette', category: 'GIFs', icon: '📼' },
-  { name: 'Battery', category: 'GIFs', icon: '🔋' },
-  { name: 'Reset', category: 'GIFs', icon: '🔄' },
-  { name: 'Heart', category: 'Emoji', icon: '💗' },
-  { name: 'Fire', category: 'Emoji', icon: '🔥' },
-  { name: 'Rose', category: 'Emoji', icon: '🌹' },
-  { name: 'Party', category: 'Emoji', icon: '🎉' },
-  { name: 'Island Mood', category: 'Mood', icon: '🌴' },
-  { name: 'Good Vibes', category: 'Mood', icon: '✨' },
-  { name: 'Love Notes', category: 'Mood', icon: '💌' },
-  { name: 'Big Energy', category: 'Mood', icon: '⚡' },
-  { name: 'Featured', category: 'Recommended', icon: '🌟' },
-  { name: 'Creator Love', category: 'Recommended', icon: '💜' },
-  { name: 'Happy', category: 'Text', icon: '🔠' },
-  { name: 'Ooh', category: 'Text', icon: '💬' },
-  { name: 'Boom', category: 'Text', icon: '💥' },
-  { name: 'Boombox', category: 'GIFs', icon: '📻' },
-  { name: 'Coffee', category: 'GIFs', icon: '☕' },
-  { name: 'Speech Bubble', category: 'GIFs', icon: '🗯️' },
-  { name: 'Heart Hands', category: 'Emoji', icon: '🫶' },
-  { name: 'Party Balloons', category: 'Mood', icon: '🎈' },
-]
+
+
+
 const studioNotificationSeed: NotificationItem[] = []
 
 const liveComments: { name: string; text: string }[] = []

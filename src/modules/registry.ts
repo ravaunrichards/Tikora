@@ -42,6 +42,7 @@ export const FEATURE_MODULES = [
     implementationStatus: "compatibility-facade",
     legacyImplementationFiles: ["src/CreationMenu.tsx", "src/FanClub.tsx", "src/MediaPublishingStudio.tsx", "src/ShortDrama.tsx", "src/LeadBroadcastFeature.tsx"],
     ownedImplementationFiles: ["src/modules/creator/components/TikTokStyleCreateMark.tsx"],
+    ownedSupportFiles: ["src/modules/creator/catalogue.ts"],
   },
   {
     id: "live",
