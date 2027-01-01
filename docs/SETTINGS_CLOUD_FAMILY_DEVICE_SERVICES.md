@@ -47,6 +47,7 @@ Removing a device from the TIKORA registry does not remotely revoke its operatin
 - Payments and billing open the existing TIKORA Wallet and payment-provider workflows.
 - Shipping addresses and orders open the existing Marketplace buyer centre.
 - Mobile/SIM, battery, display, accessibility and emergency controls use Android system settings where supported. Carrier and OS restrictions still apply.
+- Native Android TIKORA app lock uses AndroidX BiometricPrompt with strong biometrics and, on Android 11/API 30+, secure device-credential fallback. It relocks when the app leaves the foreground.
 - iOS-native Face ID, iCloud/CloudKit and Apple system controls require an iOS target and Apple-authorized signing/entitlements.
 
 ## Database objects and policies
