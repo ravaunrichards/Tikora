@@ -38,11 +38,11 @@ export async function assertDirectDatabaseIpv4Available(hostname, lookupIpv4 = r
 }
 
 export function resolveSupabaseDatabasePoolerUrl(env = process.env) {
-  // Keep the canonical server-side variable first. Existing TIKORA Render
-  // services also store connection strings under explicit connection-mode
-  // aliases. Prefer Session Pooler (IPv4, port 5432) for the persistent
-  // Render release/migration job, then the legacy generic VITE_ alias, and
-  // finally the direct aliases (which still undergo the IPv4 preflight).
+  // Explicit Session Pooler aliases take priority over generic/direct
+  // variables, which may remain configured with stale URLs. Prefer the
+  // Session Pooler (IPv4, port 5432) for persistent Render release/migration
+  // jobs, then the generic server-side/VITE aliases and finally direct
+  // aliases (which still undergo the IPv4 preflight).
   // Transaction Pooler aliases are intentionally excluded: port 6543 is not
   // suitable for this migration release path.
   const configuredValues = [

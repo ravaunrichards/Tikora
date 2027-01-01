@@ -202,6 +202,9 @@ jobs:
       - name: Validate Screen Time tracking and wellbeing wiring
         run: npm run check:screen-time
 
+      - name: Validate TIKORA Settings and native device integration
+        run: npm run check:connections
+
       - name: Validate that new menu features never hide existing destinations
         run: npm run check:navigation-availability
 
