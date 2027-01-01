@@ -23,11 +23,13 @@ const products: Product[] = [
   { id:'credit-card', category:'Loans & Credit', title:'Credit Cards', description:'Compare eligible credit cards and track applications.', status:'Card issuer and credit underwriting required', features:['Explore card products','Apply for a card','Track application','View limit, statements and transactions when issuer-connected'], details:'Credit-card applications and account servicing require an approved card issuer integration.' },
   { id:'bank-accounts', category:'Accounts & Cards', title:'Savings & Chequing Accounts', description:'Explore account-opening options from licensed partner institutions.', status:'Licensed banking partner required', features:['Savings account','Chequing account','Account statements','Transfers and account activity'], details:'TIKORA will not describe a cash ledger as a chequing or savings bank account. Only partner-issued accounts will be represented as bank accounts.' },
   { id:'physical-digital-cards', category:'Accounts & Cards', title:'Physical & Digital Cards', description:'Explore physical and virtual debit and credit cards issued by approved partners.', status:'Issuer, card programme and tokenization integration required', features:['Apply for physical or digital card','Add another eligible card','View card activity','Transaction notifications','Request replacement: damaged, lost, stolen or expired'], details:'Card data must be tokenized by a PCI-compliant provider. TIKORA will never store full card numbers or CVV/CVC. Add, edit, remove, freeze and transaction-alert controls become available only when the issuer vault API is connected.' },
+  { id:'card-replacement', category:'Accounts & Cards', title:'Card Replacement', description:'Request help replacing an issuer card that is damaged, lost, stolen or expired.', status:'Issuer replacement API required', features:['Damaged','Lost','Stolen','Expired'], details:'Choose the replacement reason and provide a contact number. The request is recorded for administrator follow-up; card blocking, replacement fees and issuance are controlled by the card issuer.' },
   { id:'rewards-points', category:'Rewards & Loyalty', title:'TIKORA Rewards', description:'Track points earned from eligible activities and redeem rewards.', status:'Programme rules and reward catalogue configuration required', features:['Points balance and history','Track eligible activities','Redeem available rewards','View reward levels'], details:'Reward earning and redemption values will be published before activation. Promotional coins and virtual wallet coins remain separate from loyalty points.' },
   { id:'refer-earn', category:'Rewards & Loyalty', title:'Refer & Earn', description:'Invite family and friends and earn points for eligible referrals.', status:'Referral attribution and anti-fraud rules required', features:['Unique referral code and link','Share through WhatsApp and SMS','Track pending and approved referrals','Earn points after qualifying sign-up milestones'], details:'Referral points will be awarded only after the published eligibility milestone is met. Self-referrals, duplicate accounts and abusive sign-ups must be blocked. Reward amounts will be configured and disclosed before launch.' },
   { id:'tikora-loyalty', category:'Rewards & Loyalty', title:'TIKORA Loyalty', description:'Build loyalty status and unlock benefits over time.', status:'Tier rules and partner benefits required', features:['Bronze, Silver, Gold, Platinum and Diamond tiers','Progress tracking','Partner discounts and special offers'], details:'Tier thresholds, qualifying activities and benefits will be transparent and administrator-configurable.' },
   { id:'shopping-destination', category:'Shopping & Lifestyle', title:'TIKORA Shopping Destination', description:'Discover external websites and apps for shopping, travel, tickets, groceries and gift cards.', status:'Marketplace directory', features:['Amazon and SHEIN','Finance market','Gift cards and event tickets','Travel and groceries','Courier and loyalty destinations'], details:'Shopping Destination opens external merchant websites and applications. Orders, payments, delivery, returns and merchant terms remain with the external provider.', action:'marketplace' },
   { id:'personal-details', category:'More', title:'Personal Details', description:'Review your TIKORA profile and account information.', status:'Existing TIKORA account settings', features:['Personal information','Contact details','Privacy and security','Notification preferences'], details:'Your TIKORA profile remains the shared identity across integrated modules.', action:'settings' },
+  { id:'customer-feedback', category:'More', title:'Give Us Your Opinion', description:'Share feedback, ideas and suggestions about TIKORA Financial.', status:'Customer feedback', features:['Share your experience','Suggest a feature','Tell us what should improve'], details:'Your feedback will be saved for the authorized TIKORA team. Contact details are collected only with your consent.' },
   { id:'help-terms', category:'More', title:'Terms, Privacy & FAQs', description:'Review service information, terms, privacy notices and support.', status:'Help centre', features:['Terms of Service','Privacy Policy','Frequently Asked Questions','Give us your opinion and submit feedback'], details:'Financial products will have product-specific terms and disclosures before application or payment.', action:'faq' },
 ];
 
@@ -43,6 +45,7 @@ export default function FinancialProductsHub({ session, onOpenTransfers, onNavig
   const [phone, setPhone] = useState('');
   const [countryCode, setCountryCode] = useState('JM');
   const [message, setMessage] = useState('');
+  const [replacementReason, setReplacementReason] = useState('Damaged');
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
@@ -70,7 +73,7 @@ export default function FinancialProductsHub({ session, onOpenTransfers, onNavig
       email: email.trim(),
       phone: phone.trim(),
       country_code: countryCode,
-      message: message.trim(),
+      message: selected?.id === 'card-replacement' ? ('Replacement reason: ' + replacementReason + (message.trim() ? '. ' + message.trim() : '')) : message.trim(),
       consent_to_contact: true,
       privacy_notice_version: '2026-12-31',
       source: 'financial_hub',
@@ -107,21 +110,22 @@ export default function FinancialProductsHub({ session, onOpenTransfers, onNavig
         <div className="financial-hub-card-top"><span>{item.category}</span><span className="financial-hub-status">{item.status}</span></div>
         <h4>{item.title}</h4><p>{item.description}</p>
         <ul>{item.features.slice(0,4).map((feature) => <li key={feature}>{feature}</li>)}</ul>
-        <button type="button" onClick={() => openProduct(item)}>{item.action === 'transfers' ? 'Open transfers' : item.action === 'marketplace' ? 'Explore destination' : item.action ? 'Open' : "I'm Interested"} <span>→</span></button>
+        <button type="button" onClick={() => openProduct(item)}>{item.action === 'transfers' ? 'Open transfers' : item.action === 'marketplace' ? 'Explore destination' : item.action ? 'Open' : item.id === 'card-replacement' ? 'Request replacement' : item.id === 'customer-feedback' ? 'Give feedback' : "I'm Interested"} <span>→</span></button>
       </article>)}
     </div>
     {selected && <div className="financial-hub-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}>
       <section className="financial-hub-modal" role="dialog" aria-modal="true" aria-labelledby="financial-interest-title">
         <button type="button" className="financial-hub-modal-close" onClick={() => setSelected(null)} aria-label="Close enquiry form">×</button>
-        <span className="financial-hub-eyebrow">CUSTOMER INTEREST</span><h3 id="financial-interest-title">I'm interested in {selected.title}</h3><p>{selected.details}</p>
+        <span className="financial-hub-eyebrow">CUSTOMER REQUEST</span><h3 id="financial-interest-title">{selected.id === 'card-replacement' ? 'Request a card replacement' : selected.id === 'customer-feedback' ? 'Give us your opinion' : "I'm interested in " + selected.title}</h3><p>{selected.details}</p>
         <form onSubmit={(event) => void submitInterest(event)}>
           <label>Full name<input value={customerName} onChange={(event) => setCustomerName(event.target.value)} required minLength={2} maxLength={120} autoComplete="name"/></label>
           <label>Email address<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required maxLength={254} autoComplete="email"/></label>
           <label>Mobile number<input type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} required minLength={7} maxLength={32} autoComplete="tel"/></label>
           <label>Country<select value={countryCode} onChange={(event) => setCountryCode(event.target.value)}><option value="JM">Jamaica</option><option value="US">United States</option><option value="CA">Canada</option><option value="GB">United Kingdom</option><option value="ZZ">Other</option></select></label>
+          {selected.id === 'card-replacement' && <label>Please select an option<select value={replacementReason} onChange={(event) => setReplacementReason(event.target.value)}><option>Damaged</option><option>Lost</option><option>Stolen</option><option>Expired</option></select></label>}
           <label>Additional information (optional)<textarea rows={3} value={message} onChange={(event) => setMessage(event.target.value)} maxLength={2000} placeholder="Tell us what you would like to know."/></label>
           <label className="financial-hub-consent"><input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} required/><span>I agree that TIKORA may use these details to contact me about this selected product. I have read the applicable privacy notice.</span></label>
-          <div className="financial-hub-form-actions"><button type="button" className="secondary" onClick={() => setSelected(null)}>Cancel</button><button type="submit" disabled={busy || !consent}>{busy ? 'Submitting…' : 'Submit interest'}</button></div>
+          <div className="financial-hub-form-actions"><button type="button" className="secondary" onClick={() => setSelected(null)}>Cancel</button><button type="submit" disabled={busy || !consent}>{busy ? 'Submitting…' : selected.id === 'card-replacement' ? 'Submit replacement request' : selected.id === 'customer-feedback' ? 'Send feedback' : 'Submit interest'}</button></div>
         </form>
         <small className="financial-hub-privacy-note">This is an enquiry only, not a financial, insurance, loan or investment application. Do not submit TRN, bank account details, card numbers, CVV/CVC, medical records or identity documents here.</small>
       </section>
