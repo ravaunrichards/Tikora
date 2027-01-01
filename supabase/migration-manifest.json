@@ -1581,6 +1581,13 @@
       "file": "255_Settings_Cloud_Family_Device_Services.sql",
       "releaseNote": "Add private TIKORA Cloud file metadata and bucket, consent-based device registry, and RLS-protected Family groups, members and invitations.",
       "gitBlobSha1": "7218d56e4f80aedfef7cfb2fbbcdb69214f21939"
+    },
+    {
+      "sequence": 256,
+      "version": "20270101082500",
+      "file": "256_Legacy_Contact_Consent.sql",
+      "releaseNote": "Require explicit consent from a nominated Legacy Contact; preserve the separate legal/account review process.",
+      "gitBlobSha1": "f7ce078a840e0f659be5504cb99c65e031d2a49e"
     }
   ]
 }
