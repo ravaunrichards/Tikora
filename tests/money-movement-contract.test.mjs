@@ -25,8 +25,8 @@ test('internal cash transfers require settled funds and both verified profiles',
 test('provider cash-in cannot credit balances until a verified capability and confirmed capture', async () => {
   const sql = await read('supabase/migrations/217_Provider_Cash_In_Ledger_Posting.sql');
   const fn = sql.slice(sql.indexOf('create or replace function public.money_movement_post_confirmed_payin'));
-  assert.match(fn, /auth\\.role\\(\\) <> 'service_role'/);
-  assert.match(fn, /c\\.enabled and c\\.adapter_available/);
+  assert.match(fn, /auth\.role\(\) <> 'service_role'/);
+  assert.match(fn, /c\.enabled and c\.adapter_available/);
   assert.match(fn, /provider_capture_ref/);
   assert.match(fn, /status='completed'/);
 });
@@ -41,17 +41,17 @@ test('PayPal cash-in and payout flags remain disabled by default in documentatio
 
 test('cash-in checkout validates the authenticated user and compliance before creating a provider order', async () => {
   const fn = await read('supabase/functions/paypal-money-in-create/index.ts');
-  assert.match(fn, /auth\\.getUser\\(\\)/);
+  assert.match(fn, /auth\.getUser\(\)/);
   assert.match(fn, /compliance_status/);
   assert.match(fn, /PAYPAL_LIVE_CASH_IN_ENABLED/);
   assert.match(fn, /money_movement_funding_intents/);
-  assert.match(fn, /v2\\/checkout\\/orders/);
+  assert.match(fn, /v2\/checkout\/orders/);
 });
 
 test('cash-in capture validates provider amount and currency before ledger posting', async () => {
   const fn = await read('supabase/functions/paypal-money-in-capture/index.ts');
-  assert.match(fn, /Number\\(capturedAmount\\) !== Number\\(intent\\.amount\\)/);
-  assert.match(fn, /capturedCurrency !== intent\\.currency_code/);
+  assert.match(fn, /Number\(capturedAmount\) !== Number\(intent\.amount\)/);
+  assert.match(fn, /capturedCurrency !== intent\.currency_code/);
   assert.match(fn, /money_movement_post_confirmed_payin/);
 });
 
@@ -86,7 +86,7 @@ test('internal ledger trigger functions are not directly executable by client ro
     'money_movement_assert_journal_balanced',
   ]) {
     assert.match(sql, new RegExp(
-      'revoke all on function public\\\\.' + name + '\\\\(\\\\)\\\\s+from public, anon, authenticated',
+      'revoke all on function public\\.' + name + '\\(\\)\\s+from public, anon, authenticated',
       'i',
     ));
   }
@@ -128,7 +128,7 @@ test('Money Movement migration 220 indexes each previously unindexed foreign key
   ];
   for (const [index, table, column] of indexes) {
     assert.match(sql, new RegExp(
-      'create index if not exists ' + index + '\\\\s+on public\\\\.' + table + '\\\\s*\\\\(' + column + '\\\\)',
+      'create index if not exists ' + index + '\\s+on public\\.' + table + '\\s*\\(' + column + '\\)',
       'i',
     ));
   }
