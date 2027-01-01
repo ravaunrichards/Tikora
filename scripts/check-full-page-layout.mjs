@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 const read = (path) => readFileSync(path, 'utf8')
 const main = read('src/main.tsx')
 const css = read('src/full-page-layout-contract.css')
+const featureCss = read('src/feature-fullscreen.css')
 
 assert.ok(
   main.indexOf("import './full-page-layout-contract.css'") > main.indexOf("import './responsive-shell.css'"),
@@ -25,6 +26,6 @@ console.log('Verified the full-width mobile canvas, off-canvas navigation and fu
 
 const app = read('src/App.tsx')
 assert.match(app, /\(screen === 'marketplace' \|\| screen === 'buyer-centre' \|\| screen === 'seller-centre'\) \? ' tikora-feature-fullscreen-marketplace'/)
-assert.match(css, /\.app-frame\.tikora-feature-fullscreen-marketplace > \.app-main > \.main-content\s*\{[^}]*width:\s*100%\s*;[^}]*max-width:\s*none/s)
-assert.match(css, /\.app-frame\.tikora-feature-fullscreen-marketplace \.app-shell\s*\{[^}]*width:\s*100%\s*;[^}]*max-width:\s*none/s)
+assert.match(featureCss, /\.app-frame\.tikora-feature-fullscreen-marketplace > \.app-main > \.main-content\s*\{[^}]*width:\s*100%\s*;[^}]*max-width:\s*none/s)
+assert.match(featureCss, /\.app-frame\.tikora-feature-fullscreen-marketplace \.app-shell\s*\{[^}]*width:\s*100%\s*;[^}]*max-width:\s*none/s)
 console.log('Verified Marketplace, Buyer Centre and Seller Centre replace the dashboard with a full-viewport page.')
