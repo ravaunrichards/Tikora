@@ -32,6 +32,8 @@ const checks = [
   ['battery snapshot returns platform telemetry without implying a lifespan percentage', /fun getBatteryStatus\(call: PluginCall\)/.test(native) && /healthCondition/.test(native) && /not a battery health\/wear percentage/.test(component)],
   ['mobile settings include roaming, selection, phone number, Wi-Fi calling, SIM PIN and eSIM', /title: 'Mobile data roaming'/.test(component) && /title: 'Network selection'/.test(component) && /title: 'My number and device information'/.test(component) && /title: 'Wi-Fi calling'/.test(component) && /title: 'SIM PIN'/.test(component) && /title: 'Add or manage eSIM'/.test(component)],
   ['captioning and emergency safety controls are delegated to Android settings', /android\.settings\.CAPTIONING_SETTINGS/.test(native) && /android\.settings\.SAFETY_CENTER/.test(native) && /title: 'Safety and Emergency'/.test(component)],
+  ['APN and Home selection use the matching Android Settings destinations', /android\.settings\.APN_SETTINGS/.test(native) && /android\.settings\.HOME_SETTINGS/.test(native)],
+  ['battery history opens general Android Settings rather than only Battery Saver', /"battery", "battery_usage" -> Intent\(Settings\.ACTION_SETTINGS\)/.test(native) && !/battery_usage" -> Intent\(Settings\.ACTION_BATTERY_SAVER_SETTINGS\)/.test(native)],
 ]
 
 let failed = false
