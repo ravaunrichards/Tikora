@@ -76,6 +76,7 @@ import LiveRewardDrops from './LiveRewardDrops'
 import { AccountLegacyCenter, AccountSecurityCenter, MonetizationCenter, VerificationCenter, VerifiedCreatorMark } from './AccountCenter'
 import AccountSwitcherPanel from './AccountSwitcher'
 import SettingsPrivacyCenter from './SettingsPrivacyCenter'
+import SettingsDeviceHub from './SettingsDeviceHub'
 import ProfileViewsCenter, { ProfileViewTracker } from './ProfileViewsCenter'
 import { VerificationMembershipCenter } from './VerificationMembershipCenter'
 import InboxTools, { defaultInboxPreferences, playInboxAlertTone, type InboxPreferences } from './InboxTools'
@@ -7784,8 +7785,9 @@ function App() {
     return (
       <div className="page-stack">
         <PageHeading eyebrow="MORE · ACCOUNT PREFERENCES" title="Settings and Privacy" subtitle="Control how your profile, activity and Tikora notifications work." action={<button type="button" className="button button-soft" onClick={() => setScreen('more')}>← More</button>} />
+        <SettingsDeviceHub onNavigate={(target) => setScreen(target)} onNotify={notify} />
         <AccountSwitcherPanel onAddAccount={switchAccount} onNotify={notify} />
-        <section className="panel-card">
+        <section className="panel-card" id="settings-personal-info">
           <div className="section-heading-row compact"><div><div className="eyebrow">ACCOUNT DETAILS</div><h2>Date of birth</h2></div><span className="period-chip">Private</span></div>
           <p className="studio-muted">Your date of birth is stored in your private TIKORA authentication account metadata and is not displayed on your public profile. It is used to calculate age eligibility for age-restricted features.</p>
           <label className="field-label" htmlFor="tikora-account-date-of-birth">Date of birth (Month / Day / Year)</label>
@@ -7852,7 +7854,7 @@ function App() {
           <p className="studio-muted">Understand how long you spend actively using Tikora. Set a daily limit, schedule breaks and choose a wind-down reminder.</p>
           <button type="button" className="button button-primary full-button" onClick={() => setScreen('screen-time')}>Manage Screen Time <span>→</span></button>
         </section>
-        <section className="panel-card">
+        <section className="panel-card" id="settings-account-security">
           <div className="section-heading-row compact"><div><div className="eyebrow">ACCOUNT MANAGEMENT</div><h2>Account Legacy &amp; account access</h2></div></div>
           <p className="studio-muted">Manage your legacy contact, switch accounts, deactivate your account or request permanent deletion.</p>
           <button type="button" className="button button-outline full-button" onClick={() => setScreen('account-legacy')}>Manage Account Legacy <span>→</span></button>
