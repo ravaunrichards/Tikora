@@ -76,6 +76,7 @@ import LiveRewardDrops from './LiveRewardDrops'
 import { AccountLegacyCenter, AccountSecurityCenter, MonetizationCenter, VerificationCenter, VerifiedCreatorMark } from './AccountCenter'
 import AccountSwitcherPanel from './AccountSwitcher'
 import SettingsPrivacyCenter from './SettingsPrivacyCenter'
+import SettingsDeviceHub from './SettingsDeviceHub'
 import ProfileViewsCenter, { ProfileViewTracker } from './ProfileViewsCenter'
 import { VerificationMembershipCenter } from './VerificationMembershipCenter'
 import InboxTools, { defaultInboxPreferences, playInboxAlertTone, type InboxPreferences } from './InboxTools'
@@ -7799,6 +7800,7 @@ function App() {
     return (
       <div className="page-stack">
         <PageHeading eyebrow="MORE · ACCOUNT PREFERENCES" title="Settings and Privacy" subtitle="Control how your profile, activity and Tikora notifications work." action={<button type="button" className="button button-soft" onClick={() => setScreen('more')}>← More</button>} />
+        <SettingsDeviceHub onNavigate={(target) => setScreen(target)} onNotify={notify} />
         <AccountSwitcherPanel onAddAccount={switchAccount} onNotify={notify} />
         <section className="panel-card">
           <div className="section-heading-row compact"><div><div className="eyebrow">ACCOUNT DETAILS</div><h2>Date of birth</h2></div><span className="period-chip">Private</span></div>
