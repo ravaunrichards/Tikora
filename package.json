@@ -41,7 +41,7 @@
     "check:edge-functions": "node scripts/check-edge-function-coverage.mjs",
     "check:supabase-control-centre": "node scripts/check-supabase-control-centre.mjs",
     "check:reference-tree": "node scripts/check-reference-source-tree.mjs",
-    "prebuild": "git submodule update --init --recursive --depth 1 -- modules/MixWave modules/Marketplace modules/Tikora_AI_Centre modules/Tikora_Remote modules/Tikora_Studio modules/LenseWave modules/PixelWave && node scripts/check-profile-layouts.mjs && node scripts/check-account-switcher.mjs && node scripts/extract-required-reference-assets.mjs && node scripts/bundle-academy.mjs && node scripts/check-academy-integration.mjs && node scripts/check-admin-navigation.mjs && node scripts/check-marketplace-integration.mjs && node scripts/check-tikora-studio.mjs",
+    "prebuild": "npm run check:modular-architecture && git submodule update --init --recursive --depth 1 -- modules/MixWave modules/Marketplace modules/Tikora_AI_Centre modules/Tikora_Remote modules/Tikora_Studio modules/LenseWave modules/PixelWave && node scripts/check-profile-layouts.mjs && node scripts/check-account-switcher.mjs && node scripts/extract-required-reference-assets.mjs && node scripts/bundle-academy.mjs && node scripts/check-academy-integration.mjs && node scripts/check-admin-navigation.mjs && node scripts/check-marketplace-integration.mjs && node scripts/check-tikora-studio.mjs",
     "check:academy-integration": "node scripts/check-academy-integration.mjs",
     "assets:extract": "node scripts/extract-required-reference-assets.mjs",
     "check:reference-assets": "node scripts/check-reference-assets.mjs",
@@ -64,7 +64,7 @@
     "check:comment-reactions": "node scripts/check-comment-reactions.mjs",
     "check:anonymous-account-status": "node scripts/check-anonymous-account-status-rpc.mjs",
     "check:diagnostics-centre": "node scripts/check-diagnostics-centre.mjs",
-    "test": "node --test tests/*.test.mjs",
+    "test": "npm run check:modular-architecture && node --test tests/*.test.mjs",
     "diagnostics": "node scripts/diagnostics.mjs",
     "check:screen-visibility": "node scripts/check-screen-visibility.mjs",
     "check:screen-rendering": "node scripts/check-screen-rendering.mjs",
@@ -109,7 +109,8 @@
     "check:admin-navigation": "node scripts/check-admin-navigation.mjs",
     "check:tikora-studio": "node scripts/check-tikora-studio.mjs",
     "check:promote": "node scripts/check-tikora-promote.mjs",
-    "check:full-page-layout": "node scripts/check-full-page-layout.mjs"
+    "check:full-page-layout": "node scripts/check-full-page-layout.mjs",
+    "check:modular-architecture": "node scripts/check-modular-architecture.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.121.0",

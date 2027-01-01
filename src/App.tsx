@@ -1,14 +1,16 @@
-import ScreenRenderBoundary from './ScreenRenderBoundary'
-import NightreamFeature from './NightreamFeature'
-import TikoraLiveVideoStage from './TikoraLiveVideoStage'
-import GameWaveDock from './GameWaveDock'
-import NavigationAccordion, { type NavigationAccordionCategory, type NavigationAccordionItem } from './NavigationAccordion'
-import CommerceWorkspace, { type CommerceScreen } from './CommerceWorkspace'
-import LiveViewerModerationPanel from './LiveViewerModerationPanel'
-import { ProfileAvatar } from './ProfileAvatar'
-import Tikora3DModelViewer from './Tikora3DModelViewer'
-import ProfileLayoutStudio from './ProfileLayoutStudio'
-import { DEFAULT_PROFILE_LAYOUT, isProfileLayoutId, type ProfileLayoutId } from './profile-layouts'
+import { registeredFeatureScreens, type ScreenId } from './modules/registry'
+import { ProfileAvatar, ProfileLayoutStudio, DEFAULT_PROFILE_LAYOUT, isProfileLayoutId, type ProfileLayoutId, YourQrCode, AccountLegacyCenter, AccountSecurityCenter, MonetizationCenter, VerificationCenter, VerifiedCreatorMark, AccountSwitcherPanel, ProfileViewsCenter,, ProfileViewTracker, VerificationMembershipCenter } from './modules/identity'
+import { Stories, DiscoveryHub } from './modules/social'
+import { CreationMenu, FanClub, MediaPublishingStudio, ShortDrama, LeadBroadcastFeature } from './modules/creator'
+import { TikoraLiveVideoStage, GameWaveDock, GiftGallery, Rankings, LiveOperationsCenter, VideoGiftTray, LiveGiftEffect, LiveRewardDrops, MeetWave, TikoraGameWaveFeature, StreamBayFeature } from './modules/live'
+import { InboxTools,, defaultInboxPreferences, playInboxAlertTone, type InboxPreferences, MessagesComposer, CallCenter, GroupCallCenter, PhoneCenter, CalendarCenter, ContactsCenter, GroupMessagingCenter } from './modules/messaging'
+import { OfflineVideos, AudioLibrary, AudioAssetAdmin, TikoraVisionFeature, TikoraThemesFeature, MediaPlayer, MediaVideoEditor, MediaPhotoEditor, WallpaperHomeScreen,, applyTikoraSavedAppearance } from './modules/media'
+import { CommerceWorkspace,, type CommerceScreen, WalletTopUp, MoneyMovementCenter, TikoraWalletCenter } from './modules/commerce'
+import { BusinessAccount, BusinessSuite, Promote, NexoraFeature } from './modules/business'
+import { ScreenRenderBoundary, NavigationAccordion,, type NavigationAccordionCategory, type NavigationAccordionItem, Tikora3DModelViewer, Faq, ScreenTime, SettingsPrivacyCenter, SettingsDeviceHub, SettingsServicesCenter, DeviceConnectionsCenter, ModesRoutinesCenter,, type ModeSettings, TikoraNetworkFeature, TikoraIcon3D, TIKORA_ICON_LIBRARY } from './modules/platform'
+import { NightreamFeature, LiveViewerModerationPanel } from './modules/safety'
+import { AdminCentre } from './modules/administration'
+import { TikoraAcademyFeature } from './modules/learning'
 import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { App as NativeApp } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
@@ -45,89 +47,30 @@ import { disableTikoraCallPush } from './lib/call-push'
 import { normalizeDateOfBirth } from './lib/age'
 import { useCanonicalProfileAvatar, invalidateCanonicalProfileAvatar } from './lib/profile-avatar'
 import { isSupabaseConfigured, supabase, signInToTikoraAccount, signUpTikoraAccount, completeTikoraPasswordRecovery, hasPendingTikoraPasswordRecovery } from './lib/supabase'
-import { setMarketplaceSupabaseClient } from '../modules/Marketplace/src/lib/supabase'
+import { setMarketplaceSupabaseClient, loadMarketplace, loadMixWaveFeature, loadMixWaveChat, loadTikoraStudio, loadLenseWave, loadPixelWave } from './modules/external-workspaces'
 
-const MarketplaceApp = lazy(() => import('../modules/Marketplace/src/App'))
+const MarketplaceApp = lazy(loadMarketplace)
 setMarketplaceSupabaseClient(supabase as any)
 import { tikoraApi, refreshTikoraAccessToken } from './lib/api'
 import { recordTikoraLiveDiagnostic, type TikoraLiveDiagnosticContext } from './lib/system-diagnostics'
 import { connectToTikoraRoom, enableTikoraPublisherMedia, startTikoraScreenShare, stopTikoraScreenShare, flipTikoraCamera, setTikoraLandscapeMode, startTikoraLiveVideoEffects, findTikoraLiveRemoteParticipant, getTikoraLiveParticipantUserId, type TikoraLiveVideoEffects, type TikoraVideoQuality, type TikoraLiveMode } from './lib/livekit'
-import { Stories } from './Stories'
-import CreationMenu from './CreationMenu'
-import AdminCentre from './AdminCentre'
-import GiftGallery from './GiftGallery'
-import Rankings from './Rankings'
-import DiscoveryHub from './DiscoveryHub'
-import LiveOperationsCenter from './LiveOperationsCenter'
-import Faq from './Faq'
-import ScreenTime from './ScreenTime'
-import { FanClub } from './FanClub'
-import WalletTopUp from './WalletTopUp'
-import MoneyMovementCenter from './MoneyMovementCenter'
-import TikoraWalletCenter from './WalletCenter'
-import OfflineVideos from './OfflineVideos'
-import YourQrCode from './YourQrCode'
-import { BusinessAccount, BusinessSuite, Promote } from './BusinessTools'
 import { playTikoraGiftSound, prepareGiftAudio } from './lib/gift-sounds'
 import { playPreferredAudio } from './lib/audio-assets'
-import VideoGiftTray from './VideoGiftTray'
-import LiveGiftEffect from './LiveGiftEffect'
-import LiveRewardDrops from './LiveRewardDrops'
-import { AccountLegacyCenter, AccountSecurityCenter, MonetizationCenter, VerificationCenter, VerifiedCreatorMark } from './AccountCenter'
-import AccountSwitcherPanel from './AccountSwitcher'
-import SettingsPrivacyCenter from './SettingsPrivacyCenter'
-import SettingsDeviceHub from './SettingsDeviceHub'
-import SettingsServicesCenter from './SettingsServicesCenter'
-import ProfileViewsCenter, { ProfileViewTracker } from './ProfileViewsCenter'
-import { VerificationMembershipCenter } from './VerificationMembershipCenter'
-import InboxTools, { defaultInboxPreferences, playInboxAlertTone, type InboxPreferences } from './InboxTools'
-import MessagesComposer from './MessagesComposer'
-import CallCenter from './CallCenter'
-import GroupCallCenter from './GroupCallCenter'
-import PhoneCenter from './PhoneCenter'
-import CalendarCenter from './CalendarCenter'
-import DeviceConnectionsCenter from './DeviceConnectionsCenter'
-import ModesRoutinesCenter, { type ModeSettings } from './ModesRoutinesCenter'
-import ContactsCenter from './ContactsCenter'
-import GroupMessagingCenter from './GroupMessagingCenter'
-import MediaPublishingStudio from './MediaPublishingStudio'
-import AudioLibrary from './AudioLibrary'
-import AudioAssetAdmin from './AudioAssetAdmin'
-import MeetWave from './MeetWave'
-import TikoraGameWaveFeature from './TikoraGameWaveFeature'
-import ShortDrama from './ShortDrama'
-import StreamBayFeature from './StreamBayFeature'
-const MixWaveFeature = lazy(() => import('./MixWaveFeature'))
-const MixWaveChatFeature = lazy(() => import('../modules/MixWave/modules/MixWave_Chat/src/MixWaveChat'))
-const TikoraStudioFeature = lazy(() => import('../modules/Tikora_Studio/src/TikoraStudioFeature'))
-const LenseWaveFeature = lazy(() => import('../modules/LenseWave/src/App'))
-const PixelWaveFeature = lazy(() => import('../modules/PixelWave/src/App'))
-import LeadBroadcastFeature from './LeadBroadcastFeature'
-import TikoraAcademyFeature from './TikoraAcademyFeature'
-import TikoraNetworkFeature from './TikoraNetworkFeature'
-import TikoraVisionFeature from './TikoraVisionFeature'
-import TikoraThemesFeature from './TikoraThemesFeature'
-import NexoraFeature from './NexoraFeature'
-import MediaPlayer from './MediaPlayer'
-import MediaVideoEditor from './MediaVideoEditor'
-import MediaPhotoEditor from './MediaPhotoEditor'
+const MixWaveFeature = lazy(loadMixWaveFeature)
+const MixWaveChatFeature = lazy(loadMixWaveChat)
+const TikoraStudioFeature = lazy(loadTikoraStudio)
+const LenseWaveFeature = lazy(loadLenseWave)
+const PixelWaveFeature = lazy(loadPixelWave)
 import './public-profile.css'
 import './profile-layouts.css'
 import './feature-fullscreen.css'
 import './messages-premium.css'
 import './live-viewer-moderation.css'
 import './create-control.css'
-import { TikoraIcon3D, TIKORA_ICON_LIBRARY } from './TikoraIcon3D'
-import WallpaperHomeScreen, { applyTikoraSavedAppearance } from './WallpaperHomeScreen'
 import './feature-fullscreen.css'
 
-type Screen = 'admin' | 'profile-layout-studio' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper' | 'meetwave' | 'gamewave' | 'mixwave' | 'mixwave-chat' | 'music-studio' | 'streambay' | 'academy' | 'short-drama' | 'recharge' | 'contacts' | 'phone' | 'calendar' | 'connections' | 'settings-services' | 'modes-routines' | 'network' | 'vision' | 'themes' | 'media-player' | 'money-movement' | 'nightream' | 'lead-broadcast' | 'wallet' | 'status' | 'marketplace' | 'buyer-centre' | 'seller-centre' | 'business-commerce' | 'services-marketplace' | 'commerce-orders' | 'tikpoint-pos' | 'pos-checkout' | 'pos-inventory' | 'pos-sales' | 'pos-customers' | 'pos-reports' | 'nexora' | 'lensewave' | 'pixelwave'
-const registeredScreens: readonly Screen[] = [
-  'admin', 'profile-layout-studio', 'home', 'for-you', 'discover', 'fan-club', 'live', 'gifts', 'league',
-  'inbox', 'profile', 'studio', 'notifications', 'faq', 'more', 'settings',
-  'screen-time', 'activity-center', 'offline-videos', 'qr-code', 'business',
-  'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper', 'meetwave', 'gamewave', 'mixwave', 'mixwave-chat', 'music-studio', 'streambay', 'academy', 'short-drama', 'recharge', 'contacts', 'phone', 'calendar', 'connections', 'settings-services', 'modes-routines', 'network', 'vision', 'themes', 'media-player', 'money-movement', 'wallet', 'status', 'nightream', 'lead-broadcast', 'marketplace', 'buyer-centre', 'seller-centre', 'business-commerce', 'services-marketplace', 'commerce-orders', 'tikpoint-pos', 'pos-checkout', 'pos-inventory', 'pos-sales', 'pos-customers', 'pos-reports', 'nexora', 'lensewave', 'pixelwave',
-]
+type Screen = ScreenId
+const registeredScreens: readonly Screen[] = registeredFeatureScreens
 
 const immersiveScreens: ReadonlySet<Screen> = new Set([
   'admin', 'academy', 'meetwave', 'gamewave', 'mixwave', 'mixwave-chat', 'music-studio', 'streambay', 'recharge', 'network', 'vision', 'themes', 'media-player', 'money-movement', 'wallet', 'nightream', 'lead-broadcast', 'marketplace', 'buyer-centre', 'seller-centre', 'business-commerce', 'services-marketplace', 'commerce-orders', 'tikpoint-pos', 'pos-checkout', 'pos-inventory', 'pos-sales', 'pos-customers', 'pos-reports', 'nexora', 'lensewave', 'pixelwave',
