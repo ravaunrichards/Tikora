@@ -3,7 +3,7 @@ import { openTikoraDeviceSettings, supportsTikoraDeviceSettings, type TikoraDevi
 import './settings-device-hub.css'
 
 type SettingsHubScreen =
-  | 'account-legacy' | 'wallet' | 'buyer-centre' | 'connections' | 'screen-time'
+  | 'account-legacy' | 'wallet' | 'buyer-centre' | 'connections' | 'settings-services' | 'screen-time'
   | 'themes' | 'wallpaper' | 'discover' | 'modes-routines' | 'studio'
   | 'phone' | 'offline-videos' | 'media-player'
 
@@ -55,9 +55,10 @@ const groups: HubGroup[] = [
     entries: [
       { title: 'TIKORA site storage', description: 'Review browser-reported storage, clear TIKORA cache and remove local offline downloads.', action: { kind: 'anchor', id: 'settings-site-storage' }, status: 'Available · this device', statusTone: 'available' },
       { title: 'Files and offline downloads', description: 'Open your locally saved TIKORA media downloads.', action: { kind: 'screen', screen: 'offline-videos' }, status: 'Available', statusTone: 'available' },
-      { title: 'iCloud storage', description: 'Native iCloud/CloudKit account linking and backup are not configured in TIKORA. Do not enter your Apple ID in TIKORA.', action: { kind: 'info' }, status: 'Not connected', statusTone: 'unavailable' },
-      { title: 'Family', description: 'A Family Pairing notification preference exists. Family groups, guardian roles, supervised accounts and shared family storage are not active yet.', action: { kind: 'anchor', id: 'settings-wellbeing' }, status: 'Preferences only', statusTone: 'limited' },
-      { title: 'Find my device', description: 'TIKORA does not yet provide a remote device registry or locate/lost-device service. Use the native Apple or Android device-finding service.', action: { kind: 'info' }, status: 'Not available', statusTone: 'unavailable' },
+      { title: 'iCloud storage', description: 'Open TIKORA Cloud Files for encrypted cloud storage. Native Apple iCloud/CloudKit account linking still requires an Apple-native target and entitlement; never enter your Apple ID in TIKORA.', action: { kind: 'screen', screen: 'settings-services' }, status: 'TIKORA Cloud available · iCloud not connected', statusTone: 'limited' },
+      { title: 'TIKORA Cloud Files', description: 'Store and retrieve files encrypted on your device before upload. Your recovery passphrase is never stored.', action: { kind: 'screen', screen: 'settings-services' }, status: 'Available', statusTone: 'available' },
+      { title: 'Family', description: 'Create a TIKORA Family group, invite members and manage guardian/child membership and supervision settings.', action: { kind: 'screen', screen: 'settings-services' }, status: 'Available', statusTone: 'available' },
+      { title: 'Find my device', description: 'Register devices, optionally share a one-time location and remove devices from your TIKORA registry. This is not Apple Find My or Google Find Hub.', action: { kind: 'screen', screen: 'settings-services' }, status: 'Opt-in device registry', statusTone: 'limited' },
     ],
   },
   {
@@ -206,7 +207,7 @@ export default function SettingsDeviceHub({
         </section>)}
         {!visibleGroups.length && <div className="sdh-empty">No settings matched your search.</div>}
       </div>
-      <p className="sdh-note">Device and carrier settings only open when the current operating system exposes a compatible screen. iCloud/CloudKit backup, TIKORA Family groups and remote Find My Device are not represented as active services.</p>
+      <p className="sdh-note">Device and carrier settings only open when the current operating system exposes a compatible screen. iCloud/CloudKit remains Apple-entitlement dependent; TIKORA Cloud, Family groups and the opt-in device registry are separate TIKORA services.</p>
     </section>
   )
 }
