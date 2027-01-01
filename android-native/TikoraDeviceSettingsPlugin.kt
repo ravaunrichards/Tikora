@@ -88,7 +88,7 @@ class TikoraDeviceSettingsPlugin : Plugin() {
                     "data_roaming" -> Intent(Settings.ACTION_DATA_USAGE_SETTINGS)
                     "my_number" -> Intent(Settings.ACTION_DEVICE_INFO_SETTINGS)
                     "esim" -> Intent(Settings.ACTION_NETWORK_OPERATOR_SETTINGS)
-                    "headphone_safety", "battery", "battery_usage", "home", "search" -> Intent(Settings.ACTION_SETTINGS)
+                    "headphone_safety", "battery", "battery_usage", "home" -> Intent(Settings.ACTION_SETTINGS)
                     "captioning" -> Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
                     "emergency_sos" -> Intent(Settings.ACTION_SETTINGS)
                     else -> Intent(Settings.ACTION_SETTINGS)
@@ -115,7 +115,7 @@ class TikoraDeviceSettingsPlugin : Plugin() {
             "wifi_calling", "mobile_network", "carrier_services", "sim_pin", "esim",
             "hotspot", "ethernet", "vpn", "private_dns", "printing",
             "connected_devices", "location", "display", "sound", "headphone_safety",
-            "battery", "battery_usage", "home", "search", "security", "emergency_sos", "captioning",
+            "battery", "battery_usage", "home", "security", "emergency_sos", "captioning",
             "accessibility", "date_time", "language", "notifications",
             "app_details", "apps",
         )
