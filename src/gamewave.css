@@ -16,3 +16,41 @@
 .tikora-gamewave-error{display:grid;align-content:center;justify-items:center;gap:9px;flex:1;padding:28px;color:#fff;text-align:center}
 .tikora-gamewave-error p{max-width:420px;color:#aab3ca;font-size:12px;line-height:1.6}
 @media(max-width:640px){.tikora-gamewave-header{align-items:flex-start;padding:10px 12px}.tikora-gamewave-heading-copy span:nth-child(2){display:none}.tikora-gamewave-header-actions{justify-content:flex-end}.tikora-gamewave-header-actions button{padding:7px 8px;font-size:10px}}
+
+/* Touch-first controls: one-finger scrolling and comfortable tap targets. */
+.gamewave-dock {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.gamewave-dock-head {
+  touch-action: pan-y;
+}
+.gamewave-dock button {
+  min-height: 44px;
+  touch-action: manipulation;
+}
+.gamewave-icon-control {
+  min-width: 44px;
+  min-height: 44px;
+}
+.gamewave-control {
+  min-height: 44px;
+}
+.gamewave-layout-options button {
+  min-height: 40px;
+  padding: 8px 10px;
+  touch-action: manipulation;
+}
+.gamewave-switch {
+  min-width: 48px;
+  min-height: 32px;
+}
+@media (hover: none) and (pointer: coarse) {
+  .gamewave-dock {
+    scrollbar-width: thin;
+  }
+  .gamewave-dock-head {
+    cursor: default;
+  }
+}
