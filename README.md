@@ -6,6 +6,10 @@ A mobile-first social video and LIVE community built using the unified permanent
 
 Permanent Tikora reference repositories are internal-only development inputs. They are not browsable from the user-facing frontend. TikTok-specific research and reference-gift media links now live in [`ravaunrichards/Tiktok_Assets`](https://github.com/ravaunrichards/Tiktok_Assets); the local runtime catalogue remains in this repository for compatibility. See [docs/REFERENCE_INVENTORY.md](docs/REFERENCE_INVENTORY.md), [docs/REFERENCE_MAP.md](docs/REFERENCE_MAP.md), [docs/REFERENCE_SOURCES.md](docs/REFERENCE_SOURCES.md), [docs/GIFT_CATALOGUE.md](docs/GIFT_CATALOGUE.md) and [docs/CREATOR_MEDIA.md](docs/CREATOR_MEDIA.md).
 
+## Mandatory engineering standard
+
+All changes must comply with the [TIKORA Real-World Functionality, Device Resource Integration & Zero-Dead-Feature Standard](docs/TIKORA_REAL_WORLD_FUNCTIONALITY_STANDARD.md). Workspace completion requires real user-workflow evidence; build and deployment success alone are insufficient.
+
 ## Repository architecture
 
 See [REPOSITORY_MODULAR_ARCHITECTURE.md](docs/REPOSITORY_MODULAR_ARCHITECTURE.md) for the standalone repository architecture, feature ownership, integration boundaries and verified migration status.
