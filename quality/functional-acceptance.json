@@ -18,7 +18,7 @@
     {
       "id": "tikora",
       "name": "TIKORA",
-      "repositoryScope": "ravaunrichards/Tikora",
+      "repositoryScope": "ravaunrichards/Tikora (integration root); related clients: ravaunrichards/tikora-standalone (private standalone) and ravaunrichards/Tikora-Android",
       "acceptanceScope": "Core social networking, profiles, feeds, messaging, notifications and LIVE.",
       "status": "audit-required",
       "requiredEvidence": [
@@ -38,7 +38,7 @@
     {
       "id": "meetwave",
       "name": "MeetWave",
-      "repositoryScope": "TIKORA integration surface; standalone repository mapping must be confirmed",
+      "repositoryScope": "ravaunrichards/MeetWave",
       "acceptanceScope": "Authenticated meetings, media publication/subscription, guest admission and recovery.",
       "status": "audit-required",
       "requiredEvidence": [
@@ -58,7 +58,7 @@
     {
       "id": "gamewave",
       "name": "GameWave",
-      "repositoryScope": "TIKORA integration surface; standalone repository mapping must be confirmed",
+      "repositoryScope": "ravaunrichards/GameWave",
       "acceptanceScope": "Playable games, input/controller support where available, multiplayer and broadcasting.",
       "status": "audit-required",
       "requiredEvidence": [
@@ -78,7 +78,7 @@
     {
       "id": "mixwave",
       "name": "MixWave",
-      "repositoryScope": "ravaunrichards/MixWave (Git submodule modules/MixWave)",
+      "repositoryScope": "ravaunrichards/MixWave",
       "acceptanceScope": "Actual audio playback, mixing, processing, effects and supported device I/O.",
       "status": "audit-required",
       "requiredEvidence": [
@@ -98,7 +98,7 @@
     {
       "id": "academy",
       "name": "Tikora Academy",
-      "repositoryScope": "TIKORA integration surface; standalone repository mapping must be confirmed",
+      "repositoryScope": "ravaunrichards/Tikora-Academy",
       "acceptanceScope": "Courses, lessons, persisted learning progress and completion workflows.",
       "status": "audit-required",
       "requiredEvidence": [
@@ -138,7 +138,7 @@
     {
       "id": "network",
       "name": "Tikora Network",
-      "repositoryScope": "TIKORA integration surface; standalone repository mapping must be confirmed",
+      "repositoryScope": "ravaunrichards/Tikora_Network",
       "acceptanceScope": "Supported network/device diagnostics and management without overstating OS/router access.",
       "status": "audit-required",
       "requiredEvidence": [
@@ -158,7 +158,7 @@
     {
       "id": "nightstream",
       "name": "Nightstream",
-      "repositoryScope": "TIKORA integration surface; standalone repository mapping must be confirmed",
+      "repositoryScope": "ravaunrichards/Nightstream",
       "acceptanceScope": "Streaming, access-control, media and moderation workflows.",
       "status": "audit-required",
       "requiredEvidence": [
