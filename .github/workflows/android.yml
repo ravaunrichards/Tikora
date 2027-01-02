@@ -158,6 +158,10 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
+      - name: Require all TIKORA workspaces verified before publishing Android release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.supabase-env.outputs.production_supabase_configured == 'true'
+        run: node scripts/check-real-functionality-standard.mjs --release-gate
+
       - name: Publish or refresh the stable latest Android release
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.supabase-env.outputs.production_supabase_configured == 'true'
         uses: softprops/action-gh-release@v3
