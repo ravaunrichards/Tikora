@@ -32,6 +32,6 @@ test('Notification migration is registered with canonical provenance', () => {
   const entry = manifest.entries.find((item) => item.sequence === 257)
   assert.ok(entry)
   assert.equal(entry.file, '257_Settings_Service_Notifications.sql')
-  assert.equal(entry.version, '20270101084500')
+  assert.equal(entry.version, '20270101085419')
   assert.match(entry.gitBlobSha1, /^[a-f0-9]{40}$/)
 })
