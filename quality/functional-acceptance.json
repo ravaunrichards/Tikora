@@ -536,6 +536,46 @@
       ],
       "evidence": {},
       "auditNotes": "Not configured; no operational device control is claimed."
+    },
+    {
+      "id": "tikora-systemcare",
+      "name": "Tikora SystemCare",
+      "repositoryScope": "ravaunrichards/Tikora (feature/tikora-systemcare-render-service)",
+      "acceptanceScope": "System health monitoring, real service status, diagnostics, authorized remediation, alerts, audit history and recovery.",
+      "status": "audit-required",
+      "requiredEvidence": [
+        "ui-navigation-interaction",
+        "backend-api-database",
+        "authentication-authorization",
+        "real-data-persistence",
+        "device-resource-permissions",
+        "realtime-communication",
+        "android-browser-compatibility",
+        "failure-recovery",
+        "end-to-end-user-acceptance"
+      ],
+      "evidence": {},
+      "auditNotes": "Not yet audited against the canonical standard; no completion claim."
+    },
+    {
+      "id": "tikora-livekit-test-console",
+      "name": "TIKORA LiveKit Test Console",
+      "repositoryScope": "ravaunrichards/Tikora (feature/livekit-test-console)",
+      "acceptanceScope": "LiveKit test console: authenticated room connection, token authorization, camera/microphone checks, participant lifecycle, telemetry, permissions and failure handling.",
+      "status": "audit-required",
+      "requiredEvidence": [
+        "ui-navigation-interaction",
+        "backend-api-database",
+        "authentication-authorization",
+        "real-data-persistence",
+        "device-resource-permissions",
+        "realtime-communication",
+        "android-browser-compatibility",
+        "failure-recovery",
+        "end-to-end-user-acceptance"
+      ],
+      "evidence": {},
+      "auditNotes": "Not yet audited against the canonical standard; no completion claim."
     }
   ],
   "deploymentControls": [
