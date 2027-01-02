@@ -3,7 +3,7 @@
   "project": "Tikora",
   "naming": "NNN_Descriptive_Title.sql",
   "nativeSupabaseCompatibility": "The numbered files are materialized into an isolated temporary Supabase CLI workdir as <14-digit-version>_<numbered-filename>.sql. Do not run Supabase CLI migration commands directly against this source folder.",
-  "historyPolicy": "The 182 historical Supabase timestamp versions are preserved exactly. Subsequent migrations are appended with strictly increasing 14-digit versions; historical identical SQL bodies remain documented no-op markers with original Git blob hashes recorded. GameWave's 18 standalone migrations are consolidated into TIKORA migration 203; GameWave no longer has a separate database target. GameWave global migration 235 (20261228070000) adds host-owned private cloud replay metadata and a private gamewave-replays Storage bucket; GameWave source module 023 is only a provenance mirror and must be applied through this TIKORA manifest. TIKORA PROMOTE migrations 240-244 were applied to production on 2026-12-29 using the named Supabase migration API records 20261229221122 through 20261229221140; their manifest versions match the hosted migration history. Nightstream migrations 246-249 follow TIKORA call-push migration 245 (20261229230000), preserving a single monotonic canonical migration history. Migration 250 adds a service-role-only, read-only account-deletion preflight so restricted financial, business and audit references are detected before account media cleanup. Migration 251 restricts anonymous execution of LIVE trigger-only SECURITY DEFINER functions and the admin-status helper, and excludes private/inactive accounts from the public division leaderboard. Migration 252 adds user-selected content-vibe preferences, learns topic affinity from the viewer's own recent views/likes/bookmarks/reposts/comments, expands category matching, and diversifies creator exposure; it does not infer emotion or inspect camera, microphone, or private messages.",
+  "historyPolicy": "The 182 historical Supabase timestamp versions are preserved exactly. Subsequent migrations are appended with strictly increasing 14-digit versions; historical identical SQL bodies remain documented no-op markers with original Git blob hashes recorded. GameWave's 18 standalone migrations are consolidated into TIKORA migration 203; GameWave no longer has a separate database target. GameWave global migration 235 (20261228070000) adds host-owned private cloud replay metadata and a private gamewave-replays Storage bucket; GameWave source module 023 is only a provenance mirror and must be applied through this TIKORA manifest. TIKORA PROMOTE migrations 240-244 were applied to production on 2026-12-29 using the named Supabase migration API records 20261229221122 through 20261229221140; their manifest versions match the hosted migration history. Nightstream migrations 246-249 follow TIKORA call-push migration 245 (20261229230000), preserving a single monotonic canonical migration history. Migration 250 adds a service-role-only, read-only account-deletion preflight so restricted financial, business and audit references are detected before account media cleanup. Migration 251 restricts anonymous execution of LIVE trigger-only SECURITY DEFINER functions and the admin-status helper, and excludes private/inactive accounts from the public division leaderboard. Migration 252 adds user-selected content-vibe preferences, learns topic affinity from the viewer's own recent views/likes/bookmarks/reposts/comments, expands category matching, and diversifies creator exposure; it does not infer emotion or inspect camera, microphone, or private messages. Migration 258 corrects the Lead Broadcast storage policy scope without granting broader or public access.",
   "entries": [
     {
       "sequence": 1,
@@ -1595,6 +1595,13 @@
       "file": "257_Settings_Service_Notifications.sql",
       "releaseNote": "Notify users about Family invitations/responses and Legacy Contact nominations/responses through the existing in-app notification centre.",
       "gitBlobSha1": "dd1282c8a9d9830390651f72eb488906d093f4e8"
+    },
+    {
+      "sequence": 258,
+      "version": "20270102041013",
+      "file": "258_Fix_Storage_RLS_Policy_Scope.sql",
+      "gitBlobSha1": "4dde4bc4ef73ed725dc35705cf5680e9999ed134",
+      "releaseNote": "Correct storage RLS policy scope while preserving existing access boundaries."
     }
   ]
 }
