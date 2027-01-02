@@ -1,0 +1,21 @@
+name: TIKORA functionality standard — SystemCare deployment branch
+on:
+  pull_request:
+  push:
+    branches: ['feature/tikora-systemcare-render-service']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Validate platform-wide acceptance ledger
+        run: node scripts/check-real-functionality-standard.mjs
+      - name: Block SystemCare deployment until all TIKORA workspaces are verified
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feature/tikora-systemcare-render-service'
+        run: node scripts/check-real-functionality-standard.mjs --release-gate
