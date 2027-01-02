@@ -100,3 +100,38 @@ test('a verified workspace without commit-linked evidence cannot pass release re
     fs.rmSync(directory, { recursive: true, force: true })
   }
 })
+
+
+test('verified workspaces accept SHA-256 Git commit IDs', () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'tikora-standard-'))
+  try {
+    const manifestPath = path.join(directory, 'manifest.json')
+    const manifest = {
+      schemaVersion: 1,
+      standard: 'TIKORA REAL-WORLD FUNCTIONALITY, DEVICE RESOURCE INTEGRATION & ZERO-DEAD-FEATURE STANDARD',
+      policy: 'docs/TIKORA_REAL_WORLD_FUNCTIONALITY_STANDARD.md',
+      evidenceCategories: ['android-browser-compatibility'],
+      workspaces: [{
+        id: 'android-fixture',
+        name: 'Android fixture',
+        repositoryScope: 'SHA-256 Git repository',
+        status: 'verified',
+        requiredEvidence: ['android-browser-compatibility'],
+        evidence: {
+          'android-browser-compatibility': {
+            result: 'pass',
+            testId: 'android.fixture-build',
+            commitSha: '0123456789abcdef'.repeat(4),
+            evidenceUrl: 'https://github.com/example/repo/actions/runs/456'
+          }
+        }
+      }]
+    }
+    fs.writeFileSync(manifestPath, JSON.stringify(manifest))
+    const result = spawnSync(process.execPath, [checker, '--manifest', manifestPath, '--release-gate'], { cwd: root, encoding: 'utf8' })
+    assert.equal(result.status, 0, result.stderr || result.stdout)
+    assert.match(result.stdout, /PASSED/)
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true })
+  }
+})
