@@ -1607,7 +1607,7 @@
       "sequence": 259,
       "version": "20270102060000",
       "file": "259_Optimize_RLS_Auth_Initialization.sql",
-      "releaseNote": "Optimize one canonical live-battle RLS policy and 19 Marketplace policies conditionally when their module-owned tables exist.",
+      "releaseNote": "Optimize one canonical live-battle policy and 19 Marketplace policies across 13 module-owned tables, guarded for clean root bootstraps.",
       "gitBlobSha1": "7e489c17c7c0221032ae166ebe6bc02a34ebd914"
     },
     {
