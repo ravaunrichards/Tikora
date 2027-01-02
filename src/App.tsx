@@ -1750,6 +1750,8 @@ function App() {
   const [selectedMediaName, setSelectedMediaName] = useState('')
   const [selectedMediaUrl, setSelectedMediaUrl] = useState('')
   const [selectedMediaKind, setSelectedMediaKind] = useState<'image' | 'video' | ''>('')
+  const [selectedMediaFile, setSelectedMediaFile] = useState<File | null>(null)
+  const selectedPhotoFiles = useMemo(() => selectedMediaFile && selectedMediaKind === 'image' ? [selectedMediaFile] : [], [selectedMediaFile, selectedMediaKind])
   const [selectedMediaStoragePath, setSelectedMediaStoragePath] = useState('')
   const [mediaUploadBusy, setMediaUploadBusy] = useState(false)
   const [selectedProfilePhotoName, setSelectedProfilePhotoName] = useState('')
@@ -2189,10 +2191,6 @@ function App() {
     return () => { cancelled = true }
   }, [liveKitRoom, activeRoom?.canPublish, activeRoom?.mode, cameraOff, selectedEffects, selectedStickers, selectedLiveBackground, overlayText, overlayColor, overlayStyle])
 
-  const [clipStart, setClipStart] = useState(0)
-  const [clipEnd, setClipEnd] = useState(100)
-  const [selectedSoundtrack, setSelectedSoundtrack] = useState('No soundtrack')
-  const [selectedCoverFrame, setSelectedCoverFrame] = useState('Auto')
   const [featureCountdowns, setFeatureCountdowns] = useState<FeatureCountdownSchedule[]>(defaultFeatureCountdowns)
 
   // A newly opened LIVE room takes ownership of the full-screen surface.
@@ -6697,8 +6695,12 @@ function App() {
       notify('Sign in to upload media to your Tikora account.')
       return
     }
-    if (!selectedMediaUrl || !selectedMediaName) {
+    if (!selectedMediaUrl || !selectedMediaName || !selectedMediaFile) {
       notify('Choose a photo or video before uploading.')
+      return
+    }
+    if (selectedMediaFile.size > 25 * 1024 * 1024) {
+      notify('This media file exceeds the current 25 MB Tikora storage limit. Shorten or reduce the file before uploading.')
       return
     }
     setMediaUploadBusy(true)
@@ -8545,23 +8547,19 @@ function App() {
           <div className="studio-overview-grid">
             <section className="panel-card">
               <div className="eyebrow">MEDIA GALLERY</div><h2>Choose media</h2><p className="studio-muted">Select a photo or video from your device to prepare a creator post, story or profile update.</p>
-              <label className="media-picker"><span>＋</span><strong>Choose photo or video</strong><small>Image and video files · local device</small><input type="file" accept="image/*,video/*" onChange={(event) => { const chosen = event.currentTarget.files?.[0]; if (!chosen) return; if (chosen.size > 25 * 1024 * 1024) { notify('This file is larger than Tikora storage allows (25 MB).'); event.currentTarget.value = ''; return } setSelectedMediaName(chosen.name); setSelectedMediaKind(chosen.type.startsWith('video/') ? 'video' : 'image'); setSelectedMediaStoragePath(''); setSelectedMediaUrl(URL.createObjectURL(chosen)) }} /></label>
+              <label className="media-picker"><span>＋</span><strong>Choose photo or video</strong><small>Image and video files · local device · up to 25 MB</small><input type="file" accept="image/*,video/*" onChange={(event) => { const chosen = event.currentTarget.files?.[0]; event.currentTarget.value = ''; if (!chosen) return; if (chosen.size > 25 * 1024 * 1024) { notify('This file is larger than Tikora storage allows (25 MB).'); return } if (selectedMediaUrl.startsWith('blob:')) URL.revokeObjectURL(selectedMediaUrl); setSelectedMediaFile(chosen); setSelectedMediaName(chosen.name); setSelectedMediaKind(chosen.type.startsWith('video/') ? 'video' : 'image'); setSelectedMediaStoragePath(''); setSelectedMediaUrl(URL.createObjectURL(chosen)) }} /></label>
               {selectedMediaUrl && <div className="media-preview-stage">{selectedMediaKind === 'video' ? <video src={selectedMediaUrl} controls playsInline /> : <img src={selectedMediaUrl} alt="Selected local media preview" />}<span>{selectedMediaName}</span></div>}
-              {selectedMediaName && <div className="selected-media"><span>▣</span><div><strong>{selectedMediaName}</strong><small>{selectedMediaStoragePath ? 'Uploaded to private Tikora storage.' : 'Selected on this device; not uploaded yet.'}</small></div><button onClick={() => { setSelectedMediaName(''); setSelectedMediaUrl(''); setSelectedMediaKind(''); setSelectedMediaStoragePath('') }}>Remove</button></div>}{selectedMediaName && <button className="button button-primary full-button" disabled={mediaUploadBusy || Boolean(selectedMediaStoragePath) || !supabase || !session} onClick={() => void uploadSelectedCreatorMedia()}>{mediaUploadBusy ? 'Uploading…' : selectedMediaStoragePath ? 'Uploaded successfully' : 'Upload to Tikora'}</button>}
-              {selectedMediaKind === 'video' && <div className="media-editor-controls">
-                <div className="eyebrow">TRIM CLIP</div><div className="trim-range-row"><label>Start <strong>{clipStart}%</strong><input type="range" min="0" max={Math.max(0, clipEnd - 1)} value={clipStart} onChange={(event) => setClipStart(Math.min(Number(event.target.value), clipEnd - 1))} /></label><label>End <strong>{clipEnd}%</strong><input type="range" min={Math.min(100, clipStart + 1)} max="100" value={clipEnd} onChange={(event) => setClipEnd(Math.max(Number(event.target.value), clipStart + 1))} /></label></div>
-                <label className="field-label" htmlFor="creator-soundtrack">Soundtrack</label><select id="creator-soundtrack" className="text-field" value={selectedSoundtrack} onChange={(event) => setSelectedSoundtrack(event.target.value)}><option>No soundtrack</option><option>Original audio</option><option>Island mood</option><option>Creator beat</option><option>Acoustic morning</option></select>
-                <label className="field-label" htmlFor="creator-cover">Cover frame</label><select id="creator-cover" className="text-field" value={selectedCoverFrame} onChange={(event) => setSelectedCoverFrame(event.target.value)}><option>Auto</option><option>Frame 1</option><option>Frame 2</option><option>Frame 3</option><option>Frame 4</option></select>
-                <button className="button button-outline full-button" type="button" disabled title="Rendered video editing is not connected yet.">Video edit export not connected</button>
-              </div>}
-              <div className="studio-note">This panel previews local media and profile photos. Use the Publishing tab for connected post uploads, drafts, scheduling, collections and content management. Rendered video editing and transcoding are not connected yet.</div>
+              {selectedMediaName && <div className="selected-media"><span>▣</span><div><strong>{selectedMediaName}</strong><small>{selectedMediaStoragePath ? 'Uploaded to private Tikora storage.' : 'Selected on this device; not uploaded yet.'}</small></div><button onClick={() => { if (selectedMediaUrl.startsWith('blob:')) URL.revokeObjectURL(selectedMediaUrl); setSelectedMediaFile(null); setSelectedMediaName(''); setSelectedMediaUrl(''); setSelectedMediaKind(''); setSelectedMediaStoragePath('') }}>Remove</button></div>}{selectedMediaName && <button className="button button-primary full-button" disabled={mediaUploadBusy || Boolean(selectedMediaStoragePath) || !supabase || !session} onClick={() => void uploadSelectedCreatorMedia()}>{mediaUploadBusy ? 'Uploading…' : selectedMediaStoragePath ? 'Uploaded successfully' : 'Upload to Tikora'}</button>}
+              {selectedMediaKind === 'video' && selectedMediaFile && <MediaVideoEditor sourceFile={selectedMediaFile} onExport={(file) => { if (selectedMediaUrl.startsWith('blob:')) URL.revokeObjectURL(selectedMediaUrl); setSelectedMediaFile(file); setSelectedMediaName(file.name); setSelectedMediaUrl(URL.createObjectURL(file)); setSelectedMediaStoragePath(''); if (file.size > 25 * 1024 * 1024) notify('The edited video is larger than the current 25 MB storage limit. Shorten the clip or reduce its size before uploading.') }} onNotice={notify} />}
+              {selectedMediaKind === 'image' && selectedPhotoFiles.length > 0 && <MediaPhotoEditor files={selectedPhotoFiles} onExport={(_index, file) => { if (selectedMediaUrl.startsWith('blob:')) URL.revokeObjectURL(selectedMediaUrl); setSelectedMediaFile(file); setSelectedMediaName(file.name); setSelectedMediaUrl(URL.createObjectURL(file)); setSelectedMediaStoragePath('') }} onNotice={notify} />}
+              <div className="studio-note">Use the real photo and video editors above to crop, filter, trim, add captions, record voiceover and render media on this device. Use the Publishing tab for licensed music selection, drafts, scheduling, collections and publishing.</div>
             </section>
             <section className="panel-card">
               <div className="eyebrow">PROFILE PHOTO</div><h2>Update your avatar</h2><p className="studio-muted">Choose a profile photo or use the Tikora default avatar.</p>
               <label className="media-picker compact-media-picker"><span>◎</span><strong>Choose profile picture</strong><small>PNG, JPG or WebP</small><input type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => { const chosen = event.currentTarget.files?.[0]; if (!chosen) return; setSelectedProfilePhotoName(chosen.name); setSelectedProfilePhotoUrl(URL.createObjectURL(chosen)) }} /></label>
               <div className="profile-photo-preview">{selectedProfilePhotoUrl ? <img src={selectedProfilePhotoUrl} alt="Selected profile photo preview" /> : <img src={defaultAvatarReference} alt="Tikora default profile avatar" />}<span>{selectedProfilePhotoName || 'Default Tikora avatar'}</span></div>
               {selectedProfilePhotoName && <div className="selected-media"><span>◎</span><div><strong>{selectedProfilePhotoName}</strong><small>Selected; not published yet.</small></div><button onClick={() => { setSelectedProfilePhotoName(''); setSelectedProfilePhotoUrl('') }}>Remove</button></div>}
-              <div className="editor-tool-list">{['Trim clip','Add text overlay','Apply an effect','Add stickers or GIFs','Select soundtrack','Choose cover frame'].map((tool) => <button key={tool} onClick={() => { setStudioTab(tool === 'Apply an effect' ? 'Effects & filters' : tool === 'Add stickers or GIFs' || tool === 'Add text overlay' ? 'Stickers & GIFs' : 'Camera & media'); if (tool === 'Select soundtrack') setSelectedSoundtrack('Creator beat'); if (tool === 'Choose cover frame') setSelectedCoverFrame('Frame 1'); notify(tool + ' opened in the editor') }}>{tool}<span>→</span></button>)}</div>
+              <div className="editor-tool-list"><button type="button" onClick={() => setStudioTab('Publishing')}>Open publishing workspace <span>→</span></button><button type="button" onClick={() => setStudioTab('Effects & filters')}>Open effects & filters <span>→</span></button><button type="button" onClick={() => setStudioTab('Stickers & GIFs')}>Open stickers & GIFs <span>→</span></button><button type="button" onClick={() => setStudioTab('Recordings')}>Open recordings <span>→</span></button></div>
             </section>
           </div>
         )}
