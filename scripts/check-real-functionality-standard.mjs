@@ -101,6 +101,21 @@ if (!Array.isArray(manifest.workspaces) || manifest.workspaces.length === 0) {
   }
 }
 
+
+if (releaseGate) {
+  if (!Array.isArray(manifest.deploymentControls) || manifest.deploymentControls.length === 0) {
+    errors.push('release gate requires a live Render deployment-control inventory')
+  } else {
+    for (const control of manifest.deploymentControls) {
+      const label = control.serviceName || control.serviceId || '<unnamed Render service>'
+      if (control.requiredAutoDeploy !== 'checksPass') errors.push(`${label}: required auto-deploy mode must be checksPass`)
+      if (control.currentAutoDeploy !== 'checksPass' || control.configurationStatus !== 'configured') {
+        errors.push(`${label}: Render auto-deploy is not confirmed as checksPass; current=${control.currentAutoDeploy}, configurationStatus=${control.configurationStatus}`)
+      }
+    }
+  }
+}
+
 if (errors.length) {
   console.error(releaseGate ? 'TIKORA release-readiness gate FAILED:' : 'TIKORA functionality-standard validation FAILED:')
   for (const error of errors) console.error(` - ${error}`)
