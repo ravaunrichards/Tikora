@@ -30,6 +30,7 @@ assert.doesNotMatch(
 assert.match(sql, /Native Supabase version: 20270102060000/)
 assert.match(sql, /DO 'BEGIN/, 'Marketplace-owned policies must be conditionally applied when their tables exist.')
 const guardedTables = [...sql.matchAll(/to_regclass\(''public\.([a-z0-9_]+)''\)/gi)].map((match) => match[1])
-assert.equal(guardedTables.length, 13, 'All 13 Marketplace tables referenced by the production policy set must be guarded for clean root bootstraps.')
+assert.equal(guardedTables.length, 19, 'All 19 Marketplace policy changes must be guarded for clean root bootstraps.')
+assert.equal(new Set(guardedTables).size, 13, 'The conditional policy changes must cover all 13 Marketplace tables.')
 assert.ok(guardedTables.includes('marketplace_buyer_addresses'))
 assert.doesNotMatch(executableSql, /^\s*(DROP|CREATE|GRANT|REVOKE|DELETE|INSERT|UPDATE|TRUNCATE)\b/gim)
