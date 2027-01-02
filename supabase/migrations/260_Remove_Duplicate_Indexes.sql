@@ -1,7 +1,7 @@
 -- Native Supabase version: 20270102061000
 -- Remove only the redundant _fk-named index from each reviewed identical pair.
 -- The retained non-_fk index has the same table, access method and key columns.
--- Catalog review confirmed these 20 redundant indexes are valid, non-unique,
+-- Catalog review confirmed these 28 redundant indexes are valid, non-unique,
 -- non-primary and are not backing any unique/primary constraint.
 -- No table data, constraints, policies or foreign keys are changed.
 
