@@ -18,7 +18,7 @@ assert.equal(
 
 const sql = migration.toString('utf8')
 const executableSql = sql.replace(/^\s*--.*$/gm, '')
-const policyChanges = executableSql.match(/^ALTER POLICY\s+/gim) ?? []
+const policyChanges = executableSql.match(/ALTER POLICY\s+/gi) ?? []
 assert.equal(policyChanges.length, 20, 'Migration 259 must optimize exactly the 20 reviewed RLS policies.')
 
 const withoutScalarAuth = executableSql.replace(/\(\s*select\s+auth\.uid\(\)\s*\)/gi, '')
