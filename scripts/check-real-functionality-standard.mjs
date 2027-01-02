@@ -44,7 +44,7 @@ const validateEvidence = (workspace, category, evidence) => {
     return
   }
   if (!isNonEmptyString(evidence.testId)) errors.push(`${label}: ${category} evidence needs a testId`)
-  if (!/^[a-f0-9]{40}$/i.test(evidence.commitSha || '')) errors.push(`${label}: ${category} evidence needs the exact 40-character commit SHA`)
+  if (!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(evidence.commitSha || '')) errors.push(`${label}: ${category} evidence needs a valid exact 40- or 64-character commit SHA`)
   try {
     const url = new URL(evidence.evidenceUrl)
     if (url.protocol !== 'https:') throw new Error('HTTPS required')
