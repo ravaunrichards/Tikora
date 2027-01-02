@@ -584,10 +584,10 @@
       "serviceName": "lensewave-web-3xjn",
       "repository": "ravaunrichards/LenseWave",
       "branch": "main",
-      "currentAutoDeploy": "commit",
+      "currentAutoDeploy": "checksPass",
       "requiredAutoDeploy": "checksPass",
-      "configurationStatus": "pending",
-      "note": "LenseWave Render Blueprint is auto-sync enabled; its render.yaml PR sets checksPass but has not merged/synced."
+      "configurationStatus": "configured",
+      "note": "Live Render service was re-read on 2027-01-02 and reports autoDeployTrigger=checksPass. The service's Blueprint plan contains an unrelated preview-generation change; that plan was not approved."
     },
     {
       "serviceId": "srv-dcprr4rtqb8s73bp0rfg",
@@ -624,40 +624,40 @@
       "serviceName": "tikora-network",
       "repository": "ravaunrichards/Tikora_Network",
       "branch": "main",
-      "currentAutoDeploy": "commit",
+      "currentAutoDeploy": "checksPass",
       "requiredAutoDeploy": "checksPass",
-      "configurationStatus": "pending",
-      "note": "Live Render service is not listed in an approved Blueprint; render.yaml change alone does not alter this service's current setting."
+      "configurationStatus": "configured",
+      "note": "Live Render service was re-read on 2027-01-02 and reports autoDeployTrigger=checksPass."
     },
     {
       "serviceId": "srv-dco91jd6e07s73a2dcqg",
       "serviceName": "tikora-recharge",
       "repository": "ravaunrichards/Tikora-Recharge",
       "branch": "main",
-      "currentAutoDeploy": "commit",
+      "currentAutoDeploy": "checksPass",
       "requiredAutoDeploy": "checksPass",
-      "configurationStatus": "pending",
-      "note": "Live Render service requires its dashboard Auto-Deploy setting changed to After CI Checks Pass."
+      "configurationStatus": "configured",
+      "note": "Live Render service was re-read on 2027-01-02 and reports autoDeployTrigger=checksPass."
     },
     {
       "serviceId": "srv-dcn16qqvcj2c73c6p79g",
       "serviceName": "tikora-administrator",
       "repository": "ravaunrichards/Tikora",
       "branch": "main",
-      "currentAutoDeploy": "commit",
+      "currentAutoDeploy": "checksPass",
       "requiredAutoDeploy": "checksPass",
-      "configurationStatus": "pending",
-      "note": "Live Render service requires its dashboard Auto-Deploy setting changed to After CI Checks Pass."
+      "configurationStatus": "configured",
+      "note": "Live Render service was re-read on 2027-01-02 and reports autoDeployTrigger=checksPass."
     },
     {
       "serviceId": "srv-dcn06cd9fdbs73cdg7q0",
       "serviceName": "Gamewave-web",
       "repository": "ravaunrichards/GameWave",
       "branch": "main",
-      "currentAutoDeploy": "commit",
+      "currentAutoDeploy": "checksPass",
       "requiredAutoDeploy": "checksPass",
-      "configurationStatus": "pending",
-      "note": "Live Render service requires its dashboard Auto-Deploy setting changed to After CI Checks Pass."
+      "configurationStatus": "configured",
+      "note": "Live Render service was re-read on 2027-01-02 and reports autoDeployTrigger=checksPass."
     },
     {
       "serviceId": "srv-dcmuu2t9fdbs73c9acmg",
