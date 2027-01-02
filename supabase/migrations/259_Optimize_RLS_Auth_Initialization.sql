@@ -3,25 +3,11 @@
 -- Policy roles, commands, predicates and ownership semantics are preserved.
 -- The expressions are sourced from the live production pg_policies catalog and
 -- only bare auth.uid() calls are wrapped in scalar SELECTs, per Supabase guidance.
--- Nineteen canonical policies are altered directly; the legacy production-only
--- buyer-address policy is guarded so clean installs do not depend on that table.
+-- Nineteen canonical policies are altered directly. A production-only legacy
+-- buyer-address table is intentionally excluded because it is absent from the
+-- canonical migration chain and has no current source-code consumer.
 
 ALTER POLICY "battle invitations visible to participants" ON public."live_battle_invitations" USING ((((select auth.uid()) = inviter_id) OR ((select auth.uid()) = invitee_id)));
-
--- This legacy table exists in production but is absent from the canonical fresh-install
--- migration chain and has no current source-code consumer. Preserve it if present.
-DO $
-BEGIN
-  IF to_regclass('public.marketplace_buyer_addresses') IS NOT NULL THEN
-    EXECUTE $policy$
-      ALTER POLICY "marketplace_addresses_owner"
-      ON public."marketplace_buyer_addresses"
-      USING (((buyer_user_id = (select auth.uid())) OR marketplace_is_admin()))
-      WITH CHECK (((buyer_user_id = (select auth.uid())) OR marketplace_is_admin()));
-    $policy$;
-  END IF;
-END
-$;
 
 ALTER POLICY "marketplace_cart_items_owner_all" ON public."marketplace_cart_items" USING ((EXISTS ( SELECT 1
    FROM marketplace_carts c
