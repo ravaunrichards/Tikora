@@ -3,6 +3,8 @@
 -- Policy roles, commands, predicates and ownership semantics are preserved.
 -- The expressions are sourced from the live production pg_policies catalog and
 -- only bare auth.uid() calls are wrapped in scalar SELECTs, per Supabase guidance.
+-- Nineteen canonical policies are altered directly; the legacy production-only
+-- buyer-address policy is guarded so clean installs do not depend on that table.
 
 ALTER POLICY "battle invitations visible to participants" ON public."live_battle_invitations" USING ((((select auth.uid()) = inviter_id) OR ((select auth.uid()) = invitee_id)));
 
