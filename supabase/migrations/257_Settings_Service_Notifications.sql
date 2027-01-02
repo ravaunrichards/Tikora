@@ -1,5 +1,5 @@
 -- Tikora migration 257: in-app notifications for Family and Legacy Contact
--- Native Supabase version: 20270101084500
+-- Native Supabase version: 20270101085419
 
 create or replace function private.notify_tikora_family_invitation()
 returns trigger
