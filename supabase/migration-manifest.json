@@ -1615,7 +1615,7 @@
       "version": "20270102061000",
       "file": "260_Remove_Duplicate_Indexes.sql",
       "releaseNote": "Remove 28 catalog-verified duplicate non-unique indexes while retaining identical query coverage.",
-      "gitBlobSha1": "b6989ff66bb89ec7e0cd3c2d2dfd3ca3c9a46e9b"
+      "gitBlobSha1": "8dd1e4d17a5989d8c54f27d2590de98936e07f55"
     }
   ]
 }
