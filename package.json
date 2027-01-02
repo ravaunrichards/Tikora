@@ -114,7 +114,7 @@
     "check:mobile-touch": "node scripts/check-mobile-touch-contract.mjs",
     "check:live-viewport": "node scripts/check-live-viewport.mjs",
     "check:real-functionality-standard": "node scripts/check-real-functionality-standard.mjs",
-    "check:release-readiness": "node scripts/check-real-functionality-standard.mjs --release-gate"
+    "release:readiness": "node scripts/check-real-functionality-standard.mjs --release-gate"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.121.0",
