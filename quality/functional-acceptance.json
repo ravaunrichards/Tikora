@@ -174,6 +174,327 @@
       ],
       "evidence": {},
       "auditNotes": "Not yet audited against this standard. Do not represent as verified until current commit-linked evidence is recorded."
+    },
+    {
+      "id": "tikora-android",
+      "name": "TIKORA Android",
+      "repositoryScope": "ravaunrichards/Tikora-Android",
+      "acceptanceScope": "Native Android application workflows, device permissions, lifecycle, notifications, media and supported peripherals.",
+      "status": "audit-required",
+      "requiredEvidence": [
+        "ui-navigation-interaction",
+        "backend-api-database",
+        "authentication-authorization",
+        "real-data-persistence",
+        "device-resource-permissions",
+        "realtime-communication",
+        "android-browser-compatibility",
+        "failure-recovery",
+        "end-to-end-user-acceptance"
+      ],
+      "evidence": {},
+      "auditNotes": "Not yet audited against the canonical standard; no completion claim."
+    },
+    {
+      "id": "tikora-standalone",
+      "name": "TIKORA Standalone",
+      "repositoryScope": "ravaunrichards/tikora-standalone",
+      "acceptanceScope": "Standalone TIKORA platform, administrator portal, web/mobile clients, services and companion workspace integration.",
+      "status": "audit-required",
+      "requiredEvidence": [
+        "ui-navigation-interaction",
+        "backend-api-database",
+        "authentication-authorization",
+        "real-data-persistence",
+        "device-resource-permissions",
+        "realtime-communication",
+        "android-browser-compatibility",
+        "failure-recovery",
+        "end-to-end-user-acceptance"
+      ],
+      "evidence": {},
+      "auditNotes": "Not yet audited against the canonical standard; no completion claim."
+    },
+    {
+      "id": "ai-centre",
+      "name": "Tikora AI Centre",
+      "repositoryScope": "ravaunrichards/Tikora_AI_Centre",
+      "acceptanceScope": "AI assistant workflows, connected model/service calls, permissions, persisted outputs, tool execution and failure handling.",
+      "status": "audit-required",
+      "requiredEvidence": [
+        "ui-navigation-interaction",
+        "backend-api-database",
+        "authentication-authorization",
+        "real-data-persistence",
+        "device-resource-permissions",
+        "realtime-communication",
+        "android-browser-compatibility",
+        "failure-recovery",
+        "end-to-end-user-acceptance"
+      ],
+      "evidence": {},
+      "auditNotes": "Not yet audited against the canonical standard; no completion claim."
+    },
+    {
+      "id": "tikora-remote",
+      "name": "Tikora Remote",
+      "repositoryScope": "ravaunrichards/Tikora_Remote",
+      "acceptanceScope": "Authenticated remote device access, explicit user approval, permitted commands, connection state, audit records and recovery.",
+      "status": "audit-required",
+      "requiredEvidence": [
+        "ui-navigation-interaction",
+        "backend-api-database",
+        "authentication-authorization",
+        "real-data-persistence",
+        "device-resource-permissions",
+        "realtime-communication",
+        "android-browser-compatibility",
+        "failure-recovery",
+        "end-to-end-user-acceptance"
+      ],
+      "evidence": {},
+      "auditNotes": "Not yet audited against the canonical standard; no completion claim."
+    },
+    {
+      "id": "tikora-studio",
+      "name": "Tikora Studio",
+      "repositoryScope": "ravaunrichards/Tikora_Studio",
+      "acceptanceScope": "Creator studio capture, editing, asset management, project persistence, rendering and export.",
+      "status": "audit-required",
+      "requiredEvidence": [
+        "ui-navigation-interaction",
+        "backend-api-database",
+        "authentication-authorization",
+        "real-data-persistence",
+        "device-resource-permissions",
+        "realtime-communication",
+        "android-browser-compatibility",
+        "failure-recovery",
+        "end-to-end-user-acceptance"
+      ],
+      "evidence": {},
+      "auditNotes": "Not yet audited against the canonical standard; no completion claim."
+    },
+    {
+      "id": "lensewave",
+      "name": "LenseWave",
+      "repositoryScope": "ravaunrichards/LenseWave",
+      "acceptanceScope": "Camera/photo/video capture and effects, media processing, permission handling, save/export and recovery.",
+      "status": "audit-required",
+      "requiredEvidence": [
+        "ui-navigation-interaction",
+        "backend-api-database",
+        "authentication-authorization",
+        "real-data-persistence",
+        "device-resource-permissions",
+        "realtime-communication",
+        "android-browser-compatibility",
+        "failure-recovery",
+        "end-to-end-user-acceptance"
+      ],
+      "evidence": {},
+      "auditNotes": "Not yet audited against the canonical standard; no completion claim."
+    },
+    {
+      "id": "pixelwave",
+      "name": "PixelWave",
+      "repositoryScope": "ravaunrichards/PixelWave",
+      "acceptanceScope": "Pixel/image creation and editing, layer/project persistence, rendering, import/export and file handling.",
+      "status": "audit-required",
+      "requiredEvidence": [
+        "ui-navigation-interaction",
+        "backend-api-database",
+        "authentication-authorization",
+        "real-data-persistence",
+        "device-resource-permissions",
+        "realtime-communication",
+        "android-browser-compatibility",
+        "failure-recovery",
+        "end-to-end-user-acceptance"
+      ],
+      "evidence": {},
+      "auditNotes": "Not yet audited against the canonical standard; no completion claim."
+    },
+    {
+      "id": "marketplace",
+      "name": "TIKORA Marketplace",
+      "repositoryScope": "ravaunrichards/MarketPlace",
+      "acceptanceScope": "Buyer/seller accounts, listings, search, inventory, checkout, orders, fulfillment, payments and moderation.",
+      "status": "audit-required",
+      "requiredEvidence": [
+        "ui-navigation-interaction",
+        "backend-api-database",
+        "authentication-authorization",
+        "real-data-persistence",
+        "device-resource-permissions",
+        "realtime-communication",
+        "android-browser-compatibility",
+        "failure-recovery",
+        "end-to-end-user-acceptance"
+      ],
+      "evidence": {},
+      "auditNotes": "Not yet audited against the canonical standard; no completion claim."
+    },
+    {
+      "id": "streambay",
+      "name": "StreamBay",
+      "repositoryScope": "ravaunrichards/streambay",
+      "acceptanceScope": "Live stream creation, viewer participation, media delivery, moderation, host controls and reconnect/recovery.",
+      "status": "audit-required",
+      "requiredEvidence": [
+        "ui-navigation-interaction",
+        "backend-api-database",
+        "authentication-authorization",
+        "real-data-persistence",
+        "device-resource-permissions",
+        "realtime-communication",
+        "android-browser-compatibility",
+        "failure-recovery",
+        "end-to-end-user-acceptance"
+      ],
+      "evidence": {},
+      "auditNotes": "Not yet audited against the canonical standard; no completion claim."
+    },
+    {
+      "id": "pulse-live-streaming",
+      "name": "Pulse Live Streaming",
+      "repositoryScope": "ravaunrichards/pulse-live-streaming",
+      "acceptanceScope": "Live broadcast creation, media transport, audience participation, access control, monitoring and recovery.",
+      "status": "audit-required",
+      "requiredEvidence": [
+        "ui-navigation-interaction",
+        "backend-api-database",
+        "authentication-authorization",
+        "real-data-persistence",
+        "device-resource-permissions",
+        "realtime-communication",
+        "android-browser-compatibility",
+        "failure-recovery",
+        "end-to-end-user-acceptance"
+      ],
+      "evidence": {},
+      "auditNotes": "Not yet audited against the canonical standard; no completion claim."
+    },
+    {
+      "id": "tikora-recharge",
+      "name": "Tikora Recharge",
+      "repositoryScope": "ravaunrichards/Tikora-Recharge",
+      "acceptanceScope": "Wallet top-ups, provider checkout, payment verification, ledger posting, refunds/reversals and transaction history.",
+      "status": "audit-required",
+      "requiredEvidence": [
+        "ui-navigation-interaction",
+        "backend-api-database",
+        "authentication-authorization",
+        "real-data-persistence",
+        "device-resource-permissions",
+        "realtime-communication",
+        "android-browser-compatibility",
+        "failure-recovery",
+        "end-to-end-user-acceptance"
+      ],
+      "evidence": {},
+      "auditNotes": "Not yet audited against the canonical standard; no completion claim."
+    },
+    {
+      "id": "payharbor",
+      "name": "PayHarbor",
+      "repositoryScope": "ravaunrichards/PayHarbor",
+      "acceptanceScope": "Financial product discovery, payment initiation, provider callbacks/webhooks, ledger integrity, withdrawals and administrative authorization.",
+      "status": "not-configured",
+      "requiredEvidence": [
+        "ui-navigation-interaction",
+        "backend-api-database",
+        "authentication-authorization",
+        "real-data-persistence",
+        "device-resource-permissions",
+        "realtime-communication",
+        "android-browser-compatibility",
+        "failure-recovery",
+        "end-to-end-user-acceptance"
+      ],
+      "evidence": {},
+      "auditNotes": "Repository was empty when inspected; no operational financial workflow is claimed.",
+      "reason": "The repository was empty and contains no application implementation or operational payment workflow."
+    },
+    {
+      "id": "tikora-promote",
+      "name": "Tikora Promote",
+      "repositoryScope": "ravaunrichards/Tikora_Promote",
+      "acceptanceScope": "Campaign creation, targeting, budget and coin accounting, delivery, reporting, authorization and audit history.",
+      "status": "audit-required",
+      "requiredEvidence": [
+        "ui-navigation-interaction",
+        "backend-api-database",
+        "authentication-authorization",
+        "real-data-persistence",
+        "device-resource-permissions",
+        "realtime-communication",
+        "android-browser-compatibility",
+        "failure-recovery",
+        "end-to-end-user-acceptance"
+      ],
+      "evidence": {},
+      "auditNotes": "Not yet audited against the canonical standard; no completion claim."
+    },
+    {
+      "id": "tikora-media-player",
+      "name": "Tikora Media Player",
+      "repositoryScope": "ravaunrichards/Tikora_Media_Player",
+      "acceptanceScope": "Media library discovery, playback, queue controls, supported codecs, device output and file handling.",
+      "status": "audit-required",
+      "requiredEvidence": [
+        "ui-navigation-interaction",
+        "backend-api-database",
+        "authentication-authorization",
+        "real-data-persistence",
+        "device-resource-permissions",
+        "realtime-communication",
+        "android-browser-compatibility",
+        "failure-recovery",
+        "end-to-end-user-acceptance"
+      ],
+      "evidence": {},
+      "auditNotes": "Not yet audited against the canonical standard; no completion claim."
+    },
+    {
+      "id": "phone-broadcast",
+      "name": "TIKORA Phone Broadcast",
+      "repositoryScope": "ravaunrichards/Tikora-Phone-Broadcast",
+      "acceptanceScope": "Phone camera/screen capture, permission-aware media publishing, audio routing, broadcast controls and recovery.",
+      "status": "audit-required",
+      "requiredEvidence": [
+        "ui-navigation-interaction",
+        "backend-api-database",
+        "authentication-authorization",
+        "real-data-persistence",
+        "device-resource-permissions",
+        "realtime-communication",
+        "android-browser-compatibility",
+        "failure-recovery",
+        "end-to-end-user-acceptance"
+      ],
+      "evidence": {},
+      "auditNotes": "Not yet audited against the canonical standard; no completion claim."
+    },
+    {
+      "id": "answering-attendant",
+      "name": "TIKORA Answering Attendant",
+      "repositoryScope": "ravaunrichards/Tikora-Answering-Attendant",
+      "acceptanceScope": "Telephony connection, call routing, consent-aware recording, answering workflows, message persistence and failure handling.",
+      "status": "audit-required",
+      "requiredEvidence": [
+        "ui-navigation-interaction",
+        "backend-api-database",
+        "authentication-authorization",
+        "real-data-persistence",
+        "device-resource-permissions",
+        "realtime-communication",
+        "android-browser-compatibility",
+        "failure-recovery",
+        "end-to-end-user-acceptance"
+      ],
+      "evidence": {},
+      "auditNotes": "Not yet audited against the canonical standard; no completion claim."
     }
   ]
 }
