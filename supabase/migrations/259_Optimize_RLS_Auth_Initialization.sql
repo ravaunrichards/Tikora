@@ -6,7 +6,20 @@
 
 ALTER POLICY "battle invitations visible to participants" ON public."live_battle_invitations" USING ((((select auth.uid()) = inviter_id) OR ((select auth.uid()) = invitee_id)));
 
-ALTER POLICY "marketplace_addresses_owner" ON public."marketplace_buyer_addresses" USING (((buyer_user_id = (select auth.uid())) OR marketplace_is_admin())) WITH CHECK (((buyer_user_id = (select auth.uid())) OR marketplace_is_admin()));
+-- This legacy table exists in production but is absent from the canonical fresh-install
+-- migration chain and has no current source-code consumer. Preserve it if present.
+DO $
+BEGIN
+  IF to_regclass('public.marketplace_buyer_addresses') IS NOT NULL THEN
+    EXECUTE $policy$
+      ALTER POLICY "marketplace_addresses_owner"
+      ON public."marketplace_buyer_addresses"
+      USING (((buyer_user_id = (select auth.uid())) OR marketplace_is_admin()))
+      WITH CHECK (((buyer_user_id = (select auth.uid())) OR marketplace_is_admin()));
+    $policy$;
+  END IF;
+END
+$;
 
 ALTER POLICY "marketplace_cart_items_owner_all" ON public."marketplace_cart_items" USING ((EXISTS ( SELECT 1
    FROM marketplace_carts c
