@@ -208,6 +208,12 @@ jobs:
       - name: Validate that new menu features never hide existing destinations
         run: npm run check:navigation-availability
 
+      - name: Validate mobile scrolling, touch gestures and one-finger controls
+        run: npm run check:mobile-touch
+
+      - name: Validate desktop and mobile LIVE viewport regression rules
+        run: npm run check:live-viewport
+
       - name: Validate shared UI design tokens, appearance modes and accessibility foundation
         run: npm run check:design-system
 
