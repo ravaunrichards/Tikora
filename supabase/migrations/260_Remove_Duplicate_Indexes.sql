@@ -26,4 +26,13 @@ DROP INDEX IF EXISTS public."idx_live_reward_entries_user_id_fk";
 DROP INDEX IF EXISTS public."idx_payment_merchant_settings_updated_by_fk";
 DROP INDEX IF EXISTS public."idx_short_drama_episodes_creator_id_fk";
 
+DROP INDEX IF EXISTS public."idx_tikora_live_diagnostic_events_actor_id_fk";
+DROP INDEX IF EXISTS public."idx_tikora_live_diagnostic_events_room_id_fk";
+DROP INDEX IF EXISTS public."idx_tikora_system_diagnostic_runs_initiated_by_fk";
+DROP INDEX IF EXISTS public."idx_tikora_system_incidents_last_run_id_fk";
+DROP INDEX IF EXISTS public."idx_tikora_system_repair_events_actor_id_fk";
+DROP INDEX IF EXISTS public."idx_tikora_system_repair_plans_approved_by_fk";
+DROP INDEX IF EXISTS public."idx_tikora_system_repair_plans_proposed_by_fk";
+DROP INDEX IF EXISTS public."idx_tikora_system_repair_plans_run_id_fk";
+
 -- End of duplicate-index cleanup.
