@@ -62,6 +62,10 @@ assert.ok(app.includes('Choose a profile photo smaller than 2.5 MB.'), 'Creator 
 assert.ok(app.includes('Save as profile photo'), 'Creator Studio avatar selection must expose the real profile-save action.')
 assert.ok(!app.includes('Video edit export not connected'), 'Creator Studio must not advertise a disabled fake video-export control.')
 assert.ok(!app.includes("notify(tool + ' opened in the editor')"), 'Creator Studio shortcuts must not report success without opening a real editor.')
+assert.ok(!app.includes('opened in preview'), 'Livo shortcuts must not simulate AI tool execution.')
+assert.ok(!app.includes('Review highlight settings'), 'An unconfigured highlight pipeline must not expose a fake settings action.')
+assert.ok(app.includes('Open media editor'), 'The Clips surface must route users to the actual local media editor.')
+assert.ok(app.includes('Direct clipping from saved LIVE replays is not configured yet.'), 'The Clips surface must disclose that replay clipping is not yet connected.')
 assert.ok(!app.includes('<option>Island mood</option>'), 'Soundtrack choices must come from the connected licensed music picker, not fabricated presets.')
 assert.ok(studio.includes('setFiles([file])'), 'Edited or recorded output must be selected for publishing.')
 for (const snippet of ['.media-video-editor {', '.media-video-editor-camera video', '.media-video-editor-controls', '@media(max-width:680px)']) {
