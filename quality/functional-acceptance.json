@@ -495,6 +495,47 @@
       ],
       "evidence": {},
       "auditNotes": "Not yet audited against the canonical standard; no completion claim."
+    },
+    {
+      "id": "mixwave-chat",
+      "name": "MixWave Chat",
+      "repositoryScope": "ravaunrichards/MixWave_Chat",
+      "acceptanceScope": "Standalone chat application and MixWave chat module: authenticated conversations, message persistence, attachments, real-time delivery, presence, moderation and reconnect/recovery.",
+      "status": "audit-required",
+      "requiredEvidence": [
+        "ui-navigation-interaction",
+        "backend-api-database",
+        "authentication-authorization",
+        "real-data-persistence",
+        "device-resource-permissions",
+        "realtime-communication",
+        "android-browser-compatibility",
+        "failure-recovery",
+        "end-to-end-user-acceptance"
+      ],
+      "evidence": {},
+      "auditNotes": "Not yet audited; no completion claim."
+    },
+    {
+      "id": "tikora-controls",
+      "name": "TIKORA Controls",
+      "repositoryScope": "ravaunrichards/Tikora_Controls",
+      "acceptanceScope": "Device controls and supported peripheral integrations; actual capabilities must be permission-aware and bounded by platform APIs.",
+      "status": "not-configured",
+      "reason": "The repository was empty when inspected; no device-control implementation or supported integration exists to audit.",
+      "requiredEvidence": [
+        "ui-navigation-interaction",
+        "backend-api-database",
+        "authentication-authorization",
+        "real-data-persistence",
+        "device-resource-permissions",
+        "realtime-communication",
+        "android-browser-compatibility",
+        "failure-recovery",
+        "end-to-end-user-acceptance"
+      ],
+      "evidence": {},
+      "auditNotes": "Not configured; no operational device control is claimed."
     }
   ]
 }
