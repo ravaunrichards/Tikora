@@ -95,7 +95,7 @@ test('a verified workspace without commit-linked evidence cannot pass release re
     fs.writeFileSync(manifestPath, JSON.stringify(manifest))
     const result = spawnSync(process.execPath, [checker, '--manifest', manifestPath, '--release-gate'], { cwd: root, encoding: 'utf8' })
     assert.equal(result.status, 1)
-    assert.match(result.stderr, /passing evidence/i)
+    assert.match(result.stderr, /requires evidence/i)
   } finally {
     fs.rmSync(directory, { recursive: true, force: true })
   }
