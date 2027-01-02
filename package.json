@@ -111,7 +111,8 @@
     "check:promote": "node scripts/check-tikora-promote.mjs",
     "check:full-page-layout": "node scripts/check-full-page-layout.mjs",
     "check:modular-architecture": "node scripts/check-modular-architecture.mjs",
-    "check:mobile-touch": "node scripts/check-mobile-touch-contract.mjs"
+    "check:mobile-touch": "node scripts/check-mobile-touch-contract.mjs",
+    "check:live-viewport": "node scripts/check-live-viewport.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.121.0",
