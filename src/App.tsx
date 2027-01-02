@@ -1,14 +1,16 @@
-import ScreenRenderBoundary from './ScreenRenderBoundary'
-import NightreamFeature from './NightreamFeature'
-import TikoraLiveVideoStage from './TikoraLiveVideoStage'
-import GameWaveDock from './GameWaveDock'
-import NavigationAccordion, { type NavigationAccordionCategory, type NavigationAccordionItem } from './NavigationAccordion'
-import CommerceWorkspace, { type CommerceScreen } from './CommerceWorkspace'
-import LiveViewerModerationPanel from './LiveViewerModerationPanel'
-import { ProfileAvatar } from './ProfileAvatar'
-import Tikora3DModelViewer from './Tikora3DModelViewer'
-import ProfileLayoutStudio from './ProfileLayoutStudio'
-import { DEFAULT_PROFILE_LAYOUT, isProfileLayoutId, type ProfileLayoutId } from './profile-layouts'
+import { registeredFeatureScreens, type ScreenId } from './modules/registry'
+import { Avatar, ProfileAvatar, ProfileLayoutStudio, DEFAULT_PROFILE_LAYOUT, isProfileLayoutId, type ProfileLayoutId, YourQrCode, AccountLegacyCenter, AccountSecurityCenter, MonetizationCenter, VerificationCenter, VerifiedCreatorMark, AccountSwitcherPanel, ProfileViewsCenter, ProfileViewTracker, VerificationMembershipCenter } from './modules/identity'
+import { Stories, DiscoveryHub } from './modules/social'
+import { creatorEffects, stickerCategories, creatorStickers, TikTokStyleCreateMark, CreationMenu, FanClub, MediaPublishingStudio, ShortDrama, LeadBroadcastFeature } from './modules/creator'
+import { type RoomLayout, type GuestLayoutSettings, type CoHostArrangement, type LiveVideoQuality, arrangementFromDatabase, liveModeFromDatabase, audienceFromDatabase, videoQualityFromDatabase, layoutFromDatabase, defaultGuestLayoutSettings, mergeGuestLayoutSettings, guestSeatCapacityForLayout, TikoraLiveVideoStage, GameWaveDock, GiftGallery, Rankings, LiveOperationsCenter, VideoGiftTray, LiveGiftEffect, LiveRewardDrops, MeetWave, TikoraGameWaveFeature, StreamBayFeature } from './modules/live'
+import { getMessageMediaType, InboxTools, defaultInboxPreferences, playInboxAlertTone, type InboxPreferences, MessagesComposer, CallCenter, GroupCallCenter, PhoneCenter, CalendarCenter, ContactsCenter, GroupMessagingCenter } from './modules/messaging'
+import { uploadTikoraDataUrl, getTikoraSignedMediaUrl, resolveTikoraEffectFilter, OfflineVideos, AudioLibrary, AudioAssetAdmin, TikoraVisionFeature, TikoraThemesFeature, MediaPlayer, MediaVideoEditor, MediaPhotoEditor, WallpaperHomeScreen, applyTikoraSavedAppearance } from './modules/media'
+import { CommerceWorkspace, type CommerceScreen, WalletTopUp, MoneyMovementCenter, TikoraWalletCenter } from './modules/commerce'
+import { BusinessAccount, BusinessSuite, Promote, NexoraFeature } from './modules/business'
+import { Brand, PageHeading, ScreenRenderBoundary, NavigationAccordion, type NavigationAccordionCategory, type NavigationAccordionItem, Tikora3DModelViewer, Faq, ScreenTime, SettingsPrivacyCenter, SettingsDeviceHub, SettingsServicesCenter, DeviceConnectionsCenter, ModesRoutinesCenter, type ModeSettings, TikoraNetworkFeature, TikoraIcon3D, TIKORA_ICON_LIBRARY } from './modules/platform'
+import { NightreamFeature, LiveViewerModerationPanel } from './modules/safety'
+import { AdminCentre } from './modules/administration'
+import { TikoraAcademyFeature } from './modules/learning'
 import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { App as NativeApp } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
@@ -43,91 +45,32 @@ import {
 import { useSavedState } from './lib/storage'
 import { disableTikoraCallPush } from './lib/call-push'
 import { normalizeDateOfBirth } from './lib/age'
-import { useCanonicalProfileAvatar, invalidateCanonicalProfileAvatar } from './lib/profile-avatar'
+import { invalidateCanonicalProfileAvatar } from './lib/profile-avatar'
 import { isSupabaseConfigured, supabase, signInToTikoraAccount, signUpTikoraAccount, completeTikoraPasswordRecovery, hasPendingTikoraPasswordRecovery } from './lib/supabase'
-import { setMarketplaceSupabaseClient } from '../modules/Marketplace/src/lib/supabase'
+import { setMarketplaceSupabaseClient, loadMarketplace, loadMixWaveFeature, loadMixWaveChat, loadTikoraStudio, loadLenseWave, loadPixelWave } from './modules/external-workspaces'
 
-const MarketplaceApp = lazy(() => import('../modules/Marketplace/src/App'))
+const MarketplaceApp = lazy(loadMarketplace)
 setMarketplaceSupabaseClient(supabase as any)
 import { tikoraApi, refreshTikoraAccessToken } from './lib/api'
 import { recordTikoraLiveDiagnostic, type TikoraLiveDiagnosticContext } from './lib/system-diagnostics'
-import { connectToTikoraRoom, enableTikoraPublisherMedia, startTikoraScreenShare, stopTikoraScreenShare, flipTikoraCamera, setTikoraLandscapeMode, startTikoraLiveVideoEffects, findTikoraLiveRemoteParticipant, getTikoraLiveParticipantUserId, type TikoraLiveVideoEffects, type TikoraVideoQuality, type TikoraLiveMode } from './lib/livekit'
-import { Stories } from './Stories'
-import CreationMenu from './CreationMenu'
-import AdminCentre from './AdminCentre'
-import GiftGallery from './GiftGallery'
-import Rankings from './Rankings'
-import DiscoveryHub from './DiscoveryHub'
-import LiveOperationsCenter from './LiveOperationsCenter'
-import Faq from './Faq'
-import ScreenTime from './ScreenTime'
-import { FanClub } from './FanClub'
-import WalletTopUp from './WalletTopUp'
-import MoneyMovementCenter from './MoneyMovementCenter'
-import TikoraWalletCenter from './WalletCenter'
-import OfflineVideos from './OfflineVideos'
-import YourQrCode from './YourQrCode'
-import { BusinessAccount, BusinessSuite, Promote } from './BusinessTools'
+import { connectToTikoraRoom, enableTikoraPublisherMedia, startTikoraScreenShare, stopTikoraScreenShare, flipTikoraCamera, setTikoraLandscapeMode, startTikoraLiveVideoEffects, findTikoraLiveRemoteParticipant, getTikoraLiveParticipantUserId, type TikoraLiveVideoEffects, type TikoraLiveMode } from './lib/livekit'
 import { playTikoraGiftSound, prepareGiftAudio } from './lib/gift-sounds'
 import { playPreferredAudio } from './lib/audio-assets'
-import VideoGiftTray from './VideoGiftTray'
-import LiveGiftEffect from './LiveGiftEffect'
-import LiveRewardDrops from './LiveRewardDrops'
-import { AccountLegacyCenter, AccountSecurityCenter, MonetizationCenter, VerificationCenter, VerifiedCreatorMark } from './AccountCenter'
-import AccountSwitcherPanel from './AccountSwitcher'
-import SettingsPrivacyCenter from './SettingsPrivacyCenter'
-import SettingsDeviceHub from './SettingsDeviceHub'
-import SettingsServicesCenter from './SettingsServicesCenter'
-import ProfileViewsCenter, { ProfileViewTracker } from './ProfileViewsCenter'
-import { VerificationMembershipCenter } from './VerificationMembershipCenter'
-import InboxTools, { defaultInboxPreferences, playInboxAlertTone, type InboxPreferences } from './InboxTools'
-import MessagesComposer from './MessagesComposer'
-import CallCenter from './CallCenter'
-import GroupCallCenter from './GroupCallCenter'
-import PhoneCenter from './PhoneCenter'
-import CalendarCenter from './CalendarCenter'
-import DeviceConnectionsCenter from './DeviceConnectionsCenter'
-import ModesRoutinesCenter, { type ModeSettings } from './ModesRoutinesCenter'
-import ContactsCenter from './ContactsCenter'
-import GroupMessagingCenter from './GroupMessagingCenter'
-import MediaPublishingStudio from './MediaPublishingStudio'
-import AudioLibrary from './AudioLibrary'
-import AudioAssetAdmin from './AudioAssetAdmin'
-import MeetWave from './MeetWave'
-import TikoraGameWaveFeature from './TikoraGameWaveFeature'
-import ShortDrama from './ShortDrama'
-import StreamBayFeature from './StreamBayFeature'
-const MixWaveFeature = lazy(() => import('./MixWaveFeature'))
-const MixWaveChatFeature = lazy(() => import('../modules/MixWave/modules/MixWave_Chat/src/MixWaveChat'))
-const TikoraStudioFeature = lazy(() => import('../modules/Tikora_Studio/src/TikoraStudioFeature'))
-const LenseWaveFeature = lazy(() => import('../modules/LenseWave/src/App'))
-const PixelWaveFeature = lazy(() => import('../modules/PixelWave/src/App'))
-import LeadBroadcastFeature from './LeadBroadcastFeature'
-import TikoraAcademyFeature from './TikoraAcademyFeature'
-import TikoraNetworkFeature from './TikoraNetworkFeature'
-import TikoraVisionFeature from './TikoraVisionFeature'
-import TikoraThemesFeature from './TikoraThemesFeature'
-import NexoraFeature from './NexoraFeature'
-import MediaPlayer from './MediaPlayer'
-import MediaVideoEditor from './MediaVideoEditor'
-import MediaPhotoEditor from './MediaPhotoEditor'
+const MixWaveFeature = lazy(loadMixWaveFeature)
+const MixWaveChatFeature = lazy(loadMixWaveChat)
+const TikoraStudioFeature = lazy(loadTikoraStudio)
+const LenseWaveFeature = lazy(loadLenseWave)
+const PixelWaveFeature = lazy(loadPixelWave)
 import './public-profile.css'
 import './profile-layouts.css'
 import './feature-fullscreen.css'
 import './messages-premium.css'
 import './live-viewer-moderation.css'
 import './create-control.css'
-import { TikoraIcon3D, TIKORA_ICON_LIBRARY } from './TikoraIcon3D'
-import WallpaperHomeScreen, { applyTikoraSavedAppearance } from './WallpaperHomeScreen'
 import './feature-fullscreen.css'
 
-type Screen = 'admin' | 'profile-layout-studio' | 'home' | 'for-you' | 'discover' | 'fan-club' | 'live' | 'gifts' | 'league' | 'inbox' | 'profile' | 'studio' | 'notifications' | 'faq' | 'more' | 'settings' | 'screen-time' | 'activity-center' | 'offline-videos' | 'qr-code' | 'business' | 'business-suite' | 'promote' | 'monetization' | 'verification' | 'account-legacy' | 'wallpaper' | 'meetwave' | 'gamewave' | 'mixwave' | 'mixwave-chat' | 'music-studio' | 'streambay' | 'academy' | 'short-drama' | 'recharge' | 'contacts' | 'phone' | 'calendar' | 'connections' | 'settings-services' | 'modes-routines' | 'network' | 'vision' | 'themes' | 'media-player' | 'money-movement' | 'nightream' | 'lead-broadcast' | 'wallet' | 'status' | 'marketplace' | 'buyer-centre' | 'seller-centre' | 'business-commerce' | 'services-marketplace' | 'commerce-orders' | 'tikpoint-pos' | 'pos-checkout' | 'pos-inventory' | 'pos-sales' | 'pos-customers' | 'pos-reports' | 'nexora' | 'lensewave' | 'pixelwave'
-const registeredScreens: readonly Screen[] = [
-  'admin', 'profile-layout-studio', 'home', 'for-you', 'discover', 'fan-club', 'live', 'gifts', 'league',
-  'inbox', 'profile', 'studio', 'notifications', 'faq', 'more', 'settings',
-  'screen-time', 'activity-center', 'offline-videos', 'qr-code', 'business',
-  'business-suite', 'promote', 'monetization', 'verification', 'account-legacy', 'wallpaper', 'meetwave', 'gamewave', 'mixwave', 'mixwave-chat', 'music-studio', 'streambay', 'academy', 'short-drama', 'recharge', 'contacts', 'phone', 'calendar', 'connections', 'settings-services', 'modes-routines', 'network', 'vision', 'themes', 'media-player', 'money-movement', 'wallet', 'status', 'nightream', 'lead-broadcast', 'marketplace', 'buyer-centre', 'seller-centre', 'business-commerce', 'services-marketplace', 'commerce-orders', 'tikpoint-pos', 'pos-checkout', 'pos-inventory', 'pos-sales', 'pos-customers', 'pos-reports', 'nexora', 'lensewave', 'pixelwave',
-]
+type Screen = ScreenId
+const registeredScreens: readonly Screen[] = registeredFeatureScreens
 
 const immersiveScreens: ReadonlySet<Screen> = new Set([
   'admin', 'academy', 'meetwave', 'gamewave', 'mixwave', 'mixwave-chat', 'music-studio', 'streambay', 'recharge', 'network', 'vision', 'themes', 'media-player', 'money-movement', 'wallet', 'nightream', 'lead-broadcast', 'marketplace', 'buyer-centre', 'seller-centre', 'business-commerce', 'services-marketplace', 'commerce-orders', 'tikpoint-pos', 'pos-checkout', 'pos-inventory', 'pos-sales', 'pos-customers', 'pos-reports', 'nexora', 'lensewave', 'pixelwave',
@@ -138,40 +81,12 @@ const immersiveScreens: ReadonlySet<Screen> = new Set([
 const sessionRequiredScreens = new Set<Screen>(['meetwave', 'gamewave', 'mixwave', 'mixwave-chat', 'music-studio', 'streambay', 'academy', 'recharge', 'settings-services', 'network', 'vision', 'money-movement', 'wallet', 'nightream', 'lead-broadcast', 'marketplace', 'buyer-centre', 'seller-centre', 'business-commerce', 'services-marketplace', 'commerce-orders', 'tikpoint-pos', 'pos-checkout', 'pos-inventory', 'pos-sales', 'pos-customers', 'pos-reports', 'nexora', 'lensewave', 'pixelwave'])
 
 type LiveMode = 'Camera' | 'Audio only' | 'Mobile gaming'
-type LiveVideoQuality = TikoraVideoQuality
-type RoomLayout = (typeof multiGuestLayouts)[number]['name']
-type AudioOnlyGuestLayout = 'Round Seat' | 'Grid Seat'
-type GuestLayoutSettings = { seatCapacity: number; seatsLocked: boolean; showParticipantNames: boolean; circularAudioSeats: boolean }
-const defaultGuestLayoutSettings = Object.fromEntries(multiGuestLayouts.map((item) => [item.name, {
-  seatCapacity: item.slots, seatsLocked: false, showParticipantNames: true, circularAudioSeats: true,
-}])) as Record<RoomLayout, GuestLayoutSettings>
-function mergeGuestLayoutSettings(value: unknown): Record<RoomLayout, GuestLayoutSettings> {
-  const merged = { ...defaultGuestLayoutSettings }
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return merged
-  const source = value as Record<string, unknown>
-  for (const item of multiGuestLayouts) {
-    const candidate = source[item.name]
-    if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) continue
-    const settings = candidate as Record<string, unknown>
-    const maxSeats = item.slots
-    merged[item.name] = {
-      seatCapacity: typeof settings.seatCapacity === 'number' && Number.isInteger(settings.seatCapacity)
-        ? Math.max(1, Math.min(maxSeats, settings.seatCapacity)) : merged[item.name].seatCapacity,
-      seatsLocked: typeof settings.seatsLocked === 'boolean' ? settings.seatsLocked : merged[item.name].seatsLocked,
-      showParticipantNames: typeof settings.showParticipantNames === 'boolean' ? settings.showParticipantNames : merged[item.name].showParticipantNames,
-      circularAudioSeats: typeof settings.circularAudioSeats === 'boolean' ? settings.circularAudioSeats : merged[item.name].circularAudioSeats,
-    }
-  }
-  return merged
-}
 
-function guestSeatCapacityForLayout(layout: RoomLayout, settings: Record<RoomLayout, GuestLayoutSettings>, globalLimit: number): number {
-  const layoutMaximum = multiGuestLayouts.find((item) => item.name === layout)?.slots ?? 1
-  const configuredCapacity = settings[layout]?.seatCapacity ?? layoutMaximum
-  return Math.max(1, Math.min(layoutMaximum, globalLimit, configuredCapacity))
-}
+
+type AudioOnlyGuestLayout = 'Round Seat' | 'Grid Seat'
+
 type Team = 'a' | 'b'
-type CoHostArrangement = 'Duo' | 'Trio' | 'Squad' | 'Team 2v2'
+
 type LeagueTierId = 'A' | 'B' | 'C' | 'D'
 type CoHostInvite = { creator: Creator; team: Team; status: 'pending' | 'accepted' | 'declined' | 'expired'; invitationId?: string; direction?: 'incoming' | 'outgoing'; roomId?: string }
 type GuestInvite = { creator: Creator; invitationId: string; roomId: string; roomName: string; roomTitle: string; mode: LiveMode; audience: 'public' | 'followers' | 'private'; status: 'pending' | 'accepted' | 'declined' | 'expired' | 'cancelled'; direction: 'incoming' | 'outgoing'; expiresAt: string }
@@ -234,22 +149,6 @@ async function fetchActiveGiftCatalogue(client: NonNullable<typeof supabase>) {
 
 type PostComment = { id: string; authorId?: string; author: string; text: string; time: string; imageUrl?: string; imageName?: string; audioUrl?: string; likes: number; likedByMe: boolean }
 type ChatMessage = { id: string; sender: 'you' | 'them'; text: string; time: string; attachmentName?: string; mediaUrl?: string; mediaType?: string }
-function getMessageMediaType(mediaType: string | null | undefined, path: string | null | undefined): string | undefined {
-  if (mediaType) return mediaType
-  const extension = path?.split('.').pop()?.toLowerCase()
-  if (!extension) return undefined
-  if (['jpg', 'jpeg'].includes(extension)) return 'image/jpeg'
-  if (extension === 'png') return 'image/png'
-  if (extension === 'webp') return 'image/webp'
-  if (extension === 'gif') return 'image/gif'
-  if (extension === 'mp4') return 'video/mp4'
-  if (extension === 'webm') return 'video/webm'
-  if (['mp3', 'mpeg'].includes(extension)) return 'audio/mpeg'
-  if (['m4a', 'aac'].includes(extension)) return 'audio/mp4'
-  if (extension === 'wav') return 'audio/wav'
-  if (extension === 'ogg') return 'audio/ogg'
-  return 'application/octet-stream'
-}
 type Participant = {
   id: string
   name: string
@@ -388,237 +287,17 @@ const menuCategories: NavigationAccordionCategory[] = menuCategoryDefinitions.ma
 
 const enigmaAvatarReference = '/assets/library/avatars/enigma-avatar.png'
 
-function arrangementFromDatabase(value: string | null | undefined): CoHostArrangement {
-  return value === 'Trio' || value === 'Squad' || value === 'Team 2v2' ? value : 'Duo'
-}
 
-function liveModeFromDatabase(value: string | null | undefined): TikoraLiveMode {
-  return value === 'audio_only' || value === 'mobile_gaming' ? value : 'camera'
-}
 
-function audienceFromDatabase(value: string | null | undefined): 'public' | 'followers' | 'private' {
-  return value === 'public' || value === 'followers' ? value : 'private'
-}
 
-function videoQualityFromDatabase(value: string | null | undefined): LiveVideoQuality {
-  return value === 'Standard' || value === 'High' ? value : 'Auto'
-}
-
-function layoutFromDatabase(value: string | null | undefined): RoomLayout {
-  const normalized = (value ?? 'Fluid Grid').replace(/_/g, ' ').toLowerCase()
-  return multiGuestLayouts.find((option) => option.name.toLowerCase() === normalized)?.name ?? 'Fluid Grid'
-}
-
-const creatorEffects = [
-  { name: 'Cute Hearts', category: 'Trending', icon: '💗', detail: 'Soft heart overlays' },
-  { name: 'Pink Hearts', category: 'Trending', icon: '💞', detail: 'Floating pink hearts' },
-  { name: 'Star Rain', category: 'Trending', icon: '🌟', detail: 'Sparkling star shower' },
-  { name: 'Snowburst', category: 'Trending', icon: '❄️', detail: 'Soft falling snow' },
-  { name: 'Club Lights', category: 'Dynamic', icon: '🪩', detail: 'Moving club lights' },
-  { name: 'Club Mood', category: 'Dynamic', icon: '🌌', detail: 'Colour-shifting atmosphere' },
-  { name: 'Throb', category: 'Dynamic', icon: '💫', detail: 'Pulsing light treatment' },
-  { name: 'Trembling', category: 'Dynamic', icon: '✨', detail: 'Subtle motion effect' },
-  { name: 'Iridescent', category: 'Vibe', icon: '🌙', detail: 'Iridescent glow' },
-  { name: 'Blue Mosaic', category: 'Vibe', icon: '🧿', detail: 'Cool-toned mosaic' },
-  { name: 'Heart Rays', category: 'Vibe', icon: '💘', detail: 'Heart-shaped light rays' },
-  { name: 'Chroma Zoom', category: 'Vibe', icon: '🎨', detail: 'Colour zoom treatment' },
-  { name: 'Black Flash', category: 'Light', icon: '⚡', detail: 'High-contrast flash' },
-  { name: 'Flicker', category: 'Light', icon: '💡', detail: 'Gentle light flicker' },
-  { name: 'Unreal II', category: 'Light', icon: '🌠', detail: 'Dreamlike light bloom' },
-  { name: 'White Flash', category: 'Light', icon: '✴️', detail: 'Bright flash transition' },
-  { name: 'Clean Portrait', category: 'Basic', icon: '◉', detail: 'Natural portrait finish' },
-  { name: 'Warm Studio', category: 'Basic', icon: '☀️', detail: 'Warm balanced lighting' },
-  { name: 'Soft Focus', category: 'Basic', icon: '🔆', detail: 'Soft focus treatment' },
-  { name: 'Opening Spark', category: 'Intro & Outro', icon: '✨', detail: 'Opening title flourish' },
-  { name: 'Closing Glow', category: 'Intro & Outro', icon: '🌅', detail: 'Closing transition' },
-  { name: 'Golden Hour', category: 'Fancy', icon: '🌇', detail: 'Golden light styling' },
-  { name: 'Negative Split', category: 'Glitch', icon: '🌓', detail: 'Split negative image treatment' },
-  { name: 'Negative Wave', category: 'Glitch', icon: '〰️', detail: 'Warped negative wave' },
-  { name: 'Color Negative', category: 'Glitch', icon: '🎨', detail: 'Inverted colour palette' },
-  { name: 'VHS Glitch', category: 'Glitch', icon: '📺', detail: 'Retro scan-line distortion' },
-  { name: 'Light Leaks', category: 'Distortion', icon: '🌈', detail: 'Soft light leak overlays' },
-  { name: 'Surveillance', category: 'Distortion', icon: '📼', detail: 'Monochrome camera effect' },
-  { name: 'Comic Book', category: 'Distortion', icon: '💥', detail: 'Graphic comic-book finish' },
-  { name: 'Quick Speed', category: 'Distortion', icon: '⚡', detail: 'Fast-motion effect preview' },
-]
-const stickerCategories = ['Recommended', 'Text', 'Emoji', 'GIFs', 'Mood']
-const creatorStickers = [
-  { name: 'REC', category: 'Text', icon: '🔴' },
-  { name: 'ON AIR', category: 'Text', icon: '📡' },
-  { name: 'OFF', category: 'Text', icon: '⏻' },
-  { name: 'LIVE NOW', category: 'Text', icon: '🎙️' },
-  { name: 'Microphone', category: 'GIFs', icon: '🎤' },
-  { name: 'Cassette', category: 'GIFs', icon: '📼' },
-  { name: 'Battery', category: 'GIFs', icon: '🔋' },
-  { name: 'Reset', category: 'GIFs', icon: '🔄' },
-  { name: 'Heart', category: 'Emoji', icon: '💗' },
-  { name: 'Fire', category: 'Emoji', icon: '🔥' },
-  { name: 'Rose', category: 'Emoji', icon: '🌹' },
-  { name: 'Party', category: 'Emoji', icon: '🎉' },
-  { name: 'Island Mood', category: 'Mood', icon: '🌴' },
-  { name: 'Good Vibes', category: 'Mood', icon: '✨' },
-  { name: 'Love Notes', category: 'Mood', icon: '💌' },
-  { name: 'Big Energy', category: 'Mood', icon: '⚡' },
-  { name: 'Featured', category: 'Recommended', icon: '🌟' },
-  { name: 'Creator Love', category: 'Recommended', icon: '💜' },
-  { name: 'Happy', category: 'Text', icon: '🔠' },
-  { name: 'Ooh', category: 'Text', icon: '💬' },
-  { name: 'Boom', category: 'Text', icon: '💥' },
-  { name: 'Boombox', category: 'GIFs', icon: '📻' },
-  { name: 'Coffee', category: 'GIFs', icon: '☕' },
-  { name: 'Speech Bubble', category: 'GIFs', icon: '🗯️' },
-  { name: 'Heart Hands', category: 'Emoji', icon: '🫶' },
-  { name: 'Party Balloons', category: 'Mood', icon: '🎈' },
-]
 const studioNotificationSeed: NotificationItem[] = []
 
 const liveComments: { name: string; text: string }[] = []
 
 
-function Avatar({ initials, color, size = 'normal', live = false, userId }: {
-  initials: string
-  color: string
-  size?: 'small' | 'normal' | 'large' | 'xl'
-  live?: boolean
-  userId?: string | null
-}) {
-  const avatarUrl = color.startsWith('url(') ? color.slice(4, -1) : ''
-  const { src, refresh } = useCanonicalProfileAvatar(userId, avatarUrl || null)
-  const [failed, setFailed] = useState(false)
-  useEffect(() => { setFailed(false) }, [src])
-  const showInitials = !src || failed
-  return <span className={['avatar', 'avatar-' + size, live ? 'avatar-live' : ''].join(' ')} style={showInitials ? { background: color } : undefined} aria-label={initials ? initials + ' profile picture' : 'Profile picture'}>
-    {showInitials ? initials : <img src={src} alt="" loading="lazy" decoding="async" onError={() => { if (userId) void refresh(); setFailed(true) }} />}
-  </span>
-}
-function TikTokStyleCreateMark() {
-  return (
-    <svg
-      className="tiktok-create-mark"
-      viewBox="0 0 40 30"
-      width="40"
-      height="30"
-      aria-hidden="true"
-      focusable="false"
-      shapeRendering="geometricPrecision"
-    >
-      <rect x="1.5" y="4" width="34" height="24" rx="5.5" fill="#25F4EE" />
-      <rect x="6" y="1.5" width="32.5" height="24" rx="5.5" fill="#FE2C55" />
-      <rect x="4" y="2.5" width="32" height="24" rx="5.5" fill="#FFFFFF" stroke="#151515" strokeOpacity=".12" strokeWidth=".75" />
-      <path d="M20 8.5V20.5M14 14.5H26" fill="none" stroke="#161616" strokeWidth="2.8" strokeLinecap="round" />
-    </svg>
-  )
-}
 
-function Brand() {
-  return (
-    <div className="brand-lockup">
-      <img src="/assets/brand/tikora-full-logo.png" alt="TIKORA" />
-    </div>
-  )
-}
 
-function PageHeading({ eyebrow, title, subtitle, action }: {
-  eyebrow?: string
-  title: string
-  subtitle?: string
-  action?: React.ReactNode
-}) {
-  return (
-    <div className="page-heading">
-      <div>
-        {eyebrow && <div className="eyebrow">{eyebrow}</div>}
-        <h1>{title}</h1>
-        {subtitle && <p>{subtitle}</p>}
-      </div>
-      {action && <div className="heading-action">{action}</div>}
-    </div>
-  )
-}
 
-async function uploadTikoraDataUrl(
-  client: NonNullable<typeof supabase>,
-  userId: string,
-  folder: 'posts' | 'comments' | 'profiles',
-  dataUrl: string,
-): Promise<string> {
-  const response = await fetch(dataUrl)
-  if (!response.ok) throw new Error('Could not read the selected media file')
-  const blob = await response.blob()
-  const extensionByType: Record<string, string> = {
-    'image/jpeg': 'jpg',
-    'image/png': 'png',
-    'image/webp': 'webp',
-    'image/gif': 'gif',
-    'video/mp4': 'mp4',
-    'video/webm': 'webm',
-    'audio/mpeg': 'mp3',
-    'audio/mp3': 'mp3',
-    'audio/mp4': 'm4a',
-    'audio/x-m4a': 'm4a',
-    'audio/m4a': 'm4a',
-    'audio/aac': 'aac',
-    'audio/x-aac': 'aac',
-    'audio/wav': 'wav',
-    'audio/x-wav': 'wav',
-    'audio/wave': 'wav',
-    'audio/ogg': 'ogg',
-    'audio/webm': 'webm',
-  }
-  const mediaType = blob.type.split(';')[0].trim().toLowerCase()
-  const extension = extensionByType[mediaType]
-  if (!extension) throw new Error('This media format is not supported by Tikora storage')
-  const path = folder + '/' + userId + '/' + crypto.randomUUID() + '.' + extension
-  const { error } = await client.storage.from('tikora-media').upload(path, blob, {
-    contentType: mediaType,
-    upsert: false,
-  })
-  if (error) throw error
-  return path
-}
-
-async function getTikoraSignedMediaUrl(
-  client: NonNullable<typeof supabase>,
-  path: string,
-): Promise<string> {
-  const { data, error } = await client.storage.from('tikora-media').createSignedUrl(path, 3600)
-  if (error) throw error
-  return data.signedUrl
-}
-
-function resolveTikoraEffectFilter(effectName: string): string {
-  const filters: Record<string, string> = {
-    'Cute Hearts': 'saturate(1.12) brightness(1.04)',
-    'Pink Hearts': 'saturate(1.25) hue-rotate(-8deg)',
-    'Star Rain': 'contrast(1.06) brightness(1.12)',
-    'Snowburst': 'saturate(.72) brightness(1.16)',
-    'Club Lights': 'saturate(1.45) contrast(1.08)',
-    'Club Mood': 'hue-rotate(28deg) saturate(1.35)',
-    'Throb': 'contrast(1.18) saturate(1.2)',
-    'Trembling': 'contrast(1.08) saturate(1.08)',
-    'Iridescent': 'saturate(1.42) hue-rotate(12deg)',
-    'Blue Mosaic': 'hue-rotate(165deg) saturate(1.18)',
-    'Heart Rays': 'saturate(1.26) brightness(1.08)',
-    'Chroma Zoom': 'saturate(1.5) contrast(1.12)',
-    'Black Flash': 'brightness(.78) contrast(1.28)',
-    'Flicker': 'contrast(1.15) brightness(1.06)',
-    'Unreal II': 'saturate(1.6) contrast(1.08)',
-    'White Flash': 'brightness(1.22) contrast(.9)',
-    'Clean Portrait': 'contrast(1.04) saturate(1.03)',
-    'Warm Studio': 'sepia(.12) saturate(1.12)',
-    'Soft Focus': 'brightness(1.05) contrast(.9)',
-    'Golden Hour': 'sepia(.2) saturate(1.22) brightness(1.08)',
-    'Negative Split': 'invert(.7) contrast(1.15)',
-    'Negative Wave': 'invert(.45) hue-rotate(160deg)',
-    'Color Negative': 'invert(1) hue-rotate(180deg)',
-    'VHS Glitch': 'contrast(1.18) saturate(1.35) hue-rotate(-10deg)',
-    'Light Leaks': 'brightness(1.16) saturate(1.22)',
-    'Surveillance': 'grayscale(1) contrast(1.2)',
-    'Comic Book': 'contrast(1.55) saturate(1.5)',
-    'Quick Speed': 'contrast(1.12) saturate(1.14)',
-  }
-  return filters[effectName] ?? 'none'
-}
 
 function LiveKitLocalPreview({
   room,

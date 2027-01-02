@@ -6,6 +6,7 @@ const hub = readFileSync('src/SettingsDeviceHub.tsx', 'utf8')
 const privacy = readFileSync('src/SettingsPrivacyCenter.tsx', 'utf8')
 const styles = readFileSync('src/settings-privacy-center.css', 'utf8')
 const app = readFileSync('src/App.tsx', 'utf8')
+const platformModule = readFileSync('src/modules/platform/index.ts', 'utf8')
 const bridge = readFileSync('src/lib/native-device-settings.ts', 'utf8')
 
 test('Settings Device Hub lists the requested account, payments, mobile, battery and general settings', () => {
@@ -36,7 +37,8 @@ test('in-app accessibility preferences have real applied font, contrast and touc
 })
 
 test('Settings Hub is wired into the existing settings screen and preserves existing account workflows', () => {
-  assert.ok(app.includes("import SettingsDeviceHub from './SettingsDeviceHub'"))
+  assert.match(app, /from '\.\/modules\/platform'/)
+  assert.match(platformModule, /export \{ default as SettingsDeviceHub \} from '\.\.\/\.\.\/SettingsDeviceHub'/)
   assert.ok(app.includes('<SettingsDeviceHub onNavigate={(target) => setScreen(target)} onNotify={notify} />'))
   assert.ok(app.includes('<AccountSwitcherPanel'))
   assert.ok(app.includes('<SettingsPrivacyCenter'))

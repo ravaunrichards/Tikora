@@ -5,6 +5,7 @@ const native = read('android-native/TikoraDeviceSettingsPlugin.kt')
 const bridge = read('src/lib/native-device-settings.ts')
 const component = read('src/DeviceConnectionsCenter.tsx')
 const app = read('src/App.tsx')
+const registry = read('src/modules/registry.ts')
 const prepare = read('scripts/prepare-android.mjs')
 
 const surfaces = [
@@ -24,7 +25,7 @@ const checks = [
   ['device settings bridge rejects arbitrary or unknown surface requests', /settingsIntent\(surface: String\)/.test(native) && /else -> null/.test(native) && /Choose a device settings section/.test(native)],
   ['settings are opened through the Android activity and report system delegation', /getActivity\(\)\.startActivity\(target\)/.test(native) && /delegatedToAndroid/.test(native)],
   ['native settings plugin is copied and registered in Android builds', /TikoraDeviceSettingsPlugin\.kt/.test(prepare) && /registerPlugin\(TikoraDeviceSettingsPlugin\.class\)/.test(prepare)],
-  ['Connections screen is registered and reachable from More and Personal Tools', /'connections'/.test(app.slice(app.indexOf('type Screen ='), app.indexOf('type Screen =') + 1500)) && /screen === 'connections' && <DeviceConnectionsCenter/.test(app) && /id: 'connections', icon: 'settings', label: 'Connections'/.test(app) && /screenIds: \[[^\]]*'connections'[^\]]*\]/.test(app) && /const selectFeature = \(id: string\) =>[\s\S]*?else setScreen\(id as Screen\)/.test(app) && /onSelect=\{selectFeature\}/.test(app)],
+  ['Connections screen is registered and reachable from More and Personal Tools', /screens:\s*\[[^\]]*"connections"/.test(read("src/modules/registry.ts")) && /screen === 'connections' && <DeviceConnectionsCenter/.test(app) && /id: 'connections', icon: 'settings', label: 'Connections'/.test(app) && /screenIds: \[[^\]]*'connections'[^\]]*\]/.test(app) && /const selectFeature = \(id: string\) =>[\s\S]*?else setScreen\(id as Screen\)/.test(app) && /onSelect=\{selectFeature\}/.test(app)],
   ['Connections screen covers Wi-Fi, Bluetooth, SIM, Airplane mode and tethering', /title: 'Wi-Fi'/.test(component) && /title: 'Bluetooth'/.test(component) && /title: 'SIM manager and carrier services'/.test(component) && /title: 'Airplane mode'/.test(component) && /title: 'Mobile hotspot and tethering'/.test(component)],
   ['Connections screen includes VPN, Private DNS, Ethernet, printing and connected devices', /title: 'VPN'/.test(component) && /title: 'Private DNS'/.test(component) && /title: 'Ethernet'/.test(component) && /title: 'Printing'/.test(component) && /title: 'Connected devices'/.test(component)],
   ['web builds do not show fake system toggles as functional controls', /supportsTikoraDeviceSettings/.test(component) && /Android app required/.test(component) && /does not display simulated switches/.test(component)],

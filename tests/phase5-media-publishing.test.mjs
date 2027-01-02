@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 const component = await readFile('src/MediaPublishingStudio.tsx', 'utf8')
 const migration = await readFile('supabase/migrations/091_Media_Publishing.sql', 'utf8')
 const app = await readFile('src/App.tsx', 'utf8')
+const creatorModule = await readFile('src/modules/creator/index.ts', 'utf8')
 
 for (const snippet of [
   "storage.from('tikora-media').upload(path, file",
@@ -75,7 +76,8 @@ for (const snippet of [
   assert.ok(migration.includes(snippet), 'Phase 5 migration is missing: ' + snippet)
 }
 
-assert.ok(app.includes("import MediaPublishingStudio from './MediaPublishingStudio'"))
+assert.match(app, /from '\.\/modules\/creator'/)
+assert.match(creatorModule, /export \{ default as MediaPublishingStudio \} from '\.\.\/\.\.\/MediaPublishingStudio'/)
 assert.ok(app.includes("studioTab === 'Publishing' && <MediaPublishingStudio"))
 assert.ok(app.includes("from('post_media_items').select('id,post_id,storage_path,media_type,position')"), 'The feed must hydrate uploaded carousel media.')
 assert.ok(app.includes(".order('published_at', { ascending: false })"), 'Scheduled posts must sort by their actual release time.')

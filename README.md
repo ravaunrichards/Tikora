@@ -6,6 +6,10 @@ A mobile-first social video and LIVE community built using the unified permanent
 
 Permanent Tikora reference repositories are internal-only development inputs. They are not browsable from the user-facing frontend. TikTok-specific research and reference-gift media links now live in [`ravaunrichards/Tiktok_Assets`](https://github.com/ravaunrichards/Tiktok_Assets); the local runtime catalogue remains in this repository for compatibility. See [docs/REFERENCE_INVENTORY.md](docs/REFERENCE_INVENTORY.md), [docs/REFERENCE_MAP.md](docs/REFERENCE_MAP.md), [docs/REFERENCE_SOURCES.md](docs/REFERENCE_SOURCES.md), [docs/GIFT_CATALOGUE.md](docs/GIFT_CATALOGUE.md) and [docs/CREATOR_MEDIA.md](docs/CREATOR_MEDIA.md).
 
+## Repository architecture
+
+See [REPOSITORY_MODULAR_ARCHITECTURE.md](docs/REPOSITORY_MODULAR_ARCHITECTURE.md) for the standalone repository architecture, feature ownership, integration boundaries and verified migration status.
+
 ## Product surfaces
 
 - For You / Following home feed with the feed selector at the top of the feed, direct Activity Center navigation, a dedicated create menu for photo posts, video posts and Go LIVE, 24-hour creator Stories with public/follower audiences and view tracking, creator discovery, creator profiles, editable profiles, public/follower/private post audience, photo/video posting, optional creator-owned audio attachments, likes, comments with photo/emoji/mentions, reposts, bookmarks, share destinations, inbox message threads and activity notifications.

@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import assert from 'node:assert/strict'
 
 const app = fs.readFileSync('src/App.tsx', 'utf8')
+const liveModule = fs.readFileSync('src/modules/live/index.ts', 'utf8')
 const gameWaveFeature = fs.readFileSync('src/TikoraGameWaveFeature.tsx', 'utf8')
 const stage = fs.readFileSync('src/TikoraLiveVideoStage.tsx', 'utf8')
 const dock = fs.readFileSync('src/GameWaveDock.tsx', 'utf8')
@@ -42,7 +43,8 @@ assert.match(styles, /\.tikora-gamewave-feature\{position:relative;display:flex/
 assert.match(styles, /\.tikora-gamewave-feature iframe\{display:block;flex:1 1 auto;width:100%/);
 
 
-assert.match(app, /import GameWaveDock from '\.\/GameWaveDock'/, 'GameWave dock must be imported by the existing app')
+assert.match(app, /import \{[^}]*\bGameWaveDock\b[^}]*\} from '\.\/modules\/live'/, 'GameWave dock must be imported through the LIVE feature boundary')
+assert.match(liveModule, /export \{ default as GameWaveDock \} from '\.\.\/\.\.\/GameWaveDock'/, 'The LIVE feature boundary must expose the existing GameWave dock implementation')
 assert.match(app, /activeRoom\.mode === 'Mobile gaming' && activeRoom\.canPublish/, 'GameWave must be scoped to authorized gaming publishers')
 assert.match(app, /onToggleShare=\{\(\) => void toggleLiveScreenShare\(\)\}/, 'GameWave screen sharing must use the existing LiveKit screen-share path')
 assert.match(app, /startTikoraScreenShare\(liveKitRoom, \(\) => setScreenShareActive\(false\), activeRoom\.roomName\)/, 'GameWave must pass the canonical active LIVE room name to native capture')

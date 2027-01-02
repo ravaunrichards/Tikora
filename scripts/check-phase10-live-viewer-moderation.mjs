@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
-const [migration, manager, token, roomPolicies, app, panel] = await Promise.all([
+const [migration, manager, token, roomPolicies, app, panel, safetyModule] = await Promise.all([
   readFile(new URL('../supabase/migrations/181_Live_Viewer_Moderation.sql', import.meta.url), 'utf8'),
   readFile(new URL('../supabase/functions/manage-live-participant/index.ts', import.meta.url), 'utf8'),
   readFile(new URL('../supabase/functions/livekit-token/index.ts', import.meta.url), 'utf8'),
   readFile(new URL('../supabase/migrations/079_Consolidate_Live_Room_Select_Policies.sql', import.meta.url), 'utf8'),
   readFile(new URL('../src/App.tsx', import.meta.url), 'utf8'),
   readFile(new URL('../src/LiveViewerModerationPanel.tsx', import.meta.url), 'utf8'),
+  readFile(new URL('../src/modules/safety/index.ts', import.meta.url), 'utf8'),
 ])
 
 // The ban ledger is room-scoped and cannot be read or written directly by client roles.
@@ -42,8 +43,9 @@ assert.match(token, /supabase\s*\.from\('live_rooms'\)[\s\S]{0,220}\.eq\('room_n
 assert.match(token, /The room row is already subject to the user's RLS audience check/,
   'Token issuance must rely on the authenticated LIVE room audience policy')
 
-// The host-facing roster displays only authenticated viewer identities, never stage participants.
-assert.match(app, /import LiveViewerModerationPanel from '\.\/LiveViewerModerationPanel'/)
+// The host-facing roster is imported through the Safety feature public API.
+assert.match(app, /import \{[^}]*LiveViewerModerationPanel[^}]*\} from '\.\/modules\/safety'/)
+assert.match(safetyModule, /export \{ default as LiveViewerModerationPanel \} from '\.\.\/\.\.\/LiveViewerModerationPanel'/)
 assert.match(app, /activeRoom\.isMine && liveKitRoom && <LiveViewerModerationPanel/)
 assert.match(app, /functions\.invoke\('manage-live-participant'[\s\S]{0,240}participantIdentity: viewerId/)
 assert.match(panel, /metadata\.role !== 'viewer'/)

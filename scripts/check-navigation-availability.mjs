@@ -16,8 +16,11 @@ const meetWavePosition = navigationBlock[1].indexOf("id: 'meetwave'")
 if (gameWavePosition < 0 || meetWavePosition < 0 || gameWavePosition > meetWavePosition) {
   fail('GameWave must be a visible primary navigation destination immediately above MeetWave.')
 }
-if (!/type Screen = [^\n]*'gamewave'/.test(app) || !/registeredScreens: readonly Screen\[\] = \[([\s\S]*?)\]/.test(app)) {
-  fail('GameWave must be registered as a routable TIKORA screen.')
+const featureRegistry = readFileSync('src/modules/registry.ts', 'utf8')
+if (!/type Screen = ScreenId/.test(app)
+  || !/registeredScreens: readonly Screen\[\] = registeredFeatureScreens/.test(app)
+  || !/id: \"live\"[\s\S]*?screens: \[[^\]]*\"gamewave\"/.test(featureRegistry)) {
+  fail('GameWave must be registered as a routable TIKORA screen through the authoritative feature registry.')
 }
 
 for (const id of ['home', 'discover', 'league', 'gifts', 'inbox', 'profile', 'more']) {
@@ -94,10 +97,14 @@ const mixWaveChatRequirements = [
   "screenIds: ['inbox', 'mixwave-chat', 'meetwave', 'status', 'activity-center', 'contacts', 'phone']",
   "screen === 'mixwave-chat'",
   "renderFeatureSignInRequired('MixWave Chat')",
-  "../modules/MixWave/modules/MixWave_Chat/src/MixWaveChat",
+  "loadMixWaveChat",
 ]
 for (const value of mixWaveChatRequirements) {
   if (!app.includes(value)) fail('MixWave Chat must be independently discoverable and wired to the shared authenticated Chat module: ' + value)
+}
+const externalWorkspaces = readFileSync('src/modules/external-workspaces/index.ts', 'utf8')
+if (!externalWorkspaces.includes("loadMixWaveChat = () => import('../../../modules/MixWave/modules/MixWave_Chat/src/MixWaveChat')")) {
+  fail('MixWave Chat must resolve through the external-workspaces public adapter to the nested MixWave Chat submodule.')
 }
 if (!app.includes("new Set<Screen>(['meetwave', 'gamewave', 'mixwave', 'mixwave-chat'")) {
   fail('MixWave Chat must be registered as an authenticated TIKORA screen.')
