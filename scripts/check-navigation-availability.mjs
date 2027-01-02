@@ -98,10 +98,13 @@ const mixWaveChatRequirements = [
   "screen === 'mixwave-chat'",
   "renderFeatureSignInRequired('MixWave Chat')",
   "loadMixWaveChat",
-  "../../../modules/MixWave/modules/MixWave_Chat/src/MixWaveChat",
 ]
 for (const value of mixWaveChatRequirements) {
   if (!app.includes(value)) fail('MixWave Chat must be independently discoverable and wired to the shared authenticated Chat module: ' + value)
+}
+const externalWorkspaces = readFileSync('src/modules/external-workspaces/index.ts', 'utf8')
+if (!externalWorkspaces.includes("loadMixWaveChat = () => import('../../../modules/MixWave/modules/MixWave_Chat/src/MixWaveChat')")) {
+  fail('MixWave Chat must resolve through the external-workspaces public adapter to the nested MixWave Chat submodule.')
 }
 if (!app.includes("new Set<Screen>(['meetwave', 'gamewave', 'mixwave', 'mixwave-chat'")) {
   fail('MixWave Chat must be registered as an authenticated TIKORA screen.')
