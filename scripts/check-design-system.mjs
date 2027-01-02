@@ -5,6 +5,7 @@ const main = readFileSync('src/main.tsx', 'utf8')
 const app = readFileSync('src/App.tsx', 'utf8')
 const css = readFileSync('src/design-system.css', 'utf8')
 const wallpaper = readFileSync('src/WallpaperHomeScreen.tsx', 'utf8')
+const mediaModule = readFileSync('src/modules/media/index.ts', 'utf8')
 const styles = readFileSync('src/styles.css', 'utf8')
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'))
 
@@ -16,7 +17,8 @@ for (const primitive of ['.tk-button', '.tk-icon-button', '.tk-field', '.tk-dial
 }
 assert.ok(primitives.includes('prefers-reduced-motion: reduce'), 'UI/UX primitives must respect reduced motion.')
 assert.ok(primitives.includes('env(safe-area-inset-bottom)'), 'Mobile dialogs must respect safe-area insets.')
-assert.ok(app.includes("import WallpaperHomeScreen, { applyTikoraSavedAppearance } from './WallpaperHomeScreen'"), 'Existing appearance preference module must remain integrated.')
+assert.ok(app.includes("WallpaperHomeScreen, applyTikoraSavedAppearance") && app.includes("from './modules/media'"), 'Existing appearance preference module must remain integrated through the media feature boundary.')
+assert.ok(mediaModule.includes("export { default as WallpaperHomeScreen, applyTikoraSavedAppearance } from '../../WallpaperHomeScreen'"), 'The media feature facade must preserve the existing appearance preference exports.')
 assert.ok(app.includes('applyTikoraSavedAppearance()'), 'The application must apply the saved appearance on startup.')
 assert.ok(wallpaper.includes("type Theme = 'dark' | 'amoled' | 'light'"), 'The existing dark, AMOLED and light appearance choices must remain supported.')
 assert.ok(wallpaper.includes("window.localStorage.getItem('tikora.wallpaper-home.v1')"), 'The established persisted appearance preference key must remain unchanged.')
