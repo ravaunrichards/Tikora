@@ -1595,6 +1595,13 @@
       "file": "257_Settings_Service_Notifications.sql",
       "releaseNote": "Notify users about Family invitations/responses and Legacy Contact nominations/responses through the existing in-app notification centre.",
       "gitBlobSha1": "dd1282c8a9d9830390651f72eb488906d093f4e8"
+    },
+    {
+      "sequence": 258,
+      "version": "20270102041013",
+      "file": "258_Fix_Storage_RLS_Policy_Scope.sql",
+      "gitBlobSha1": "4dde4bc4ef73ed725dc35705cf5680e9999ed134",
+      "releaseNote": "Correct storage RLS policy scope while preserving existing access boundaries."
     }
   ]
 }
