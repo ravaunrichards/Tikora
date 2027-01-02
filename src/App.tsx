@@ -8509,7 +8509,7 @@ function App() {
             </section>
             <section className="panel-card">
               <div className="eyebrow">ASSISTANT TOOLKIT</div><h2>Creator shortcuts</h2>
-              <div className="assistant-shortcuts">{['Room title and LIVE checklist','Creator profile quick cards','Fan Club progress summary','LIVE goal reminder','Recording and replay checklist'].map((item) => <button key={item} disabled={!demoMode} onClick={() => notify(item + ' opened in preview')}>✦ <span>{item}</span><b>{demoMode ? '→' : 'Not connected'}</b></button>)}</div>
+              <div className="assistant-shortcuts">{['Room title and LIVE checklist','Creator profile quick cards','Fan Club progress summary','LIVE goal reminder','Recording and replay checklist'].map((item) => <button key={item} type="button" disabled title="Livo's AI runtime and tool execution are not connected.">✦ <span>{item}</span><b>Not connected</b></button>)}</div>
               <p className="studio-note">The references show Livo's assistant panel and pin-card preference. Automated voice, content recognition and tool execution are not connected in this build.</p>
             </section>
           </div>
@@ -8519,7 +8519,7 @@ function App() {
           <section className="panel-card recording-manager">
             <div className="section-heading-row compact"><div><div className="eyebrow">YOUR CONTENT ARCHIVE</div><h2>LIVE recordings</h2></div><button className="button button-outline" disabled title="LiveKit Egress is not configured">⚙ Recording service not connected</button></div>
             <div className="recording-tabs">{(['Highlights','Replays','Clips'] as const).map((tab) => <button key={tab} className={recordingTab === tab ? 'active' : ''} onClick={() => { setRecordingTab(tab); if (tab === 'Replays') void loadLiveRecordings() }}>{tab}</button>)}</div>
-            {recordingTab === 'Highlights' && <div className="recording-empty"><span>▣</span><h3>No highlights yet</h3><p>Highlights are automatically generated from your LIVE streams when recording and highlight processing are enabled.</p><button className="button button-outline" onClick={() => notify('Automatic highlights require a configured recording pipeline')}>Review highlight settings</button></div>}
+            {recordingTab === 'Highlights' && <div className="recording-empty"><span>▣</span><h3>Automatic highlights are not configured</h3><p>Highlight generation will appear here after the recording and processing pipeline is connected. No automatic highlights are being generated yet.</p><span className="period-chip">Not configured</span></div>}
             {recordingTab === 'Replays' && (
               <div className="recording-replay-list">
                 <div className="section-heading-row compact"><div><strong>Your saved replays</strong><small className="studio-muted">Private by default · secure playback links expire after one hour.</small></div><button className="button button-outline" onClick={() => void loadLiveRecordings()} disabled={recordingsLoading}>{recordingsLoading ? 'Refreshing…' : 'Refresh'}</button></div>
@@ -8536,7 +8536,7 @@ function App() {
                 ))}
               </div>
             )}
-            {recordingTab === 'Clips' && <div className="recording-empty"><span>✂</span><h3>No clips created</h3><p>Make clips from saved LIVE recordings, trim them and share the best moments to your profile.</p><button className="button button-primary" disabled={!demoMode} onClick={() => setStudioTab('Camera & media')}>Create a clip <span>→</span></button></div>}
+            {recordingTab === 'Clips' && <div className="recording-empty"><span>✂</span><h3>No clips created</h3><p>Direct clipping from saved LIVE replays is not configured yet. You can edit a local or downloaded video in the real media editor and then publish it to your profile.</p><button className="button button-primary" onClick={() => setStudioTab('Camera & media')}>Open media editor <span>→</span></button></div>}
             <div className="studio-note">Highlights, replays and clips are archive surfaces only. LiveKit Egress replays are captured and playable when the provider setup is complete. Automatic highlights, editable clips and recording retention/deletion policies are separate follow-up workflows.</div>
           </section>
         )}
