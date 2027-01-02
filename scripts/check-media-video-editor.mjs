@@ -58,6 +58,8 @@ assert.ok(app.includes('<MediaVideoEditor sourceFile={selectedMediaFile}'), 'Cre
 assert.ok(app.includes('<MediaPhotoEditor files={selectedPhotoFiles}'), 'Creator Studio must connect selected images to the real photo editor.')
 assert.ok(app.includes('setSelectedMediaFile(chosen)'), 'The device media picker must retain the actual File for editing and upload.')
 assert.ok(app.includes('setProfileEditOpen(true)'), 'A selected creator avatar must open the real profile-save workflow.')
+assert.ok(app.includes('Choose a profile photo smaller than 2.5 MB.'), 'Creator Studio avatar selection must enforce the same upload limit as the profile editor.')
+assert.ok(app.includes('Save as profile photo'), 'Creator Studio avatar selection must expose the real profile-save action.')
 assert.ok(!app.includes('Video edit export not connected'), 'Creator Studio must not advertise a disabled fake video-export control.')
 assert.ok(!app.includes("notify(tool + ' opened in the editor')"), 'Creator Studio shortcuts must not report success without opening a real editor.')
 assert.ok(!app.includes('<option>Island mood</option>'), 'Soundtrack choices must come from the connected licensed music picker, not fabricated presets.')
