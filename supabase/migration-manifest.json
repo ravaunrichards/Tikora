@@ -1594,7 +1594,7 @@
       "version": "20270101085419",
       "file": "257_Settings_Service_Notifications.sql",
       "releaseNote": "Notify users about Family invitations/responses and Legacy Contact nominations/responses through the existing in-app notification centre.",
-      "gitBlobSha1": "dd1282c8a9d9830390651f72eb488906d093f4e8"
+      "gitBlobSha1": "397451d915e5dd2acc4194c116c3ae60de95d347"
     },
     {
       "sequence": 258,
