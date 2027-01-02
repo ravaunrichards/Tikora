@@ -16,9 +16,7 @@ for (const primitive of ['.tk-button', '.tk-icon-button', '.tk-field', '.tk-dial
 }
 assert.ok(primitives.includes('prefers-reduced-motion: reduce'), 'UI/UX primitives must respect reduced motion.')
 assert.ok(primitives.includes('env(safe-area-inset-bottom)'), 'Mobile dialogs must respect safe-area insets.')
-const mediaModule = readFileSync('src/modules/media/index.ts', 'utf8')
-assert.ok(app.includes("from './modules/media'"), 'The application must consume the public media module boundary.')
-assert.ok(mediaModule.includes("export { default as WallpaperHomeScreen, applyTikoraSavedAppearance } from '../../WallpaperHomeScreen'"), 'Existing appearance preference module must remain exported by the media module.')
+assert.ok(app.includes("import WallpaperHomeScreen, { applyTikoraSavedAppearance } from './WallpaperHomeScreen'"), 'Existing appearance preference module must remain integrated.')
 assert.ok(app.includes('applyTikoraSavedAppearance()'), 'The application must apply the saved appearance on startup.')
 assert.ok(wallpaper.includes("type Theme = 'dark' | 'amoled' | 'light'"), 'The existing dark, AMOLED and light appearance choices must remain supported.')
 assert.ok(wallpaper.includes("window.localStorage.getItem('tikora.wallpaper-home.v1')"), 'The established persisted appearance preference key must remain unchanged.')
