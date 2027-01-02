@@ -131,3 +131,15 @@ Web applications operate within browser and OS security boundaries. Some functio
 ## 11. Ownership
 
 This standard applies to all maintainers, automation agents, repositories, integrated modules and standalone products in the TIKORA ecosystem. It is a mandatory engineering and release criterion. Product-specific acceptance requirements may be stricter; they must not weaken this standard.
+
+
+## Production deployment and auto-deploy gates
+
+A successful build is not permission to publish an unverified product.
+
+- Every production deployment path must run the platform release-readiness gate before publishing, promoting, or triggering a production deploy.
+- Every Git-connected Render production service must use **After CI Checks Pass** (`autoDeployTrigger: checksPass`) rather than **On Commit**. Services that cannot use CI-gated auto-deploy must have automatic deployment disabled and deploy only through a workflow that runs the same release gate.
+- The standard workflow must run on every branch that feeds a deployable service, not only the default branch. A service linked to a feature or implementation branch must receive the same checks on that branch.
+- The release gate must inspect the live deployment configuration and block release while any production service remains on commit-triggered deployment, while any workspace remains audit-required/blocked/not-configured, or while any required workflow lacks current evidence.
+- A `checksPass` setting is necessary but not sufficient: the actual user workflows must still pass end-to-end acceptance tests. A green build alone does not establish that a workspace is operational.
+- Changes to existing Render services must preserve their service identity, repository, branch, environment variables, databases and resource topology. Do not create replacement services merely to work around a missing configuration-update capability.
