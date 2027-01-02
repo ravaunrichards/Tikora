@@ -55,6 +55,12 @@ test('verified workspaces require evidence tied to the exact commit and an inspe
       standard: 'TIKORA REAL-WORLD FUNCTIONALITY, DEVICE RESOURCE INTEGRATION & ZERO-DEAD-FEATURE STANDARD',
       policy: 'docs/TIKORA_REAL_WORLD_FUNCTIONALITY_STANDARD.md',
       evidenceCategories: ['ui-navigation-interaction'],
+      deploymentControls: [{
+        serviceName: 'fixture-render-service',
+        currentAutoDeploy: 'checksPass',
+        requiredAutoDeploy: 'checksPass',
+        configurationStatus: 'configured'
+      }],
       workspaces: [{
         id: 'fixture',
         name: 'Fixture',
