@@ -1,0 +1,179 @@
+{
+  "standard": "TIKORA REAL-WORLD FUNCTIONALITY, DEVICE RESOURCE INTEGRATION & ZERO-DEAD-FEATURE STANDARD",
+  "schemaVersion": 1,
+  "policy": "docs/TIKORA_REAL_WORLD_FUNCTIONALITY_STANDARD.md",
+  "releaseGate": "A release candidate is blocked until every listed workspace is verified with current evidence.",
+  "evidenceCategories": [
+    "ui-navigation-interaction",
+    "backend-api-database",
+    "authentication-authorization",
+    "real-data-persistence",
+    "device-resource-permissions",
+    "realtime-communication",
+    "android-browser-compatibility",
+    "failure-recovery",
+    "end-to-end-user-acceptance"
+  ],
+  "workspaces": [
+    {
+      "id": "tikora",
+      "name": "TIKORA",
+      "repositoryScope": "ravaunrichards/Tikora",
+      "acceptanceScope": "Core social networking, profiles, feeds, messaging, notifications and LIVE.",
+      "status": "audit-required",
+      "requiredEvidence": [
+        "ui-navigation-interaction",
+        "backend-api-database",
+        "authentication-authorization",
+        "real-data-persistence",
+        "device-resource-permissions",
+        "realtime-communication",
+        "android-browser-compatibility",
+        "failure-recovery",
+        "end-to-end-user-acceptance"
+      ],
+      "evidence": {},
+      "auditNotes": "Not yet audited against this standard. Do not represent as verified until current commit-linked evidence is recorded."
+    },
+    {
+      "id": "meetwave",
+      "name": "MeetWave",
+      "repositoryScope": "TIKORA integration surface; standalone repository mapping must be confirmed",
+      "acceptanceScope": "Authenticated meetings, media publication/subscription, guest admission and recovery.",
+      "status": "audit-required",
+      "requiredEvidence": [
+        "ui-navigation-interaction",
+        "backend-api-database",
+        "authentication-authorization",
+        "real-data-persistence",
+        "device-resource-permissions",
+        "realtime-communication",
+        "android-browser-compatibility",
+        "failure-recovery",
+        "end-to-end-user-acceptance"
+      ],
+      "evidence": {},
+      "auditNotes": "Not yet audited against this standard. Do not represent as verified until current commit-linked evidence is recorded."
+    },
+    {
+      "id": "gamewave",
+      "name": "GameWave",
+      "repositoryScope": "TIKORA integration surface; standalone repository mapping must be confirmed",
+      "acceptanceScope": "Playable games, input/controller support where available, multiplayer and broadcasting.",
+      "status": "audit-required",
+      "requiredEvidence": [
+        "ui-navigation-interaction",
+        "backend-api-database",
+        "authentication-authorization",
+        "real-data-persistence",
+        "device-resource-permissions",
+        "realtime-communication",
+        "android-browser-compatibility",
+        "failure-recovery",
+        "end-to-end-user-acceptance"
+      ],
+      "evidence": {},
+      "auditNotes": "Not yet audited against this standard. Do not represent as verified until current commit-linked evidence is recorded."
+    },
+    {
+      "id": "mixwave",
+      "name": "MixWave",
+      "repositoryScope": "ravaunrichards/MixWave (Git submodule modules/MixWave)",
+      "acceptanceScope": "Actual audio playback, mixing, processing, effects and supported device I/O.",
+      "status": "audit-required",
+      "requiredEvidence": [
+        "ui-navigation-interaction",
+        "backend-api-database",
+        "authentication-authorization",
+        "real-data-persistence",
+        "device-resource-permissions",
+        "realtime-communication",
+        "android-browser-compatibility",
+        "failure-recovery",
+        "end-to-end-user-acceptance"
+      ],
+      "evidence": {},
+      "auditNotes": "Not yet audited against this standard. Do not represent as verified until current commit-linked evidence is recorded."
+    },
+    {
+      "id": "academy",
+      "name": "Tikora Academy",
+      "repositoryScope": "TIKORA integration surface; standalone repository mapping must be confirmed",
+      "acceptanceScope": "Courses, lessons, persisted learning progress and completion workflows.",
+      "status": "audit-required",
+      "requiredEvidence": [
+        "ui-navigation-interaction",
+        "backend-api-database",
+        "authentication-authorization",
+        "real-data-persistence",
+        "device-resource-permissions",
+        "realtime-communication",
+        "android-browser-compatibility",
+        "failure-recovery",
+        "end-to-end-user-acceptance"
+      ],
+      "evidence": {},
+      "auditNotes": "Not yet audited against this standard. Do not represent as verified until current commit-linked evidence is recorded."
+    },
+    {
+      "id": "administrator",
+      "name": "Tikora Administrator",
+      "repositoryScope": "ravaunrichards/Tikora (administrator-portal/)",
+      "acceptanceScope": "Authorized administrative reads/writes, role enforcement and auditability.",
+      "status": "audit-required",
+      "requiredEvidence": [
+        "ui-navigation-interaction",
+        "backend-api-database",
+        "authentication-authorization",
+        "real-data-persistence",
+        "device-resource-permissions",
+        "realtime-communication",
+        "android-browser-compatibility",
+        "failure-recovery",
+        "end-to-end-user-acceptance"
+      ],
+      "evidence": {},
+      "auditNotes": "Not yet audited against this standard. Do not represent as verified until current commit-linked evidence is recorded."
+    },
+    {
+      "id": "network",
+      "name": "Tikora Network",
+      "repositoryScope": "TIKORA integration surface; standalone repository mapping must be confirmed",
+      "acceptanceScope": "Supported network/device diagnostics and management without overstating OS/router access.",
+      "status": "audit-required",
+      "requiredEvidence": [
+        "ui-navigation-interaction",
+        "backend-api-database",
+        "authentication-authorization",
+        "real-data-persistence",
+        "device-resource-permissions",
+        "realtime-communication",
+        "android-browser-compatibility",
+        "failure-recovery",
+        "end-to-end-user-acceptance"
+      ],
+      "evidence": {},
+      "auditNotes": "Not yet audited against this standard. Do not represent as verified until current commit-linked evidence is recorded."
+    },
+    {
+      "id": "nightstream",
+      "name": "Nightstream",
+      "repositoryScope": "TIKORA integration surface; standalone repository mapping must be confirmed",
+      "acceptanceScope": "Streaming, access-control, media and moderation workflows.",
+      "status": "audit-required",
+      "requiredEvidence": [
+        "ui-navigation-interaction",
+        "backend-api-database",
+        "authentication-authorization",
+        "real-data-persistence",
+        "device-resource-permissions",
+        "realtime-communication",
+        "android-browser-compatibility",
+        "failure-recovery",
+        "end-to-end-user-acceptance"
+      ],
+      "evidence": {},
+      "auditNotes": "Not yet audited against this standard. Do not represent as verified until current commit-linked evidence is recorded."
+    }
+  ]
+}
