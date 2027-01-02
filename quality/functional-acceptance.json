@@ -33,7 +33,7 @@
         "end-to-end-user-acceptance"
       ],
       "evidence": {},
-      "auditNotes": "Not yet audited against this standard. Do not represent as verified until current commit-linked evidence is recorded."
+      "auditNotes": "Latest main commit 81dd19c775fba9e16b07465b00565ce5d3704f31 passed Tikora CI, responsive browser smoke, and Android/website delivery. This proves build, migration, browser-smoke and APK packaging checks only. Still requires authenticated multi-user acceptance across profiles, feeds, messaging, notifications and LIVE; persisted real-data workflows; role/permission enforcement; physical Android camera, microphone and screen-capture tests; and failure/recovery acceptance. Do not mark verified from CI or packaging alone."
     },
     {
       "id": "meetwave",
@@ -73,7 +73,7 @@
         "end-to-end-user-acceptance"
       ],
       "evidence": {},
-      "auditNotes": "Not yet audited against this standard. Do not represent as verified until current commit-linked evidence is recorded."
+      "auditNotes": "GameWave CI and TIKORA integration contract passed on tested PR head efb4ba269f6a1eb4c31b2696f73f8eddc3f15b59. The repository delivery checklist explicitly records acceptance as PARTIAL: multi-account host/guest LiveKit publish/receive and reconnect tests, physical Android MediaProjection and game-audio verification, Bluetooth/USB controller matrix, independent audio routing, iOS/external capture support, physical-device accessibility/performance, broader cross-device preference persistence, and licensed production gift assets remain open. Do not mark verified from code checks or deployment alone."
     },
     {
       "id": "mixwave",
@@ -153,7 +153,7 @@
         "end-to-end-user-acceptance"
       ],
       "evidence": {},
-      "auditNotes": "Not yet audited against this standard. Do not represent as verified until current commit-linked evidence is recorded."
+      "auditNotes": "The current repository documentation describes authenticated workspace/gateway enrollment, signed Ed25519 heartbeat and telemetry, scoped telemetry reads, revocation and a local host agent. It explicitly says full router administration and LAN-wide device discovery are not implemented. Existing pgTAP/production evidence in the README references earlier commits and must be re-run against current main commit 15a233ebce01db8a297713014c5ce6dd22d69cf5. Physical gateway, router/vendor API and device-permission acceptance remains outstanding."
     },
     {
       "id": "nightstream",
@@ -393,7 +393,7 @@
         "end-to-end-user-acceptance"
       ],
       "evidence": {},
-      "auditNotes": "Not yet audited against the canonical standard; no completion claim."
+      "auditNotes": "The standalone entry point was corrected to use the active TIKORA frontend and its `tikoraFeature=recharge` route; the new redirect/logo regression check passed on tested PR head 5cc7a9ee75b94a18c9e0d2b44a704de20fb65653. This validates routing only, not payment functionality. Authenticated checkout, provider sandbox/callback verification, idempotent wallet credit, failed/duplicate payment handling, refunds/reversals and transaction-history acceptance remain outstanding in the shared canonical WalletTopUp implementation."
     },
     {
       "id": "payharbor",
