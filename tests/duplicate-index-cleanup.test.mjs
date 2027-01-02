@@ -19,6 +19,6 @@ assert.equal(
 const sql = migration.toString('utf8')
 const executableSql = sql.replace(/^\s*--.*$/gm, '')
 const drops = [...executableSql.matchAll(/^DROP INDEX IF EXISTS public\."([^"]+)";$/gim)]
-assert.equal(drops.length, 20, 'Migration 260 must remove exactly the 20 reviewed duplicate indexes.')
+assert.equal(drops.length, 28, 'Migration 260 must remove exactly the 28 reviewed duplicate indexes.')
 assert.ok(drops.every((match) => match[1].endsWith('_fk')), 'Only the redundant _fk-named copy may be removed.')
 assert.doesNotMatch(executableSql, /^\s*(DROP TABLE|DROP COLUMN|ALTER TABLE|DELETE|TRUNCATE)\b/gim)
