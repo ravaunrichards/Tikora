@@ -7,6 +7,7 @@ const studio = await readFile('src/MediaPublishingStudio.tsx', 'utf8')
 const styles = await readFile('src/media-publishing.css', 'utf8')
 const musicPicker = await readFile('src/LicensedMusicPicker.tsx', 'utf8')
 const apiClient = await readFile('src/lib/api.ts', 'utf8')
+const app = await readFile('src/App.tsx', 'utf8')
 
 for (const snippet of [
   'navigator.mediaDevices?.getUserMedia',
@@ -53,6 +54,13 @@ assert.ok(musicPicker.includes('/v1/media/music/search'))
 assert.ok(musicPicker.includes('/v1/media/music/tracks/'))
 assert.ok(apiClient.includes('export async function tikoraApiBlob'))
 assert.ok(studio.includes('<MediaVideoEditor sourceFile='))
+assert.ok(app.includes('<MediaVideoEditor sourceFile={selectedMediaFile}'), 'Creator Studio must connect the selected video file to the real video editor.')
+assert.ok(app.includes('<MediaPhotoEditor files={selectedPhotoFiles}'), 'Creator Studio must connect selected images to the real photo editor.')
+assert.ok(app.includes('setSelectedMediaFile(chosen)'), 'The device media picker must retain the actual File for editing and upload.')
+assert.ok(app.includes('setProfileEditOpen(true)'), 'A selected creator avatar must open the real profile-save workflow.')
+assert.ok(!app.includes('Video edit export not connected'), 'Creator Studio must not advertise a disabled fake video-export control.')
+assert.ok(!app.includes("notify(tool + ' opened in the editor')"), 'Creator Studio shortcuts must not report success without opening a real editor.')
+assert.ok(!app.includes('<option>Island mood</option>'), 'Soundtrack choices must come from the connected licensed music picker, not fabricated presets.')
 assert.ok(studio.includes('setFiles([file])'), 'Edited or recorded output must be selected for publishing.')
 for (const snippet of ['.media-video-editor {', '.media-video-editor-camera video', '.media-video-editor-controls', '@media(max-width:680px)']) {
   assert.ok(styles.includes(snippet), 'Missing responsive editor styling: ' + snippet)
