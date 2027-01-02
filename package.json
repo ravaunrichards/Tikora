@@ -110,7 +110,8 @@
     "check:tikora-studio": "node scripts/check-tikora-studio.mjs",
     "check:promote": "node scripts/check-tikora-promote.mjs",
     "check:full-page-layout": "node scripts/check-full-page-layout.mjs",
-    "check:modular-architecture": "node scripts/check-modular-architecture.mjs"
+    "check:modular-architecture": "node scripts/check-modular-architecture.mjs",
+    "check:mobile-touch": "node scripts/check-mobile-touch-contract.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.121.0",
@@ -119,7 +120,7 @@
     "react-dom": "19.3.1",
     "@capacitor/app": "9.0.3",
     "@capacitor/core": "9.2.1",
-    "@capacitor/status-bar": "9.0.3",
+    "@capacitor/status-bar": "9.0.4",
     "qrcode": "1.5.4"
   },
   "devDependencies": {
