@@ -1,0 +1,18 @@
+name: TIKORA functionality standard — LiveKit test console branch
+on:
+  pull_request:
+  push:
+    branches: ['feature/livekit-test-console']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Validate platform-wide acceptance ledger
+        run: node scripts/check-real-functionality-standard.mjs
